@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import { formatPace, type ZoneMethods } from '../data/athleteProfile';
 import {
@@ -18,12 +18,18 @@ type Inputs = { maxHr: number | null; thresholdHr: number | null; thresholdPaceS
 export default function TrainingZonesCard({
   inputs,
   methods,
-  onChangeMethods,
+  savedMethods,
+  onPreview,
+  onSave,
+  savingSection,
   error,
 }: {
   inputs: Inputs;
   methods: ZoneMethods;
-  onChangeMethods: (m: ZoneMethods) => void;
+  savedMethods: ZoneMethods;
+  onPreview: (m: ZoneMethods) => void;
+  onSave: (section: 'hr' | 'pace') => void;
+  savingSection: 'hr' | 'pace' | null;
   error?: { section: 'hr' | 'pace'; text: string } | null;
 }) {
   const hr = hrZones(methods.hr, inputs);
@@ -40,7 +46,10 @@ export default function TrainingZonesCard({
         unit="bpm"
         options={HR_METHODS}
         selected={methods.hr}
-        onSelect={(id) => onChangeMethods({ ...methods, hr: id })}
+        onSelect={(id) => onPreview({ ...methods, hr: id })}
+        unsaved={methods.hr !== savedMethods.hr}
+        saving={savingSection === 'hr'}
+        onSave={() => onSave('hr')}
         error={error?.section === 'hr' ? error.text : undefined}
         result={hr}
         format={formatBpmRange}
@@ -51,7 +60,10 @@ export default function TrainingZonesCard({
         unit="min/km"
         options={PACE_METHODS}
         selected={methods.pace}
-        onSelect={(id) => onChangeMethods({ ...methods, pace: id })}
+        onSelect={(id) => onPreview({ ...methods, pace: id })}
+        unsaved={methods.pace !== savedMethods.pace}
+        saving={savingSection === 'pace'}
+        onSave={() => onSave('pace')}
         error={error?.section === 'pace' ? error.text : undefined}
         result={pace}
         format={formatPaceRange}
@@ -71,6 +83,9 @@ function Section<T extends string>(props: {
   format: (z: Zone) => string;
   extra?: string;
   error?: string;
+  unsaved: boolean;
+  saving: boolean;
+  onSave: () => void;
 }) {
   // Largura medida para dividir o seletor em partes exatamente iguais.
   const [segmentWidth, setSegmentWidth] = useState(0);
@@ -117,6 +132,15 @@ function Section<T extends string>(props: {
           <Text style={styles.empty}>—</Text>
         </View>
       )}
+      {props.unsaved && (
+        <TouchableOpacity style={styles.button} onPress={props.onSave} disabled={props.saving}>
+          {props.saving ? (
+            <ActivityIndicator color={colors.background} />
+          ) : (
+            <Text style={styles.buttonText}>Salvar</Text>
+          )}
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -156,5 +180,13 @@ const styles = StyleSheet.create({
   range: { ...typography.small, fontFamily: 'DMMono_400Regular', color: colors.text },
   unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 52 },
   error: { ...typography.small, color: colors.danger },
+  button: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
+  buttonText: { ...typography.label, color: colors.background },
   empty: { ...typography.mono, color: colors.textMuted },
 });

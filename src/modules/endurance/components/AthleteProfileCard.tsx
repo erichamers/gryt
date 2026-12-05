@@ -26,13 +26,17 @@ export default function AthleteProfileCard() {
     error?: boolean;
   } | null>(null);
   const [dirty, setDirty] = useState(false);
+  // methods = o que está selecionado na tela (pré-visualização); savedMethods = o que está no banco.
   const [methods, setMethods] = useState<ZoneMethods>(DEFAULT_METHODS);
+  const [savedMethods, setSavedMethods] = useState<ZoneMethods>(DEFAULT_METHODS);
+  const [savingSection, setSavingSection] = useState<'hr' | 'pace' | null>(null);
   const [zonesError, setZonesError] = useState<{ section: 'hr' | 'pace'; text: string } | null>(null);
 
   useEffect(() => {
     fetchAthleteProfile()
       .then(({ profile: p, methods: m }) => {
         setMethods(m);
+        setSavedMethods(m);
         setMaxHr(p.maxHr?.toString() ?? '');
         setThresholdHr(p.thresholdHr?.toString() ?? '');
         setThresholdPace(formatPace(p.thresholdPaceSPerKm));
@@ -61,21 +65,28 @@ export default function AthleteProfileCard() {
     thresholdPaceSPerKm: live(parsePace(thresholdPace), 120, 1200),
   };
 
-  // Metodologia salva sozinha ao tocar. Se falhar, volta para a anterior e avisa no próprio card de zonas.
-  async function changeMethods(next: ZoneMethods) {
-    const previous = methods;
+  // Trocar a metodologia só pré-visualiza as zonas; grava no banco ao tocar em Salvar do card.
+  function previewMethods(next: ZoneMethods) {
     setMethods(next);
+    setZonesError(null);
+  }
+
+  async function saveMethod(section: 'hr' | 'pace') {
+    const next = { ...savedMethods, [section]: methods[section] } as ZoneMethods;
+    setSavingSection(section);
     setZonesError(null);
     try {
       await saveZoneMethods(next);
+      setSavedMethods(next);
     } catch (e) {
       const err = e as { code?: string; message?: string };
       console.warn('saveZoneMethods falhou', err?.code, err?.message, e);
-      setMethods(previous);
       setZonesError({
-        section: next.hr !== previous.hr ? 'hr' : 'pace',
+        section,
         text: __DEV__ && err?.code ? `Não foi possível salvar (${err.code}).` : 'Não foi possível salvar.',
       });
+    } finally {
+      setSavingSection(null);
     }
   }
 
@@ -174,7 +185,15 @@ export default function AthleteProfileCard() {
           </>
         )}
       </View>
-      {!loading && <TrainingZonesCard inputs={liveInputs} methods={methods} onChangeMethods={changeMethods} error={zonesError} />}
+      {!loading && <TrainingZonesCard
+          inputs={liveInputs}
+          methods={methods}
+          savedMethods={savedMethods}
+          onPreview={previewMethods}
+          onSave={saveMethod}
+          savingSection={savingSection}
+          error={zonesError}
+        />}
     </>
   );
 }
