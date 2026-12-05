@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero-rua.jpg">
-<link rel="stylesheet" href="landing.css?v=16">
+<link rel="stylesheet" href="landing.css?v=20">
 </head>
 <body class="landing">
 
@@ -35,17 +35,19 @@
 
 <main>
 <section class="hero">
-  <div class="hero-img" role="img" aria-label="Corredor numa rua molhada à noite"></div>
-  <div class="wrap">
-    <div class="eyebrow">Endurance · Beta gratuito</div>
-    <h1 class="display">Do plano<br>ao <em>relógio.</em></h1>
-    <p class="lede">Monte treinos de corrida estruturados, organize sua semana, mande pro relógio e veja cada passada depois. Tudo num app só.</p>
-    <form class="wl" data-source="hero" novalidate>
-      <input type="email" name="email" placeholder="seu@email.com" autocomplete="email" required aria-label="Seu e-mail">
-      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn" type="submit">Quero entrar</button>
-    </form>
-    <div class="wl-msg" role="status" aria-live="polite"></div>
+  <div class="wrap media">
+    <div class="media-img" style="background-image:url(img/hero-rua.jpg?v=2);background-position:72% 50%" role="img" aria-label="Corredor numa rua molhada à noite"></div>
+    <div class="copy">
+      <div class="eyebrow">Endurance · Beta gratuito</div>
+      <h1 class="display">Do plano<br>ao <em>relógio.</em></h1>
+      <p class="lede">Monte treinos de corrida estruturados, organize sua semana, mande pro relógio e veja cada passada depois. Tudo num app só.</p>
+      <form class="wl" data-source="hero" novalidate>
+        <input type="email" name="email" placeholder="seu@email.com" autocomplete="email" required aria-label="Seu e-mail">
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn" type="submit">Quero entrar</button>
+      </form>
+      <div class="wl-msg" role="status" aria-live="polite"></div>
+    </div>
   </div>
 </section>
 
@@ -117,9 +119,9 @@
   </div>
 </section>
 
-<section class="bleed" id="executar">
-  <div class="bleed-img" role="img" aria-label="Corredora conferindo o relógio GPS à noite"></div>
-  <div class="wrap">
+<section class="block" id="executar" style="padding-top:0">
+  <div class="wrap media">
+    <div class="media-img" style="background-image:url(img/relogio.jpg?v=7);background-position:50% 50%" role="img" aria-label="Corredora conferindo o relógio GPS à noite"></div>
     <div class="copy reveal">
       <div class="num">03</div>
       <div class="eyebrow">Execute</div>
@@ -131,35 +133,35 @@
 </section>
 
 <section class="block" id="analisar" style="padding-top:0">
+  <div class="wrap media">
+    <div class="media-img" style="background-image:url(img/passada.jpg?v=2);background-position:55% 50%" role="img" aria-label="Passada de corredor no asfalto molhado"></div>
+    <div class="copy reveal">
+      <div class="num">04</div>
+      <div class="eyebrow">Analise</div>
+      <h2 class="display">Cada sessão,<br>em números.</h2>
+      <p>O resultado volta sozinho do relógio. Distância, pace, laps, tempo, frequência cardíaca e elevação, tudo no lugar.</p>
+    </div>
+  </div>
   <div class="wrap">
-    <div class="session reveal">
-      <img src="img/passada.jpg" alt="Passada de corredor no asfalto molhado" loading="lazy" width="1920" height="1080">
-      <div class="session-head">
-        <div>
-          <div class="num" style="font-family:'Bebas Neue';color:#888;letter-spacing:2px">04</div>
-          <div class="eyebrow">Analise</div>
-          <h2 class="display">Cada sessão,<br>em números.</h2>
-        </div>
-        <p>O resultado volta sozinho do relógio. Distância, pace, laps, tempo, frequência cardíaca e elevação, tudo no lugar.</p>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="l">Distância</div><div class="v">18,02<small>km</small></div></div>
-        <div class="stat g"><div class="l">Pace médio</div><div class="v">5:12<small>/km</small></div></div>
-        <div class="stat"><div class="l">Tempo</div><div class="v">1:33:44</div></div>
-        <div class="stat"><div class="l">FC média</div><div class="v">148<small>bpm</small></div></div>
-        <div class="stat"><div class="l">Elevação</div><div class="v">+214<small>m</small></div></div>
-        <div class="stat"><div class="l">Laps</div><div class="v">18</div></div>
-      </div>
+    <div class="stats reveal">
+      <div class="stat"><div class="l">Distância</div><div class="v">18,02<small>km</small></div></div>
+      <div class="stat g"><div class="l">Pace médio</div><div class="v">5:12<small>/km</small></div></div>
+      <div class="stat"><div class="l">Tempo</div><div class="v">1:33:44</div></div>
+      <div class="stat"><div class="l">FC média</div><div class="v">148<small>bpm</small></div></div>
+      <div class="stat"><div class="l">Elevação</div><div class="v">+214<small>m</small></div></div>
+      <div class="stat"><div class="l">Laps</div><div class="v">18</div></div>
     </div>
   </div>
 </section>
 
-<section class="manifesto">
-  <div class="bg" role="img" aria-label="Corredor subindo uma trilha na neblina"></div>
-  <div class="wrap reveal">
-    <div class="eyebrow">Feito por quem corre</div>
-    <h2 class="display">Menos app.<br>Mais <span>treino.</span></h2>
-    <p>O Gryt nasce para quem leva a corrida a sério sem querer cinco apps abertos. Um lugar pra planejar, executar e entender.</p>
+<section class="block" style="padding-top:0">
+  <div class="wrap media">
+    <div class="media-img" style="background-image:url(img/trilha.jpg?v=2);background-position:50% 50%" role="img" aria-label="Corredor subindo uma trilha na neblina"></div>
+    <div class="copy reveal">
+      <div class="eyebrow">Feito por quem corre</div>
+      <h2 class="display">Menos app.<br>Mais <em>treino.</em></h2>
+      <p>O Gryt nasce para quem leva a corrida a sério sem querer cinco apps abertos. Um lugar pra planejar, executar e entender.</p>
+    </div>
   </div>
 </section>
 
@@ -208,6 +210,6 @@
   </div>
 </footer>
 
-<script src="landing.js?v=16" defer></script>
+<script src="landing.js?v=20" defer></script>
 </body>
 </html>
