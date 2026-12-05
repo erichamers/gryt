@@ -2,19 +2,41 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import {
+  ageFrom,
   fetchAthleteProfile,
+  formatDate,
+  formatDecimal,
   formatPace,
+  INVALID,
+  maskDate,
+  maskDecimal,
+  maskInteger,
   maskPace,
-  parseBpm,
+  parseDate,
+  parseDecimal,
+  parseInteger,
   parsePace,
   saveAthleteProfile,
+  type Sex,
 } from '../data/athleteProfile';
 
-// Card do perfil do atleta: FC máxima, FC de limiar e pace de limiar, editáveis.
+type Form = {
+  birthDate: string;
+  sex: Sex | null;
+  weight: string;
+  height: string;
+  maxHr: string;
+  thresholdHr: string;
+  thresholdPace: string;
+};
+
+const EMPTY_FORM: Form = { birthDate: '', sex: null, weight: '', height: '', maxHr: '', thresholdHr: '', thresholdPace: '' };
+
+const inRange = (n: number | null, min: number, max: number) => n === null || (!Number.isNaN(n) && n >= min && n <= max);
+
+// Card do perfil do atleta: dados físicos e limiares, todos opcionais e editáveis.
 export default function AthleteProfileCard() {
-  const [maxHr, setMaxHr] = useState('');
-  const [thresholdHr, setThresholdHr] = useState('');
-  const [thresholdPace, setThresholdPace] = useState('');
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -22,44 +44,61 @@ export default function AthleteProfileCard() {
 
   useEffect(() => {
     fetchAthleteProfile()
-      .then((p) => {
-        setMaxHr(p.maxHr?.toString() ?? '');
-        setThresholdHr(p.thresholdHr?.toString() ?? '');
-        setThresholdPace(formatPace(p.thresholdPaceSPerKm));
-      })
+      .then((p) =>
+        setForm({
+          birthDate: formatDate(p.birthDate),
+          sex: p.sex,
+          weight: formatDecimal(p.weightKg),
+          height: p.heightCm?.toString() ?? '',
+          maxHr: p.maxHr?.toString() ?? '',
+          thresholdHr: p.thresholdHr?.toString() ?? '',
+          thresholdPace: formatPace(p.thresholdPaceSPerKm),
+        }),
+      )
       .catch(() => setMessage({ text: 'Não foi possível carregar o perfil.', error: true }))
       .finally(() => setLoading(false));
   }, []);
 
-  const edit = (setter: (v: string) => void) => (v: string) => {
-    setter(v);
+  function set<K extends keyof Form>(key: K, value: Form[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
     setMessage(null);
-  };
+  }
+
+  const birth = parseDate(form.birthDate);
+  const age = birth && birth !== INVALID ? ageFrom(birth) : null;
 
   async function save() {
-    const max = parseBpm(maxHr);
-    const thr = parseBpm(thresholdHr);
-    const pace = parsePace(thresholdPace);
-    if (Number.isNaN(max) || (max !== null && (max < 100 || max > 250))) {
-      return setMessage({ text: 'FC máxima deve estar entre 100 e 250 bpm.', error: true });
-    }
-    if (Number.isNaN(thr) || (thr !== null && (thr < 80 || thr > 240))) {
-      return setMessage({ text: 'FC de limiar deve estar entre 80 e 240 bpm.', error: true });
-    }
-    if (max !== null && thr !== null && thr > max) {
-      return setMessage({ text: 'A FC de limiar não pode passar da FC máxima.', error: true });
-    }
-    if (Number.isNaN(pace) || (pace !== null && (pace < 120 || pace > 1200))) {
-      return setMessage({ text: 'Pace de limiar inválido. Digite só os números, ex.: 428 para 4:28.', error: true });
-    }
+    const weight = parseDecimal(form.weight);
+    const height = parseInteger(form.height);
+    const max = parseInteger(form.maxHr);
+    const thr = parseInteger(form.thresholdHr);
+    const pace = parsePace(form.thresholdPace);
+
+    const fail = (text: string) => setMessage({ text, error: true });
+    if (birth === INVALID) return fail('Data de nascimento inválida.');
+    if (!inRange(weight, 25, 250)) return fail('Peso deve estar entre 25 e 250 kg.');
+    if (!inRange(height, 100, 230)) return fail('Altura deve estar entre 100 e 230 cm.');
+    if (!inRange(max, 100, 250)) return fail('FC máxima deve estar entre 100 e 250 bpm.');
+    if (!inRange(thr, 80, 240)) return fail('FC de limiar deve estar entre 80 e 240 bpm.');
+    if (max !== null && thr !== null && thr > max) return fail('A FC de limiar não pode passar da FC máxima.');
+    if (!inRange(pace, 120, 1200)) return fail('Pace de limiar inválido.');
+
     setSaving(true);
     try {
-      await saveAthleteProfile({ maxHr: max, thresholdHr: thr, thresholdPaceSPerKm: pace });
+      await saveAthleteProfile({
+        birthDate: birth,
+        sex: form.sex,
+        weightKg: weight,
+        heightCm: height,
+        maxHr: max,
+        thresholdHr: thr,
+        thresholdPaceSPerKm: pace,
+      });
       setDirty(false);
       setMessage({ text: 'Perfil salvo.' });
     } catch {
-      setMessage({ text: 'Não foi possível salvar. Tente de novo.', error: true });
+      fail('Não foi possível salvar. Tente de novo.');
     } finally {
       setSaving(false);
     }
@@ -72,9 +111,44 @@ export default function AthleteProfileCard() {
         <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
       ) : (
         <>
-          <Field label="FC máxima" unit="bpm" value={maxHr} onChangeText={edit(setMaxHr)} placeholder="—" keyboardType="number-pad" />
-          <Field label="FC de limiar" unit="bpm" value={thresholdHr} onChangeText={edit(setThresholdHr)} placeholder="—" keyboardType="number-pad" />
-          <Field label="Pace de limiar" unit="min/km" value={thresholdPace} onChangeText={(v) => edit(setThresholdPace)(maskPace(v))} placeholder="—" keyboardType="number-pad" last />
+          <Field
+            label="Nascimento"
+            unit={age !== null ? `${age} anos` : ''}
+            value={form.birthDate}
+            onChangeText={(v) => set('birthDate', maskDate(v))}
+            placeholder="DD/MM/AAAA"
+            maxLength={10}
+            wide
+          />
+          <View style={[styles.field, styles.fieldBorder]}>
+            <Text style={styles.fieldLabel}>Sexo</Text>
+            <View style={styles.segment}>
+              {(['male', 'female'] as const).map((s) => {
+                const active = form.sex === s;
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    style={[styles.segmentItem, active && styles.segmentItemActive]}
+                    onPress={() => set('sex', active ? null : s)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                      {s === 'male' ? 'Masculino' : 'Feminino'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+          <Field label="Peso" unit="kg" value={form.weight} onChangeText={(v) => set('weight', maskDecimal(v))} keyboardType="decimal-pad" maxLength={5} />
+          <Field label="Altura" unit="cm" value={form.height} onChangeText={(v) => set('height', maskInteger(v))} maxLength={3} />
+
+          <View style={styles.groupGap} />
+
+          <Field label="FC máxima" unit="bpm" value={form.maxHr} onChangeText={(v) => set('maxHr', maskInteger(v))} maxLength={3} />
+          <Field label="FC de limiar" unit="bpm" value={form.thresholdHr} onChangeText={(v) => set('thresholdHr', maskInteger(v))} maxLength={3} />
+          <Field label="Pace de limiar" unit="min/km" value={form.thresholdPace} onChangeText={(v) => set('thresholdPace', maskPace(v))} maxLength={5} last />
 
           {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
 
@@ -94,8 +168,10 @@ function Field(props: {
   unit: string;
   value: string;
   onChangeText: (v: string) => void;
-  placeholder: string;
-  keyboardType: 'number-pad';
+  placeholder?: string;
+  keyboardType?: 'number-pad' | 'decimal-pad';
+  maxLength: number;
+  wide?: boolean;
   last?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
@@ -104,15 +180,15 @@ function Field(props: {
       <Text style={styles.fieldLabel}>{props.label}</Text>
       <View style={[styles.inputRow, focused && styles.inputRowFocused]}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, props.wide && styles.inputWide]}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           value={props.value}
           onChangeText={props.onChangeText}
-          placeholder={props.placeholder}
+          placeholder={props.placeholder ?? '—'}
           placeholderTextColor={colors.textMuted}
-          keyboardType={props.keyboardType}
-          maxLength={5}
+          keyboardType={props.keyboardType ?? 'number-pad'}
+          maxLength={props.maxLength}
           selectionColor={colors.primary}
         />
         <Text style={styles.unit}>{props.unit}</Text>
@@ -132,6 +208,7 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
   fieldBorder: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
   fieldLabel: { ...typography.label, color: colors.text },
+  groupGap: { height: spacing.lg, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -141,7 +218,13 @@ const styles = StyleSheet.create({
   },
   inputRowFocused: { borderBottomColor: colors.primary },
   input: { ...typography.mono, color: colors.text, minWidth: 64, textAlign: 'right', padding: 0 },
-  unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 52 },
+  inputWide: { minWidth: 128 },
+  unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 60 },
+  segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: 'hidden' },
+  segmentItem: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.md },
+  segmentItemActive: { backgroundColor: colors.primary },
+  segmentText: { ...typography.small, color: colors.textMuted },
+  segmentTextActive: { color: colors.background },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
   button: {

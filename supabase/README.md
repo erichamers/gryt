@@ -5,6 +5,7 @@ Integração com a Garmin (nível Starter do Connect Developer Program): banco, 
 ## O que tem aqui
 
 - `migrations/20261205215900_athlete_profiles.sql`: perfil do atleta (pode ser colado no SQL Editor; é idempotente).
+- `migrations/20261205230500_athlete_profiles_body.sql`: nascimento, sexo, peso e altura no perfil (idempotente).
 - `migrations/20261205220000_garmin_endurance.sql`: tabelas `garmin_connections`, `garmin_tokens`, `garmin_oauth_states`, `activities`, `garmin_workout_exports` e o bucket privado `activity-files` (arquivos .FIT). Tokens e estado de OAuth não têm policy: só as funções (service role) acessam.
 - `functions/garmin-auth-start`: app logado pede a URL de autorização da Garmin (OAuth2 PKCE).
 - `functions/garmin-auth-callback`: a Garmin redireciona para cá; troca o code por tokens, salva a conexão e volta para o app em `com.erichamers.gryt://garmin?status=ok|error`.
