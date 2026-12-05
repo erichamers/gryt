@@ -38,12 +38,20 @@ export async function saveAthleteProfile(p: AthleteProfile): Promise<void> {
   if (error) throw error;
 }
 
-/** "4:30" -> 270. Retorna null se vazio, NaN se inválido. */
+/** "4:30" -> 270; "5" -> 300 (só minutos). Retorna null se vazio, NaN se inválido. */
 export function parsePace(text: string): number | null {
   const t = text.trim();
   if (!t) return null;
+  if (/^\d{1,2}$/.test(t)) return Number(t) * 60;
   const m = /^(\d{1,2}):([0-5]\d)$/.exec(t);
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+}
+
+/** Máscara do pace: o usuário só digita números e o ":" entra sozinho. "428" -> "4:28", "1005" -> "10:05". */
+export function maskPace(input: string): string {
+  const digits = input.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${String(Number(digits.slice(0, -2)))}:${digits.slice(-2)}`;
 }
 
 /** 270 -> "4:30" */

@@ -4,6 +4,7 @@ import { colors, spacing, typography } from '../../../core/theme';
 import {
   fetchAthleteProfile,
   formatPace,
+  maskPace,
   parseBpm,
   parsePace,
   saveAthleteProfile,
@@ -50,7 +51,7 @@ export default function AthleteProfileCard() {
       return setMessage({ text: 'A FC de limiar não pode passar da FC máxima.', error: true });
     }
     if (Number.isNaN(pace) || (pace !== null && (pace < 120 || pace > 1200))) {
-      return setMessage({ text: 'Pace de limiar no formato min:seg, ex.: 4:30.', error: true });
+      return setMessage({ text: 'Pace de limiar inválido. Digite só os números, ex.: 428 para 4:28.', error: true });
     }
     setSaving(true);
     try {
@@ -73,9 +74,9 @@ export default function AthleteProfileCard() {
         <>
           <Field label="FC máxima" unit="bpm" value={maxHr} onChangeText={edit(setMaxHr)} placeholder="—" keyboardType="number-pad" />
           <Field label="FC de limiar" unit="bpm" value={thresholdHr} onChangeText={edit(setThresholdHr)} placeholder="—" keyboardType="number-pad" />
-          <Field label="Pace de limiar" unit="min/km" value={thresholdPace} onChangeText={edit(setThresholdPace)} placeholder="—" keyboardType="numbers-and-punctuation" last />
+          <Field label="Pace de limiar" unit="min/km" value={thresholdPace} onChangeText={(v) => edit(setThresholdPace)(maskPace(v))} placeholder="—" keyboardType="number-pad" last />
 
-          <Text style={styles.help}>Toque no valor para editar. Pace no formato min:seg, ex.: 4:30.</Text>
+          <Text style={styles.help}>Toque no valor para editar. No pace, digite só os números: 428 vira 4:28.</Text>
 
           {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
 
@@ -96,7 +97,7 @@ function Field(props: {
   value: string;
   onChangeText: (v: string) => void;
   placeholder: string;
-  keyboardType: 'number-pad' | 'numbers-and-punctuation';
+  keyboardType: 'number-pad';
   last?: boolean;
 }) {
   return (

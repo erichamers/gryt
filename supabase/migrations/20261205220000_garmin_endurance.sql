@@ -1,18 +1,5 @@
--- Endurance: perfil do atleta, integração Garmin e atividades.
+-- Endurance: integração Garmin e atividades. O perfil do atleta está na migração anterior.
 -- Tabelas com tokens e estado de OAuth não têm policies: só o service role (Edge Functions) acessa.
-
--- Perfil do atleta (limiares usados para converter alvos em % antes de enviar à Garmin)
-create table if not exists public.athlete_profiles (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  max_hr smallint check (max_hr between 100 and 250),
-  threshold_hr smallint check (threshold_hr between 80 and 240),
-  threshold_pace_s_per_km numeric(6,2) check (threshold_pace_s_per_km between 120 and 1200),
-  updated_at timestamptz not null default now()
-);
-alter table public.athlete_profiles enable row level security;
-create policy "athlete_profiles: dono lê" on public.athlete_profiles for select using (auth.uid() = user_id);
-create policy "athlete_profiles: dono cria" on public.athlete_profiles for insert with check (auth.uid() = user_id);
-create policy "athlete_profiles: dono altera" on public.athlete_profiles for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Estado temporário do OAuth2 PKCE (state -> usuário + code_verifier)
 create table if not exists public.garmin_oauth_states (
