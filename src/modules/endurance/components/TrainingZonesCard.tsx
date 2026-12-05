@@ -19,10 +19,12 @@ export default function TrainingZonesCard({
   inputs,
   methods,
   onChangeMethods,
+  error,
 }: {
   inputs: Inputs;
   methods: ZoneMethods;
   onChangeMethods: (m: ZoneMethods) => void;
+  error?: { section: 'hr' | 'pace'; text: string } | null;
 }) {
   const hr = hrZones(methods.hr, inputs);
   const pace = paceZones(methods.pace, inputs);
@@ -39,6 +41,7 @@ export default function TrainingZonesCard({
         options={HR_METHODS}
         selected={methods.hr}
         onSelect={(id) => onChangeMethods({ ...methods, hr: id })}
+        error={error?.section === 'hr' ? error.text : undefined}
         result={hr}
         format={formatBpmRange}
       />
@@ -49,6 +52,7 @@ export default function TrainingZonesCard({
         options={PACE_METHODS}
         selected={methods.pace}
         onSelect={(id) => onChangeMethods({ ...methods, pace: id })}
+        error={error?.section === 'pace' ? error.text : undefined}
         result={pace}
         format={formatPaceRange}
         extra={vdot !== null ? `VDOT ${String(vdot).replace('.', ',')}` : undefined}
@@ -66,6 +70,7 @@ function Section<T extends string>(props: {
   result: ZoneResult;
   format: (z: Zone) => string;
   extra?: string;
+  error?: string;
 }) {
   // Largura medida para dividir o seletor em partes exatamente iguais.
   const [segmentWidth, setSegmentWidth] = useState(0);
@@ -95,6 +100,7 @@ function Section<T extends string>(props: {
             );
           })}
         </View>
+        {props.error ? <Text style={styles.error}>{props.error}</Text> : null}
       </View>
 
       {'zones' in props.result ? (
@@ -149,5 +155,6 @@ const styles = StyleSheet.create({
   zoneName: { ...typography.small, color: colors.text, flex: 1 },
   range: { ...typography.small, fontFamily: 'DMMono_400Regular', color: colors.text },
   unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 52 },
+  error: { ...typography.small, color: colors.danger },
   empty: { ...typography.mono, color: colors.textMuted },
 });

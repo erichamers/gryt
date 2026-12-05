@@ -27,6 +27,7 @@ export default function AthleteProfileCard() {
   } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [methods, setMethods] = useState<ZoneMethods>(DEFAULT_METHODS);
+  const [zonesError, setZonesError] = useState<{ section: 'hr' | 'pace'; text: string } | null>(null);
 
   useEffect(() => {
     fetchAthleteProfile()
@@ -60,14 +61,22 @@ export default function AthleteProfileCard() {
     thresholdPaceSPerKm: live(parsePace(thresholdPace), 120, 1200),
   };
 
-  function changeMethods(next: ZoneMethods) {
+  // Metodologia salva sozinha ao tocar. Se falhar, volta para a anterior e avisa no próprio card de zonas.
+  async function changeMethods(next: ZoneMethods) {
+    const previous = methods;
     setMethods(next);
-    saveZoneMethods(next).catch(() =>
-      setMessage({
-        text: 'Não foi possível salvar a metodologia.',
-        error: true,
-      }),
-    );
+    setZonesError(null);
+    try {
+      await saveZoneMethods(next);
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      console.warn('saveZoneMethods falhou', err?.code, err?.message, e);
+      setMethods(previous);
+      setZonesError({
+        section: next.hr !== previous.hr ? 'hr' : 'pace',
+        text: __DEV__ && err?.code ? `Não foi possível salvar (${err.code}).` : 'Não foi possível salvar.',
+      });
+    }
   }
 
   async function save() {
@@ -165,7 +174,7 @@ export default function AthleteProfileCard() {
           </>
         )}
       </View>
-      {!loading && <TrainingZonesCard inputs={liveInputs} methods={methods} onChangeMethods={changeMethods} />}
+      {!loading && <TrainingZonesCard inputs={liveInputs} methods={methods} onChangeMethods={changeMethods} error={zonesError} />}
     </>
   );
 }
