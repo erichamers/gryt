@@ -1,4 +1,3 @@
-import { syncFromSupabase, syncToSupabase } from './src/lib/sync';
 import 'react-native-gesture-handler';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,11 +8,14 @@ import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { DMSans_300Light, DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
 import RootTabs from './src/navigation/RootTabs';
+import { colors } from './src/core/theme';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
-import { supabase } from './src/lib/supabase';
+import { supabase } from './src/core/supabase';
+import { FEATURES } from './src/core/config/features';
+import { pullStrengthData, pushStrengthData } from './src/modules/strength';
 import { Session } from '@supabase/supabase-js';
-import LoginScreen from './src/screens/LoginScreen';
+import LoginScreen from './src/core/auth/LoginScreen';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -44,17 +46,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (session) {
-      syncFromSupabase().then(() => syncToSupabase());
+    if (session && FEATURES.strength) {
+      pullStrengthData().then(() => pushStrengthData());
     }
   }, [session]);
 
   if (!fontsLoaded || authLoading) {
     return (
       <View
-        style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}
+        style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}
       >
-        <ActivityIndicator color="#3DFF5C" />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
