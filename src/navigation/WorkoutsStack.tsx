@@ -10,7 +10,10 @@ export default function WorkoutsStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Workouts" component={WorkoutsScreen} />
-      <Stack.Screen name="Workout" component={WorkoutScreen} />
+      <Stack.Screen 
+        name="Workout" 
+        component={WorkoutScreen}
+      />
       <Stack.Screen name="CreateRoutine" component={CreateRoutineScreen} />
     </Stack.Navigator>
   );

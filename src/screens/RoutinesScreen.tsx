@@ -1,16 +1,17 @@
 import { signOut } from '../lib/auth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useCallback, useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, FlatList, Alert } from 'react-native';
+import { useState, useCallback } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View, FlatList } from 'react-native';
 import { useFocusEffect, useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { UserRoutine, WorkoutSession } from '../types';
 import {
   getSessions,
-  getWorkloadMetrics,
+  getPMCMetrics,
+  getPMCDiagnosis,
   getUserRoutines,
-  WorkloadMetrics,
+  PMCMetrics,
 } from '../data/storage';
 import { colors, spacing, typography } from '../theme';
 import { userRoutineToRoutine } from '../utils/routines';
@@ -25,11 +26,7 @@ type RoutinesNavProp = CompositeNavigationProp<
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function formatDuration(seconds: number): string {
@@ -39,36 +36,32 @@ function formatDuration(seconds: number): string {
 
 function totalVolume(session: WorkoutSession): number {
   return session.exercises.reduce((acc, ex) => {
-    return (
-      acc + ex.completedSets.filter((s) => s.completed).reduce((a, s) => a + s.weight * s.reps, 0)
-    );
+    return acc + ex.completedSets.filter((s) => s.completed).reduce((a, s) => a + s.weight * s.reps, 0);
   }, 0);
 }
 
-function getRatioStatus(ratio: number): { label: string; color: string } {
-  if (ratio === 0) return { label: '—', color: colors.textSubtle };
-  if (ratio < 0.8) return { label: 'Destreino', color: colors.textSubtle };
-  if (ratio <= 1.3) return { label: 'Ótimo', color: colors.primary };
-  return { label: 'Risco', color: colors.danger };
+// Fadiga só faz sentido com pelo menos 7 dias de dados (uma janela ATL completa)
+function hasFatigueData(pmc: PMCMetrics): boolean {
+  return pmc.daysOfData >= 3 && pmc.atl > 0;
 }
 
 export default function RoutinesScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<RoutinesNavProp>();
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
-  const [metrics, setMetrics] = useState<WorkloadMetrics | null>(null);
+  const [pmc, setPmc] = useState<PMCMetrics | null>(null);
   const [userRoutines, setUserRoutines] = useState<UserRoutine[]>([]);
 
-  useEffect(() => {
-    getUserRoutines().then(setUserRoutines);
-    getSessions().then(setSessions);
-    getWorkloadMetrics().then((m) => {
-      setMetrics(m);
-    });
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      getUserRoutines().then(setUserRoutines);
+      getSessions().then(setSessions);
+      getPMCMetrics().then(setPmc);
+    }, [])
+  );
 
-  const allRoutines = userRoutines.map(userRoutineToRoutine);
-  const ratioStatus = metrics ? getRatioStatus(metrics.ratio) : null;
+  const diagnosis = pmc ? getPMCDiagnosis(pmc) : null;
+  const showFatigue = pmc ? hasFatigueData(pmc) : false;
 
   return (
     <View style={styles.container}>
@@ -83,17 +76,11 @@ export default function RoutinesScreen() {
               <View>
                 <Svg width={160} height={45} viewBox="0 0 320 90">
                   <SvgText
-                    x="0"
-                    y="80"
+                    x="0" y="80"
                     fontFamily="Arial Black, Helvetica Neue, Arial, sans-serif"
-                    fontSize="96"
-                    fontWeight="900"
-                    letterSpacing="-3"
-                    fill="#FFFFFF"
+                    fontSize="96" fontWeight="900" letterSpacing="-3" fill="#FFFFFF"
                   >
-                    {'GR'}
-                    <TSpan fill="#3DFF5C">Y</TSpan>
-                    {'T'}
+                    {'GR'}<TSpan fill="#3DFF5C">Y</TSpan>{'T'}
                   </SvgText>
                 </Svg>
                 <Text style={styles.tagline}>Treine com propósito</Text>
@@ -103,69 +90,52 @@ export default function RoutinesScreen() {
               </TouchableOpacity>
             </View>
 
-            {metrics && (
+            {diagnosis && pmc && (
               <View style={styles.metricsCard}>
-                <Text style={styles.metricsTitle}>Carga de treino</Text>
-                <View style={styles.metricsRow}>
-                  <View style={styles.metricItem}>
-                    <Text style={styles.metricValue}>{metrics.acuteLoad}</Text>
-                    <Text style={styles.metricLabel}>Carga aguda</Text>
-                    <Text style={styles.metricSub}>7 dias</Text>
-                  </View>
-                  <View style={styles.metricDivider} />
-                  <View style={styles.metricItem}>
-                    <View style={styles.ratioValueRow}>
-                      <Text
-                        style={[
-                          styles.metricValue,
-                          metrics.ratio === 0 && { color: colors.textSubtle },
-                        ]}
-                      >
-                        {metrics.ratio > 0 ? metrics.chronicLoad : '—'}
-                      </Text>
-                      {metrics.ratio === 0 && (
-                        <TouchableOpacity
-                          onPress={() =>
-                            Alert.alert(
-                              'Carga Crônica',
-                              'Disponível após treinos registrados em pelo menos 2 semanas diferentes.'
-                            )
-                          }
-                          style={styles.infoButton}
-                        >
-                          <Text style={styles.infoButtonText}>i</Text>
-                        </TouchableOpacity>
-                      )}
+                <Text style={styles.metricsTitle}>Status de treino</Text>
+
+                {diagnosis.hasEnoughData ? (
+                  <>
+                    <View style={styles.diagnosisRow}>
+                      <View style={styles.diagnosisItem}>
+                        <Text style={styles.diagnosisLabel}>Evolução</Text>
+                        <Text style={[styles.diagnosisValue, { color: diagnosis.trainingColor }]}>
+                          {diagnosis.trainingStatus}
+                        </Text>
+                      </View>
+                      <View style={styles.diagnosisDivider} />
+                      <View style={styles.diagnosisItem}>
+                        <Text style={styles.diagnosisLabel}>Fadiga</Text>
+                        <Text style={[styles.diagnosisValue, { color: showFatigue ? diagnosis.fatigueColor : colors.textSubtle }]}>
+                          {showFatigue ? diagnosis.fatigueStatus : '—'}
+                        </Text>
+                      </View>
                     </View>
-                    <Text style={styles.metricLabel}>Carga crônica</Text>
-                    <Text style={styles.metricSub}>28 dias</Text>
-                  </View>
-                  <View style={styles.metricDivider} />
-                  <View style={styles.metricItem}>
-                    <View style={styles.ratioValueRow}>
-                      <Text style={[styles.metricValue, { color: ratioStatus?.color }]}>
-                        {metrics.ratio > 0 ? metrics.ratio.toFixed(2) : '—'}
+
+                    <View style={styles.technicalRow}>
+                      <Text style={styles.technicalItem}>
+                        <Text style={styles.technicalLabel}>CTL </Text>
+                        <Text style={styles.technicalValue}>{pmc.ctl.toFixed(1)}</Text>
                       </Text>
-                      {metrics.ratio === 0 && (
-                        <TouchableOpacity
-                          onPress={() =>
-                            Alert.alert(
-                              'Razão de Carga',
-                              'Disponível após treinos registrados em pelo menos 2 semanas diferentes.'
-                            )
-                          }
-                          style={styles.infoButton}
-                        >
-                          <Text style={styles.infoButtonText}>i</Text>
-                        </TouchableOpacity>
-                      )}
+                      <Text style={styles.technicalSep}>·</Text>
+                      <Text style={styles.technicalItem}>
+                        <Text style={styles.technicalLabel}>ATL </Text>
+                        <Text style={styles.technicalValue}>{pmc.atl.toFixed(1)}</Text>
+                      </Text>
+                      <Text style={styles.technicalSep}>·</Text>
+                      <Text style={styles.technicalItem}>
+                        <Text style={styles.technicalLabel}>TSB </Text>
+                        <Text style={[styles.technicalValue, { color: pmc.tsb >= 0 ? colors.primary : colors.danger }]}>
+                          {pmc.tsb > 0 ? '+' : ''}{pmc.tsb.toFixed(1)}
+                        </Text>
+                      </Text>
                     </View>
-                    <Text style={styles.metricLabel}>Razão</Text>
-                    <Text style={[styles.metricSub, { color: ratioStatus?.color }]}>
-                      {metrics.ratio > 0 ? ratioStatus?.label : ''}
-                    </Text>
-                  </View>
-                </View>
+                  </>
+                ) : (
+                  <Text style={styles.noDataText}>
+                    Continue registrando seus treinos para ver seu diagnóstico.
+                  </Text>
+                )}
               </View>
             )}
 
@@ -174,9 +144,7 @@ export default function RoutinesScreen() {
             {sessions.length === 0 && (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyTitle}>Nenhum treino ainda</Text>
-                <Text style={styles.emptySubtitle}>
-                  Vá para Treinos e inicie sua primeira sessão
-                </Text>
+                <Text style={styles.emptySubtitle}>Vá para Treinos e inicie sua primeira sessão</Text>
               </View>
             )}
           </>
@@ -222,124 +190,56 @@ export default function RoutinesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.screenHorizontal,
-    marginBottom: spacing.xl,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
+    paddingHorizontal: spacing.screenHorizontal, marginBottom: spacing.xl,
   },
-  tagline: {
-    ...typography.small,
-    color: colors.textSubtle,
-    marginTop: 2,
-    letterSpacing: 0.5,
-  },
+  tagline: { ...typography.small, color: colors.textSubtle, marginTop: 2, letterSpacing: 0.5 },
   metricsCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    marginHorizontal: spacing.screenHorizontal,
-    marginBottom: spacing.xl,
-    borderWidth: 0.5,
-    borderColor: colors.border,
+    backgroundColor: colors.surface, borderRadius: 16, padding: spacing.lg,
+    marginHorizontal: spacing.screenHorizontal, marginBottom: spacing.xl,
+    borderWidth: 0.5, borderColor: colors.border,
   },
   metricsTitle: {
-    ...typography.tiny,
-    color: colors.textSubtle,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: spacing.md,
+    ...typography.tiny, color: colors.textSubtle, textTransform: 'uppercase',
+    letterSpacing: 1, marginBottom: spacing.md,
   },
-  metricsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  metricItem: { flex: 1, alignItems: 'center' },
-  metricDivider: { width: 0.5, backgroundColor: colors.border },
-  metricValue: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.text,
-    letterSpacing: -0.5,
-  },
-  metricLabel: {
-    ...typography.tiny,
-    color: colors.textSubtle,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  metricSub: {
-    ...typography.tiny,
-    color: colors.textSubtle,
-    marginTop: 1,
-  },
+  diagnosisRow: { flexDirection: 'row', marginBottom: spacing.md , paddingVertical: spacing.md},
+  diagnosisItem: { flex: 1, alignItems: 'center' },
+  diagnosisDivider: { width: 0.5, backgroundColor: colors.border },
+  diagnosisLabel: { ...typography.tiny, color: colors.textSubtle, marginBottom: 4 },
+  diagnosisValue: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3 },
+  technicalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  technicalItem: {},
+  technicalLabel: { ...typography.tiny, color: colors.textSubtle },
+  technicalValue: { ...typography.tiny, color: colors.textMuted, fontWeight: '600' },
+  technicalSep: { ...typography.tiny, color: colors.border },
+  noDataText: { ...typography.small, color: colors.textSubtle, textAlign: 'center', paddingVertical: spacing.sm },
   sectionTitle: {
-    ...typography.tiny,
-    color: colors.textSubtle,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: spacing.md,
-    marginHorizontal: spacing.screenHorizontal,
+    ...typography.tiny, color: colors.textSubtle, textTransform: 'uppercase',
+    letterSpacing: 1, marginBottom: spacing.md, marginHorizontal: spacing.screenHorizontal,
   },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 60,
-  },
+  emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyTitle: { ...typography.label, color: colors.textMuted, marginBottom: spacing.xs },
   emptySubtitle: { ...typography.small, color: colors.textSubtle },
   sessionCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.lg,
-    marginHorizontal: spacing.screenHorizontal,
-    marginBottom: spacing.md,
-    borderWidth: 0.5,
-    borderColor: colors.border,
+    backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg,
+    marginHorizontal: spacing.screenHorizontal, marginBottom: spacing.md,
+    borderWidth: 0.5, borderColor: colors.border,
   },
   sessionTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm,
   },
   sessionName: { ...typography.label, color: colors.text, fontWeight: '600' },
   sessionDate: { ...typography.tiny, color: colors.textSubtle },
   sessionStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-    flexWrap: 'wrap',
+    flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md,
+    gap: spacing.xs, flexWrap: 'wrap',
   },
   sessionStat: { ...typography.small, color: colors.textMuted },
   sessionStatDot: { ...typography.small, color: colors.textSubtle },
   sessionExercises: { gap: 4 },
   sessionExercise: { ...typography.small, color: colors.textSubtle },
   sessionMore: { ...typography.small, color: colors.textSubtle, fontStyle: 'italic', marginTop: 2 },
-  ratioValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  infoButton: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.textSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  infoButtonText: {
-    fontSize: 10,
-    color: colors.textSubtle,
-    fontWeight: '700',
-    lineHeight: 12,
-  },
 });

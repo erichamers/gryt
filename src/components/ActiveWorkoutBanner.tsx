@@ -58,7 +58,11 @@ export default function ActiveWorkoutBanner() {
     }
   }
 
-  if (!activeRoutineName) return null;
+  const currentRoute = navigation.getState()?.routes?.at(-1);
+  const isOnWorkout = currentRoute?.name === 'Workout' ||
+    (currentRoute?.state?.routes as any[])?.at(-1)?.name === 'Workout';
+
+  if (!activeRoutineName || isOnWorkout) return null;
 
   return (
     <TouchableOpacity

@@ -50,9 +50,11 @@ export default function RootTabs() {
             const state = e.data.state;
             const route = state.routes[state.index];
             const stackState = route.state;
-            const screenName = stackState?.routes[(stackState?.index ?? 0)]?.name ?? '';
-            const tabName = route.name;
-            setCurrentScreen(tabName === 'HomeTab' ? screenName : '');
+            // pega a tela mais funda do stack atual (não só index 0)
+            const screenName = stackState
+              ? stackState.routes[stackState.index ?? 0]?.name ?? ''
+              : '';
+            setCurrentScreen(screenName);
           },
         }}
       >

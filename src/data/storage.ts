@@ -131,7 +131,6 @@ export async function deleteUserRoutine(routineId: string): Promise<void> {
     const existing = await getUserRoutines();
     const updated = existing.filter((r) => r.id !== routineId);
     await AsyncStorage.setItem(USER_ROUTINES_KEY, JSON.stringify(updated));
-    const { createClient } = await import('@supabase/supabase-js');
     const { supabase } = await import('../lib/supabase');
     await supabase.from('routines').delete().eq('id', routineId);
   } catch (e) {
@@ -139,6 +138,144 @@ export async function deleteUserRoutine(routineId: string): Promise<void> {
   }
 }
 
+// ── PMC (Performance Management Chart) ──────────────────────────────────────
+// Baseado no modelo EWMA (exponentially weighted moving average) de Andrew Coggan.
+// Carga diária = sRPE × duração em minutos (substitui TSS).
+// ATL (fadiga): constante de tempo 7 dias
+// CTL (fitness): constante de tempo 42 dias
+// TSB (forma): CTL - ATL
+// Quanto maior o TSB, mais descansado. Quanto menor (mais negativo), mais fatigado.
+
+export type PMCMetrics = {
+  atl: number;   // Acute Training Load — fadiga (7 dias)
+  ctl: number;   // Chronic Training Load — fitness (42 dias)
+  tsb: number;   // Training Stress Balance — forma (CTL - ATL)
+  hasData: boolean;
+  daysOfData: number;
+};
+
+const ATL_DECAY = Math.exp(-1 / 7);   // e^(-1/7)
+const CTL_DECAY = Math.exp(-1 / 42);  // e^(-1/42)
+const ATL_GAIN  = 1 - ATL_DECAY;
+const CTL_GAIN  = 1 - CTL_DECAY;
+
+export async function getPMCMetrics(): Promise<PMCMetrics> {
+  const sessions = await getSessions();
+
+  if (sessions.length === 0) {
+    return { atl: 0, ctl: 0, tsb: 0, hasData: false, daysOfData: 0 };
+  }
+
+  // Ordena do mais antigo pro mais recente
+  const sorted = [...sessions].sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
+  // Cria um mapa de carga por dia (YYYY-MM-DD)
+  const loadByDay = new Map<string, number>();
+  for (const s of sorted) {
+    const day = new Date(s.date).toISOString().slice(0, 10);
+    const load = (s.rpe ?? 5) * (s.durationSeconds / 60);
+    loadByDay.set(day, (loadByDay.get(day) ?? 0) + load);
+  }
+
+  // Itera dia a dia desde o primeiro treino até hoje aplicando EWMA
+  const firstDay = new Date(sorted[0].date.slice(0, 10) + 'T00:00:00.000Z');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const today = new Date(todayStr + 'T00:00:00.000Z');
+
+  let atl = 0;
+  let ctl = 0;
+  let daysOfData = 0;
+
+  const current = new Date(firstDay);
+  while (current <= today) {
+    const key = current.toISOString().slice(0, 10);
+    const load = loadByDay.get(key) ?? 0;
+    if (load > 0) daysOfData++;
+
+    atl = atl * ATL_DECAY + load * ATL_GAIN;
+    ctl = ctl * CTL_DECAY + load * CTL_GAIN;
+
+    current.setDate(current.getDate() + 1);
+  }
+
+  return {
+    atl: Math.round(atl * 10) / 10,
+    ctl: Math.round(ctl * 10) / 10,
+    tsb: Math.round((ctl - atl) * 10) / 10,
+    hasData: daysOfData > 0,
+    daysOfData,
+  };
+}
+
+// Diagnósticos em linguagem natural baseados no TSB e CTL
+export type PMCDiagnosis = {
+  fatigueStatus: string;       // estado de fadiga
+  fatigueColor: string;
+  trainingStatus: string;      // evolução do treinamento
+  trainingColor: string;
+  hasEnoughData: boolean;
+};
+
+export function getPMCDiagnosis(metrics: PMCMetrics): PMCDiagnosis {
+  if (!metrics.hasData) {
+    return {
+      fatigueStatus: '—',
+      fatigueColor: '#555555',
+      trainingStatus: '—',
+      trainingColor: '#555555',
+      hasEnoughData: metrics.hasData,
+    };
+  }
+
+  // Fadiga baseada no TSB
+  let fatigueStatus: string;
+  let fatigueColor: string;
+  const tsb = metrics.tsb;
+
+  if (tsb > 10) {
+    fatigueStatus = 'Descansado';
+    fatigueColor = '#3DFF5C';
+  } else if (tsb >= -10) {
+    fatigueStatus = 'Equilibrado';
+    fatigueColor = '#3DFF5C';
+  } else if (tsb >= -25) {
+    fatigueStatus = 'Cansado';
+    fatigueColor = '#FFB800';
+  } else {
+    fatigueStatus = 'Muito fatigado';
+    fatigueColor = '#FF3B3B';
+  }
+
+  // Evolução baseada no CTL — como proxy, usamos se ATL > CTL (carregando) ou ATL < CTL (recuperando)
+  let trainingStatus: string;
+  let trainingColor: string;
+
+  if (metrics.ctl < 5) {
+    trainingStatus = 'Iniciando';
+    trainingColor = '#555555';
+  } else if (metrics.atl > metrics.ctl * 1.1) {
+    trainingStatus = 'Progredindo';
+    trainingColor = '#3DFF5C';
+  } else if (metrics.atl < metrics.ctl * 0.7) {
+    trainingStatus = 'Destreinando';
+    trainingColor = '#FF3B3B';
+  } else {
+    trainingStatus = 'Mantendo';
+    trainingColor = '#FFB800';
+  }
+
+  return {
+    fatigueStatus,
+    fatigueColor,
+    trainingStatus,
+    trainingColor,
+    hasEnoughData: true,
+  };
+}
+
+// Mantém getWorkloadMetrics por compatibilidade (pode remover depois)
 export type WorkloadMetrics = {
   acuteLoad: number;
   chronicLoad: number;
@@ -146,52 +283,10 @@ export type WorkloadMetrics = {
 };
 
 export async function getWorkloadMetrics(): Promise<WorkloadMetrics> {
-  const sessions = await getSessions();
-  const now = Date.now();
-  const DAY = 24 * 60 * 60 * 1000;
-
-  const day7 = sessions.filter(
-    (s) => now - new Date(s.date).getTime() <= 7 * DAY
-  );
-  const day28 = sessions.filter(
-    (s) => now - new Date(s.date).getTime() <= 28 * DAY
-  );
-
-  const acuteLoad = day7.reduce((acc, s) => {
-    const rpe = s.rpe ?? 5;
-    const minutes = s.durationSeconds / 60;
-    return acc + rpe * minutes;
-  }, 0);
-
-  const weeksWithData = new Set(
-    day28.map((s) => {
-      const date = new Date(s.date);
-      const startOfYear = new Date(date.getFullYear(), 0, 1);
-      const weekNumber = Math.ceil(
-        ((date.getTime() - startOfYear.getTime()) / DAY + startOfYear.getDay() + 1) / 7
-      );
-      return `${date.getFullYear()}-${weekNumber}`;
-    })
-  ).size;
-
-  const divisor = Math.min(Math.max(weeksWithData, 1), 4);
-
-  const chronicLoad = day28.length > 0
-    ? day28.reduce((acc, s) => {
-        const rpe = s.rpe ?? 5;
-        const minutes = s.durationSeconds / 60;
-        return acc + rpe * minutes;
-      }, 0) / divisor
-    : 0;
-
-  const hasEnoughHistory = weeksWithData > 1;
-  const ratio = hasEnoughHistory && chronicLoad > 0
-    ? acuteLoad / chronicLoad
-    : 0;
-
+  const pmc = await getPMCMetrics();
   return {
-    acuteLoad: Math.round(acuteLoad),
-    chronicLoad: Math.round(chronicLoad),
-    ratio: Math.round(ratio * 100) / 100,
+    acuteLoad: Math.round(pmc.atl),
+    chronicLoad: Math.round(pmc.ctl),
+    ratio: pmc.ctl > 0 ? Math.round((pmc.atl / pmc.ctl) * 100) / 100 : 0,
   };
 }

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useState, useRef } from 'react';
 import {
   StyleSheet,
@@ -7,23 +8,30 @@ import {
   ScrollView,
   TextInput,
   Alert,
-  Modal,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Keyboard,
+  Modal,
 } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { UserRoutine, UserRoutineExercise, RoutineSet, ExerciseTemplate } from '../types';
 import { saveUserRoutine, updateUserRoutine } from '../data/storage';
-import { EXERCISES, MUSCLE_GROUPS, searchExercises } from '../data/exercises';
+import { EXERCISES, getExerciseById } from '../data/exercises';
 import { colors, spacing, typography } from '../theme';
 import { HomeStackParamList } from '../navigation/types';
+import { ExercisePicker } from '../components/ExercisePicker';
 
 type CreateRoutineRoute = RouteProp<{ CreateRoutine: { editingRoutine?: UserRoutine } }, 'CreateRoutine'>;
 
 const DEFAULT_SET: RoutineSet = { weight: 0, reps: 10, restSeconds: 90 };
+
+function formatRest(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return `${s}s`;
+  if (s === 0) return `${m}min`;
+  return `${m}min ${s}s`;
+}
 
 export default function CreateRoutineScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
@@ -32,36 +40,48 @@ export default function CreateRoutineScreen() {
 
   const [name, setName] = useState(editingRoutine?.name ?? '');
   const [subtitle, setSubtitle] = useState(editingRoutine?.subtitle ?? '');
-  const [exercises, setExercises] = useState<UserRoutineExercise[]>(
-    editingRoutine?.exercises ?? []
-  );
+  const [exercises, setExercises] = useState<UserRoutineExercise[]>(editingRoutine?.exercises ?? []);
   const [showPicker, setShowPicker] = useState(false);
-  const [query, setQuery] = useState('');
-  const [selectedMuscle, setSelectedMuscle] = useState('Todos');
+  const [showRestModal, setShowRestModal] = useState(false);
+  const [editingRestIndex, setEditingRestIndex] = useState<number | null>(null);
+  const [tempMinutes, setTempMinutes] = useState(1);
+  const [tempSeconds, setTempSeconds] = useState(30);
   const nameInputRef = useRef<TextInput>(null);
   const subtitleInputRef = useRef<TextInput>(null);
 
   const isEditing = editingRoutine !== null;
 
-  const filtered = searchExercises(query).filter(
-    (ex) => selectedMuscle === 'Todos' || ex.muscleGroup === selectedMuscle
-  );
+  function openRestModal(exerciseIndex: number) {
+    const current = exercises[exerciseIndex]?.sets[0]?.restSeconds ?? 90;
+    setTempMinutes(Math.floor(current / 60));
+    setTempSeconds(current % 60);
+    setEditingRestIndex(exerciseIndex);
+    setShowRestModal(true);
+  }
+
+  function confirmRest() {
+    if (editingRestIndex === null) return;
+    const total = tempMinutes * 60 + tempSeconds;
+    setExercises((prev) => {
+      const updated = [...prev];
+      updated[editingRestIndex] = {
+        ...updated[editingRestIndex],
+        sets: updated[editingRestIndex].sets.map((s) => ({ ...s, restSeconds: total })),
+      };
+      return updated;
+    });
+    setShowRestModal(false);
+    setEditingRestIndex(null);
+  }
 
   function handlePickExercise(template: ExerciseTemplate) {
     nameInputRef.current?.blur();
     subtitleInputRef.current?.blur();
-    Keyboard.dismiss();
     setExercises((prev) => [
       ...prev,
-      {
-        exerciseTemplateId: template.id,
-        name: template.name,
-        sets: [{ ...DEFAULT_SET }],
-      },
+      { exerciseTemplateId: template.id, name: template.name, sets: [{ ...DEFAULT_SET }] },
     ]);
     setShowPicker(false);
-    setQuery('');
-    setSelectedMuscle('Todos');
   }
 
   function updateSet(exerciseIndex: number, setIndex: number, field: keyof RoutineSet, value: string) {
@@ -78,8 +98,7 @@ export default function CreateRoutineScreen() {
     setExercises((prev) => {
       const updated = [...prev];
       const sets = [...updated[exerciseIndex].sets];
-      const last = sets[sets.length - 1];
-      sets.push({ ...last });
+      sets.push({ ...sets[sets.length - 1] });
       updated[exerciseIndex] = { ...updated[exerciseIndex], sets };
       return updated;
     });
@@ -107,23 +126,13 @@ export default function CreateRoutineScreen() {
   function removeExercise(index: number) {
     Alert.alert('Remover exercício?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Remover',
-        style: 'destructive',
-        onPress: () => setExercises((prev) => prev.filter((_, i) => i !== index)),
-      },
+      { text: 'Remover', style: 'destructive', onPress: () => setExercises((prev) => prev.filter((_, i) => i !== index)) },
     ]);
   }
 
   async function handleSave() {
-    if (!name.trim()) {
-      Alert.alert('Nome obrigatório', 'Dá um nome pro treino antes de salvar.');
-      return;
-    }
-    if (exercises.length === 0) {
-      Alert.alert('Sem exercícios', 'Adiciona pelo menos um exercício.');
-      return;
-    }
+    if (!name.trim()) { Alert.alert('Nome obrigatório', 'Dá um nome pro treino antes de salvar.'); return; }
+    if (exercises.length === 0) { Alert.alert('Sem exercícios', 'Adiciona pelo menos um exercício.'); return; }
 
     const autoSubtitle = subtitle.trim() || [...new Set(exercises.map((e) => {
       const template = EXERCISES.find((t) => t.id === e.exerciseTemplateId);
@@ -131,22 +140,9 @@ export default function CreateRoutineScreen() {
     }).filter(Boolean))].slice(0, 3).join(' · ');
 
     if (isEditing && editingRoutine) {
-      const updated: UserRoutine = {
-        ...editingRoutine,
-        name: name.trim(),
-        subtitle: autoSubtitle,
-        exercises,
-      };
-      await updateUserRoutine(updated);
+      await updateUserRoutine({ ...editingRoutine, name: name.trim(), subtitle: autoSubtitle, exercises });
     } else {
-      const routine: UserRoutine = {
-        id: Date.now().toString(),
-        name: name.trim(),
-        subtitle: autoSubtitle,
-        exercises,
-        createdAt: new Date().toISOString(),
-      };
-      await saveUserRoutine(routine);
+      await saveUserRoutine({ id: Date.now().toString(), name: name.trim(), subtitle: autoSubtitle, exercises, createdAt: new Date().toISOString() });
     }
     navigation.goBack();
   }
@@ -165,315 +161,151 @@ export default function CreateRoutineScreen() {
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Nome do treino</Text>
-        <TextInput
-          ref={nameInputRef}
-          style={styles.input}
-          placeholder="ex: Treino A, Push Day..."
-          placeholderTextColor={colors.textHint}
-          value={name}
-          onChangeText={setName}
-        />
+        <TextInput ref={nameInputRef} style={styles.input} placeholder="ex: Treino A, Push Day..." placeholderTextColor={colors.textHint} value={name} onChangeText={setName} />
 
         <Text style={styles.label}>Descrição (opcional)</Text>
-        <TextInput
-          ref={subtitleInputRef}
-          style={styles.input}
-          placeholder="ex: Peito + Tríceps"
-          placeholderTextColor={colors.textHint}
-          value={subtitle}
-          onChangeText={setSubtitle}
-        />
+        <TextInput ref={subtitleInputRef} style={styles.input} placeholder="ex: Peito + Tríceps" placeholderTextColor={colors.textHint} value={subtitle} onChangeText={setSubtitle} />
 
         <Text style={styles.label}>Exercícios</Text>
 
-        {exercises.map((ex, exerciseIndex) => (
-          <View key={exerciseIndex} style={styles.exerciseCard}>
-            <View style={styles.exerciseHeader}>
-              <Text style={styles.exerciseName}>{ex.name}</Text>
-              <TouchableOpacity onPress={() => removeExercise(exerciseIndex)}>
-                <Text style={styles.removeButton}>Remover</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.setsHeader}>
-              <View style={{ width: 20 }} />
-              <Text style={styles.setsHeaderText}>Kg</Text>
-              <Text style={styles.setsHeaderText}>Reps</Text>
-              <Text style={styles.setsHeaderText}>Descanso</Text>
-              <View style={{ width: 32 }} />
-            </View>
-
-            {ex.sets.map((set, setIndex) => (
-              <View key={setIndex} style={styles.setRow}>
-                <Text style={styles.setNumber}>{setIndex + 1}</Text>
-                <TextInput
-                  style={styles.setInput}
-                  value={String(set.weight)}
-                  onChangeText={(v) => updateSet(exerciseIndex, setIndex, 'weight', v)}
-                  keyboardType="numeric"
-                  selectTextOnFocus
-                />
-                <TextInput
-                  style={styles.setInput}
-                  value={String(set.reps)}
-                  onChangeText={(v) => updateSet(exerciseIndex, setIndex, 'reps', v)}
-                  keyboardType="numeric"
-                  selectTextOnFocus
-                />
-                <TextInput
-                  style={styles.setInput}
-                  value={String(set.restSeconds)}
-                  onChangeText={(v) => updateSet(exerciseIndex, setIndex, 'restSeconds', v)}
-                  keyboardType="numeric"
-                  selectTextOnFocus
-                />
-                <TouchableOpacity
-                  style={styles.removeSetButton}
-                  onPress={() => removeSet(exerciseIndex, setIndex)}
-                >
-                  <Text style={styles.removeSetText}>−</Text>
+        {exercises.map((ex, exerciseIndex) => {
+          const currentRest = ex.sets[0]?.restSeconds ?? 90;
+          return (
+            <View key={exerciseIndex} style={styles.exerciseCard}>
+              <View style={styles.exerciseHeader}>
+                {(() => {
+                  const gifUrl = getExerciseById(ex.exerciseTemplateId)?.gifUrl;
+                  return gifUrl ? (
+                    <Image source={{ uri: gifUrl }} style={styles.thumb} contentFit="contain" cachePolicy="disk" autoplay={false} />
+                  ) : (
+                    <View style={[styles.thumb, { backgroundColor: colors.surfaceAlt }]} />
+                  );
+                })()}
+                <Text style={styles.exerciseName}>{ex.name}</Text>
+                <TouchableOpacity onPress={() => removeExercise(exerciseIndex)}>
+                  <Text style={styles.removeButton}>Remover</Text>
                 </TouchableOpacity>
               </View>
-            ))}
 
-            <TouchableOpacity style={styles.addSetButton} onPress={() => addSet(exerciseIndex)}>
-              <Text style={styles.addSetText}>+ Adicionar série</Text>
-            </TouchableOpacity>
+              {/* Descanso */}
+              <View style={styles.restRow}>
+                <Text style={styles.restRowLabel}>Descanso</Text>
+                <TouchableOpacity style={styles.restValue} onPress={() => openRestModal(exerciseIndex)}>
+                  <Text style={styles.restValueText}>{formatRest(currentRest)}</Text>
+                </TouchableOpacity>
+              </View>
 
-            <TextInput
-              style={styles.notesInput}
-              placeholder="Observações (opcional)"
-              placeholderTextColor={colors.textHint}
-              value={ex.notes ?? ''}
-              onChangeText={(v) => updateNotes(exerciseIndex, v)}
-            />
-          </View>
-        ))}
+              <View style={styles.setsHeader}>
+                <View style={{ width: 20 }} />
+                <Text style={styles.setsHeaderText}>Kg</Text>
+                <Text style={styles.setsHeaderText}>Reps</Text>
+                <View style={{ width: 32 }} />
+              </View>
 
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => {
-            Keyboard.dismiss();
-            setShowPicker(true);
-          }}
-        >
+              {ex.sets.map((set, setIndex) => (
+                <View key={setIndex} style={styles.setRow}>
+                  <Text style={styles.setNumber}>{setIndex + 1}</Text>
+                  <TextInput style={styles.setInput} value={String(set.weight)} onChangeText={(v) => updateSet(exerciseIndex, setIndex, 'weight', v)} keyboardType="numeric" selectTextOnFocus />
+                  <TextInput style={styles.setInput} value={String(set.reps)} onChangeText={(v) => updateSet(exerciseIndex, setIndex, 'reps', v)} keyboardType="numeric" selectTextOnFocus />
+                  <TouchableOpacity style={styles.removeSetButton} onPress={() => removeSet(exerciseIndex, setIndex)}>
+                    <Text style={styles.removeSetText}>−</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+
+              <TouchableOpacity style={styles.addSetButton} onPress={() => addSet(exerciseIndex)}>
+                <Text style={styles.addSetText}>+ Adicionar série</Text>
+              </TouchableOpacity>
+
+              <TextInput style={styles.notesInput} placeholder="Observações (opcional)" placeholderTextColor={colors.textHint} value={ex.notes ?? ''} onChangeText={(v) => updateNotes(exerciseIndex, v)} />
+            </View>
+          );
+        })}
+
+        <TouchableOpacity style={styles.addButton} onPress={() => { Keyboard.dismiss(); setShowPicker(true); }}>
           <Text style={styles.addButtonText}>+ Adicionar exercício</Text>
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      <Modal visible={showPicker} animationType="slide" presentationStyle="pageSheet">
-        <KeyboardAvoidingView
-          style={styles.modalContainer}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <View style={styles.modalTopBar}>
-            <TouchableOpacity onPress={() => { setShowPicker(false); setQuery(''); setSelectedMuscle('Todos'); }}>
-              <Text style={styles.modalCancel}>Cancelar</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Exercícios</Text>
-            <View style={{ width: 60 }} />
-          </View>
+      <ExercisePicker visible={showPicker} onClose={() => setShowPicker(false)} onPick={handlePickExercise} />
 
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Buscar exercício..."
-            placeholderTextColor={colors.textHint}
-            value={query}
-            onChangeText={setQuery}
-            autoFocus
-          />
-
-          <View style={styles.filterRow}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterContent}
-              keyboardShouldPersistTaps="handled"
-            >
-              {MUSCLE_GROUPS.map((muscle) => (
-                <TouchableOpacity
-                  key={muscle}
-                  style={[styles.filterChip, selectedMuscle === muscle && styles.filterChipActive]}
-                  onPress={() => setSelectedMuscle(muscle)}
+      {/* Modal picker de descanso */}
+      <Modal visible={showRestModal} transparent animationType="slide">
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowRestModal(false)}>
+          <TouchableOpacity activeOpacity={1} onPress={() => {}}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}>Tempo de descanso</Text>
+              <View style={styles.pickerRow}>
+                <Picker
+                  selectedValue={tempMinutes}
+                  onValueChange={(v) => setTempMinutes(v)}
+                  style={styles.picker}
+                  itemStyle={styles.pickerItem}
                 >
-                  <Text style={[styles.filterChipText, selectedMuscle === muscle && styles.filterChipTextActive]}>
-                    {muscle}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TouchableOpacity style={styles.exerciseRow} onPress={() => handlePickExercise(item)}>
-                <View style={styles.exerciseInfo}>
-                  <Text style={styles.exerciseRowName}>{item.name}</Text>
-                  <Text style={styles.exerciseMeta}>{item.muscleGroup} · {item.equipment}</Text>
-                </View>
-                <Text style={styles.exerciseArrow}>+</Text>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <Picker.Item key={i} label={`${i} min`} value={i} />
+                  ))}
+                </Picker>
+                <Picker
+                  selectedValue={tempSeconds}
+                  onValueChange={(v) => setTempSeconds(v)}
+                  style={styles.picker}
+                  itemStyle={styles.pickerItem}
+                >
+                  {[0, 15, 30, 45].map((s) => (
+                    <Picker.Item key={s} label={`${s} seg`} value={s} />
+                  ))}
+                </Picker>
+              </View>
+              <TouchableOpacity style={styles.confirmButton} onPress={confirmRest}>
+                <Text style={styles.confirmButtonText}>Confirmar</Text>
               </TouchableOpacity>
-            )}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={<Text style={styles.empty}>Nenhum exercício encontrado.</Text>}
-          />
-        </KeyboardAvoidingView>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
       </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingTop: spacing.screenTop,
-    paddingHorizontal: spacing.screenHorizontal,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xxl,
-  },
+  container: { flex: 1, backgroundColor: colors.background, paddingTop: spacing.screenTop, paddingHorizontal: spacing.screenHorizontal },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xxl },
   backButton: { ...typography.label, color: colors.textSubtle },
   screenTitle: { ...typography.label, color: colors.text },
   saveButton: { ...typography.label, color: colors.primary, fontWeight: '600', width: 60, textAlign: 'right' },
   scroll: { flex: 1 },
-  label: {
-    ...typography.tiny,
-    color: colors.textSubtle,
-    marginBottom: spacing.sm,
-    marginTop: spacing.lg,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 10,
-    padding: spacing.lg,
-    fontSize: 15,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-  },
-  exerciseCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.lg,
-    marginBottom: 10,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-  },
-  exerciseHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
+  label: { ...typography.tiny, color: colors.textSubtle, marginBottom: spacing.sm, marginTop: spacing.lg, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { backgroundColor: colors.surface, color: colors.text, borderRadius: 10, padding: spacing.lg, fontSize: 15, borderWidth: 0.5, borderColor: colors.border },
+  exerciseCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: 10, borderWidth: 0.5, borderColor: colors.border },
+  exerciseHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, gap: spacing.sm },
   exerciseName: { ...typography.label, color: colors.text, fontWeight: '600', flex: 1, marginRight: spacing.sm },
   removeButton: { ...typography.small, color: colors.danger },
-  setsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 2,
-  },
+  thumb: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden', flexShrink: 0 },
+  restRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg, marginTop: spacing.sm },
+  restRowLabel: { ...typography.small, color: colors.textSubtle },
+  restValue: {},
+  restValueText: { ...typography.small, color: colors.textMuted },
+  setsHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, paddingHorizontal: 2 },
   setsHeaderText: { flex: 1, ...typography.tiny, color: colors.textSubtle, textAlign: 'center' },
-  setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-    gap: spacing.xs,
-  },
+  setRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: spacing.xs },
   setNumber: { ...typography.small, color: colors.textSubtle, width: 20, textAlign: 'center' },
-  setInput: {
-    flex: 1,
-    backgroundColor: colors.surfaceAlt,
-    color: colors.text,
-    borderRadius: 6,
-    textAlign: 'center',
-    paddingVertical: 6,
-    fontSize: 13,
-  },
+  setInput: { flex: 1, backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 6, textAlign: 'center', paddingVertical: 6, fontSize: 13 },
   removeSetButton: { width: 32, alignItems: 'center', justifyContent: 'center' },
   removeSetText: { color: colors.danger, fontSize: 18, fontWeight: '300' },
-  addSetButton: {
-    paddingVertical: spacing.sm,
-    alignItems: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-  },
+  addSetButton: { paddingVertical: spacing.sm, alignItems: 'center', marginTop: spacing.xs, marginBottom: spacing.sm },
   addSetText: { ...typography.small, color: colors.primary },
-  notesInput: {
-    backgroundColor: colors.surfaceAlt,
-    color: colors.text,
-    borderRadius: 6,
-    padding: spacing.sm,
-    fontSize: 12,
-  },
-  addButton: {
-    borderWidth: 0.5,
-    borderColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
+  notesInput: { backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 6, padding: spacing.sm, fontSize: 12 },
+  addButton: { borderWidth: 0.5, borderColor: colors.primary, borderRadius: 12, paddingVertical: spacing.lg, alignItems: 'center', marginTop: spacing.sm },
   addButtonText: { ...typography.label, color: colors.primary },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingTop: spacing.xl,
-  },
-  modalTopBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    marginBottom: spacing.lg,
-  },
-  modalCancel: { ...typography.label, color: colors.textSubtle, width: 60 },
-  modalTitle: { ...typography.label, color: colors.text },
-  searchInput: {
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 10,
-    padding: spacing.lg,
-    fontSize: 15,
-    marginHorizontal: spacing.xl,
-    marginBottom: spacing.md,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-  },
-  filterRow: { height: 44, marginBottom: spacing.sm },
-  filterContent: { paddingHorizontal: spacing.xl, gap: spacing.sm, alignItems: 'center' },
-  filterChip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-  },
-  filterChipActive: { backgroundColor: colors.primaryDim, borderColor: colors.primaryBorder },
-  filterChipText: { ...typography.small, color: colors.textSubtle },
-  filterChipTextActive: { ...typography.small, color: colors.primary, fontWeight: '500' },
-  exerciseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.xl,
-  },
-  exerciseInfo: { flex: 1 },
-  exerciseRowName: { ...typography.body, color: colors.text, fontWeight: '500' },
-  exerciseMeta: { ...typography.small, color: colors.textSubtle, marginTop: 2 },
-  exerciseArrow: { color: colors.primary, fontSize: 20, fontWeight: '300' },
-  separator: { height: 0.5, backgroundColor: colors.border, marginHorizontal: spacing.xl },
-  empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: 40 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  modalContainer: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: spacing.xl, paddingBottom: 48 },
+  modalTitle: { ...typography.label, color: colors.text, textAlign: 'center', marginBottom: spacing.lg },
+  pickerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  picker: { width: 140, color: colors.text },
+  pickerItem: { color: colors.text },
+  confirmButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: spacing.lg, alignItems: 'center', marginTop: spacing.lg },
+  confirmButtonText: { ...typography.label, color: '#000', fontWeight: '700' },
 });
