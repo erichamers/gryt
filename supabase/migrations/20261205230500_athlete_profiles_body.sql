@@ -8,7 +8,7 @@ alter table public.athlete_profiles add column if not exists height_cm smallint;
 
 alter table public.athlete_profiles drop constraint if exists athlete_profiles_birth_date_check;
 alter table public.athlete_profiles add constraint athlete_profiles_birth_date_check
-  check (birth_date >= date '1900-01-01');
+  check (birth_date between date '1900-01-01' and current_date);
 
 alter table public.athlete_profiles drop constraint if exists athlete_profiles_sex_check;
 alter table public.athlete_profiles add constraint athlete_profiles_sex_check
