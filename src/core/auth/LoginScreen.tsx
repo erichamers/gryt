@@ -23,7 +23,7 @@ export default function LoginScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
       <View style={styles.header}>
-        <Logo width={200} />
+        <Logo size={64} />
         <Text style={styles.tagline}>Treine com propósito</Text>
       </View>
 

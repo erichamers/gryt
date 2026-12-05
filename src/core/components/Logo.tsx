@@ -2,9 +2,9 @@ import { Text } from 'react-native';
 import { colors } from '../theme';
 
 // Wordmark "GRYT" em Bebas Neue com o Y verde, conforme a marca.
-// A fonte é carregada no App.tsx (useFonts). `width` dá a largura aproximada do wordmark.
-export function Logo({ width = 160 }: { width?: number }) {
-  const fontSize = width / 1.6;
+// A fonte é carregada no App.tsx (useFonts). `size` é o tamanho da fonte; o padrão casa com os títulos das abas.
+export function Logo({ size = 36 }: { size?: number }) {
+  const fontSize = size;
   return (
     <Text
       style={{
