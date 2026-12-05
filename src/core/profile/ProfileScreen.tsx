@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
 import { signOut } from '../auth/auth';
@@ -9,10 +9,20 @@ import { colors, spacing, typography } from '../theme';
 // Cada módulo injeta suas seções via children (ver src/navigation/ProfileTab.tsx).
 export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState<string | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
+    supabase.auth.getUser().then(({ data }) => {
+      const u = data.user;
+      if (!u) return;
+      // Login com Google: nome e foto vêm do user_metadata.
+      const meta = u.user_metadata ?? {};
+      setAccount({
+        email: u.email ?? null,
+        name: meta.full_name ?? meta.name ?? null,
+        avatarUrl: meta.avatar_url ?? meta.picture ?? null,
+      });
+    });
   }, []);
 
   return (
@@ -23,9 +33,12 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
       >
       <Text style={styles.title}>Perfil</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Conta</Text>
-        <Text style={styles.value}>{email ?? '—'}</Text>
+      <View style={styles.header}>
+        <Avatar name={account?.name ?? account?.email ?? null} url={account?.avatarUrl ?? null} />
+        <View style={styles.headerText}>
+          {account?.name && <Text style={styles.name} numberOfLines={1}>{account.name}</Text>}
+          <Text style={styles.email} numberOfLines={1}>{account?.email ?? '—'}</Text>
+        </View>
       </View>
 
       {children}
@@ -38,6 +51,28 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
   );
 }
 
+type Account = { email: string | null; name: string | null; avatarUrl: string | null };
+
+const AVATAR_SIZE = 72;
+
+function initials(name: string | null): string {
+  if (!name) return '?';
+  const parts = name.split('@')[0].split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+}
+
+function Avatar({ name, url }: { name: string | null; url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (url && !failed) {
+    return <Image source={{ uri: url }} style={styles.avatar} onError={() => setFailed(true)} />;
+  }
+  return (
+    <View style={[styles.avatar, styles.avatarFallback]}>
+      <Text style={styles.avatarInitials}>{initials(name)}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -45,14 +80,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenHorizontal,
   },
   title: { ...typography.appTitle, color: colors.text, marginBottom: spacing.xl },
-  card: {
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xxl },
+  headerText: { flex: 1, marginLeft: spacing.lg },
+  name: { ...typography.sectionTitle, color: colors.text, marginBottom: 2 },
+  email: { ...typography.small, color: colors.textMuted },
+  avatar: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    borderWidth: 2,
+    borderColor: colors.primary,
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.lg,
-    marginBottom: spacing.xl,
   },
-  label: { ...typography.tiny, color: colors.textSubtle, marginBottom: spacing.xs },
-  value: { ...typography.label, color: colors.text },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  avatarInitials: { fontFamily: 'BebasNeue_400Regular', fontSize: 32, color: colors.primary, letterSpacing: 1 },
   signOutButton: {
     borderWidth: 1,
     borderColor: colors.dangerBorder,
