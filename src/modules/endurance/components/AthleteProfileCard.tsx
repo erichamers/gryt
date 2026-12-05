@@ -76,8 +76,6 @@ export default function AthleteProfileCard() {
           <Field label="FC de limiar" unit="bpm" value={thresholdHr} onChangeText={edit(setThresholdHr)} placeholder="—" keyboardType="number-pad" />
           <Field label="Pace de limiar" unit="min/km" value={thresholdPace} onChangeText={(v) => edit(setThresholdPace)(maskPace(v))} placeholder="—" keyboardType="number-pad" last />
 
-          <Text style={styles.help}>Toque no valor para editar. No pace, digite só os números: 428 vira 4:28.</Text>
-
           {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
 
           {dirty && (
@@ -100,12 +98,15 @@ function Field(props: {
   keyboardType: 'number-pad';
   last?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.field, !props.last && styles.fieldBorder]}>
       <Text style={styles.fieldLabel}>{props.label}</Text>
-      <View style={styles.inputRow}>
+      <View style={[styles.inputRow, focused && styles.inputRowFocused]}>
         <TextInput
           style={styles.input}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={props.value}
           onChangeText={props.onChangeText}
           placeholder={props.placeholder}
@@ -131,10 +132,16 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
   fieldBorder: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
   fieldLabel: { ...typography.label, color: colors.text },
-  inputRow: { flexDirection: 'row', alignItems: 'baseline' },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: 2,
+  },
+  inputRowFocused: { borderBottomColor: colors.primary },
   input: { ...typography.mono, color: colors.text, minWidth: 64, textAlign: 'right', padding: 0 },
   unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 52 },
-  help: { ...typography.tiny, color: colors.textMuted, marginTop: spacing.sm },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
   button: {
