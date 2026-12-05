@@ -1,0 +1,10 @@
+# Configuração do Supabase CLI para o Gryt.
+# Só o necessário para as Edge Functions da Garmin. Rode `supabase link --project-ref vueoehpextmueaxzeznh` antes do deploy.
+project_id = "gryt"
+
+# Chamadas vindas da Garmin (redirect do OAuth e push de dados) não trazem JWT do Supabase.
+[functions.garmin-auth-callback]
+verify_jwt = false
+
+[functions.garmin-webhook]
+verify_jwt = false
