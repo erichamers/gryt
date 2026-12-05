@@ -42,8 +42,8 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 .full .media{min-height:80vh}
 
 /* Hero */
-.sub-display{font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,3vw,44px);letter-spacing:1px;color:#cfcfcf;margin-top:10px;line-height:1}
-.sub-display{display:flex;align-items:baseline;gap:10px}.sub-display{align-items:baseline;gap:14px}.sub-display .lt{font-family:'DM Mono',monospace;font-weight:400;font-size:1em;letter-spacing:.06em;text-transform:uppercase;color:#9a9a9a}
+.sub-display{font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3vw,42px);letter-spacing:1.5px;line-height:1;margin-top:14px}
+.sub-display .lt{color:#8a8a8a}
 .sub-display .wm{color:#fff}.sub-display .wm b{font-weight:400;color:var(--green)}
 .hero{padding:72px 0 0}
 .hero .media{min-height:calc(100svh - 72px)}
