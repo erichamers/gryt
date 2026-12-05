@@ -33,9 +33,17 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 .media .copy{position:relative;z-index:2;max-width:500px}
 .media .copy em{font-style:normal;color:var(--green)}
 
+/* Seções de largura total (topo e manifesto) */
+.full{position:relative;overflow:hidden}
+.full>.media-img{right:0;width:100%;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 75%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 75%,transparent 100%)}
+.full::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.85) 28%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.35) 100%)}
+.full>.wrap{z-index:2}
+.full .media{min-height:80vh}
+
 /* Hero */
-.hero{padding:120px 0 40px}
-.hero .media{min-height:calc(100svh - 160px)}
+.hero{padding:72px 0 0}
+.hero .media{min-height:calc(100svh - 72px)}
 .hero h1{font-size:clamp(64px,9vw,136px);max-width:9ch}
 .hero .lede{font-size:clamp(17px,1.6vw,21px);color:#cfcfcf;max-width:480px;margin:24px 0 32px}
 
@@ -145,8 +153,12 @@ section.block{padding:120px 0}
     -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 60%,transparent 100%);-webkit-mask-composite:source-in;
     mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 60%,transparent 100%);mask-composite:intersect}
   .media .copy{margin-top:-70px}
-  .hero{padding-top:72px}
   .hero .media{min-height:0}
+  .full>.media-img{position:relative;width:100%;aspect-ratio:4/3.4;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 60%,transparent 100%)}
+  .full::after{display:none}
+  .full .media{min-height:0}
+  .full .media .copy{margin-top:-90px}
+  .full{padding-bottom:40px!important}
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
   .stat{padding:16px 10px}
   .stat .v{font-size:32px}
