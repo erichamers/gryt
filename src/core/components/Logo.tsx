@@ -1,23 +1,23 @@
-import Svg, { Text as SvgText, TSpan } from 'react-native-svg';
+import { Text } from 'react-native';
 import { colors } from '../theme';
 
-// Logo "GRYT" com o Y na cor primária. `width` controla o tamanho (proporção 320x90).
+// Wordmark "GRYT" em Bebas Neue com o Y verde, conforme a marca.
+// A fonte é carregada no App.tsx (useFonts). `width` dá a largura aproximada do wordmark.
 export function Logo({ width = 160 }: { width?: number }) {
+  const fontSize = width / 1.6;
   return (
-    <Svg width={width} height={(width * 90) / 320} viewBox="0 0 320 90">
-      <SvgText
-        x="0"
-        y="80"
-        fontFamily="Arial Black, Helvetica Neue, Arial, sans-serif"
-        fontSize="96"
-        fontWeight="900"
-        letterSpacing="-3"
-        fill={colors.text}
-      >
-        {'GR'}
-        <TSpan fill={colors.primary}>Y</TSpan>
-        {'T'}
-      </SvgText>
-    </Svg>
+    <Text
+      style={{
+        fontFamily: 'BebasNeue_400Regular',
+        fontSize,
+        lineHeight: fontSize * 1.05,
+        letterSpacing: fontSize * 0.02,
+        color: colors.text,
+      }}
+      accessibilityRole="header"
+      accessibilityLabel="Gryt"
+    >
+      GR<Text style={{ color: colors.primary }}>Y</Text>T
+    </Text>
   );
 }
