@@ -93,7 +93,7 @@ section.block{padding:120px 0}
 
 /* Seção com foto sangrando (Execute) */
 .bleed{position:relative;min-height:92vh;display:flex;align-items:center;overflow:hidden;margin:40px 0 120px}
-.bleed-img{position:absolute;top:0;bottom:0;right:0;width:68%;background:url(img/relogio.jpg?v=5) 40% 40%/cover no-repeat;filter:saturate(.65) brightness(.95)}
+.bleed-img{position:absolute;top:0;bottom:0;right:0;width:68%;background:url(img/relogio.jpg?v=6) 40% 40%/cover no-repeat;filter:saturate(.65) brightness(.95)}
 .bleed::after{content:"";position:absolute;inset:0;pointer-events:none;background:
   linear-gradient(90deg,#000 0%,#000 32%,rgba(0,0,0,.6) 46%,rgba(0,0,0,0) 62%),
   linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 72%,#000 100%)}
