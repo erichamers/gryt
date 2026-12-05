@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import { formatPace, type ZoneMethods } from '../data/athleteProfile';
@@ -66,6 +67,9 @@ function Section<T extends string>(props: {
   format: (z: Zone) => string;
   extra?: string;
 }) {
+  // Largura medida para dividir o seletor em partes exatamente iguais.
+  const [segmentWidth, setSegmentWidth] = useState(0);
+  const itemWidth = segmentWidth ? (segmentWidth - 2) / props.options.length : undefined;
   return (
     <View style={styles.card}>
       <View style={styles.sectionHeader}>
@@ -73,18 +77,20 @@ function Section<T extends string>(props: {
           <Text style={styles.cardLabel}>{props.title}</Text>
           {props.extra ? <Text style={styles.extra}>{props.extra}</Text> : null}
         </View>
-        <View style={styles.segment}>
+        <View style={styles.segment} onLayout={(e) => setSegmentWidth(e.nativeEvent.layout.width)}>
           {props.options.map((o) => {
             const active = o.id === props.selected;
             return (
               <TouchableOpacity
                 key={o.id}
-                style={[styles.segmentItem, active && styles.segmentItemActive]}
+                style={[styles.segmentItem, { width: itemWidth }, active && styles.segmentItemActive]}
                 onPress={() => props.onSelect(o.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
               >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{o.label}</Text>
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]} numberOfLines={1}>
+                  {o.label}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -133,7 +139,7 @@ const styles = StyleSheet.create({
   sectionHeader: { marginBottom: spacing.sm, gap: spacing.md },
   extra: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 1, color: colors.text, marginTop: 2 },
   segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: 'hidden' },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.xs },
+  segmentItem: { height: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   segmentItemActive: { backgroundColor: colors.primary },
   segmentText: { ...typography.tiny, color: colors.textMuted, textAlign: 'center' },
   segmentTextActive: { color: colors.background },

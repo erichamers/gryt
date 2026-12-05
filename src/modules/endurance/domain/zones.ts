@@ -21,8 +21,8 @@ export type PaceZoneMethod = 'friel_run' | 'daniels_vdot';
 
 export const HR_METHODS: { id: HrZoneMethod; label: string }[] = [
   { id: 'friel_run', label: 'Friel' },
-  { id: 'pct_threshold_hr', label: '% limiar' },
-  { id: 'pct_max_hr', label: '% FC máx.' },
+  { id: 'pct_threshold_hr', label: '% Lim.' },
+  { id: 'pct_max_hr', label: '% Máx.' },
   { id: 'daniels_hr', label: 'Daniels' },
 ];
 
