@@ -179,13 +179,3 @@ section.block{padding:120px 0}
   .cal .c{min-height:80px}
   .cal .c u{font-size:12.5px}
 }
-/* Página Seus dados */
-.data-head{padding:180px 0 64px}
-.data-head h1{font-size:clamp(56px,8vw,112px);margin:14px 0 18px}
-.data-head em{font-style:normal;color:var(--green)}
-.data-head p{color:#9a9a9a;font-size:18px;max-width:520px;margin:0}
-.data-page .trust{border-top:1px solid #1c1c1c}
-.data-more{padding:0 0 96px}
-.data-more p{color:#777;font-size:15px;margin:0}
-.data-more a{color:var(--green)}
-@media (max-width:900px){.data-head{padding:132px 0 40px}}
