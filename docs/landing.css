@@ -52,7 +52,7 @@ section.block{padding:120px 0}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
 .split>*{min-width:0}
 .split.flip .copy{order:2}
-.wrap.cal-split{max-width:1400px;grid-template-columns:2.1fr 1fr;gap:64px}
+.wrap.cal-split{grid-template-columns:2fr 1fr;gap:56px}
 .cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .cal-scroll::-webkit-scrollbar{display:none}
 .copy h2{font-size:clamp(48px,6vw,88px);margin:14px 0 20px}
