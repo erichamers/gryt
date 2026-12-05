@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
 import { signOut } from '../auth/auth';
 import { colors, spacing, typography } from '../theme';
 
-// Perfil comum a todos os módulos. Por enquanto só mostra a conta e o botão de sair.
-// Os dados do atleta (FC máxima, limiares) entram aqui depois.
-export default function ProfileScreen() {
+// Perfil comum a todos os módulos: conta e botão de sair.
+// Cada módulo injeta suas seções via children (ver src/navigation/ProfileTab.tsx).
+export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState<string | null>(null);
 
@@ -16,7 +16,11 @@ export default function ProfileScreen() {
   }, []);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }}
+        keyboardShouldPersistTaps="handled"
+      >
       <Text style={styles.title}>Perfil</Text>
 
       <View style={styles.card}>
@@ -24,10 +28,13 @@ export default function ProfileScreen() {
         <Text style={styles.value}>{email ?? '—'}</Text>
       </View>
 
+      {children}
+
       <TouchableOpacity style={styles.signOutButton} onPress={signOut}>
         <Text style={styles.signOutText}>Sair</Text>
       </TouchableOpacity>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
