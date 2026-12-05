@@ -3,6 +3,7 @@
 // - Joe Friel (corrida), FC e pace: trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones
 // - Jack Daniels (VDOT): equações de Daniels & Gilbert (custo de O2 e fração sustentável) e as
 //   intensidades de treino E/M/T/I/R do livro Daniels' Running Formula.
+// - % FC de limiar: 5 zonas de Andy Coggan (as mesmas do TrainingPeaks).
 // - % FC máxima: modelo clássico de 5 zonas.
 
 export type Zone = {
@@ -15,11 +16,12 @@ export type Zone = {
 
 export type ZoneResult = { zones: Zone[] } | { missing: 'max_hr' | 'threshold_hr' | 'threshold_pace' };
 
-export type HrZoneMethod = 'friel_run' | 'pct_max_hr' | 'daniels_hr';
+export type HrZoneMethod = 'friel_run' | 'pct_threshold_hr' | 'pct_max_hr' | 'daniels_hr';
 export type PaceZoneMethod = 'friel_run' | 'daniels_vdot';
 
 export const HR_METHODS: { id: HrZoneMethod; label: string }[] = [
   { id: 'friel_run', label: 'Friel' },
+  { id: 'pct_threshold_hr', label: '% limiar' },
   { id: 'pct_max_hr', label: '% FC máx.' },
   { id: 'daniels_hr', label: 'Daniels' },
 ];
@@ -60,6 +62,19 @@ export function hrZones(method: HrZoneMethod, p: Inputs): ZoneResult {
           ['Z5a', 'Supralimiar'],
           ['Z5b', 'Capacidade aeróbica'],
           ['Z5c', 'Capacidade anaeróbica'],
+        ], p.maxHr),
+      };
+    }
+    case 'pct_threshold_hr': {
+      // % da FC de limiar, 5 zonas (Andy Coggan): Z1 <69, Z2 69–83, Z3 84–94, Z4 95–105, Z5 >105
+      if (!p.thresholdHr) return { missing: 'threshold_hr' };
+      return {
+        zones: contiguous(p.thresholdHr, [0.69, 0.84, 0.95, 1.06], [
+          ['Z1', 'Recuperação ativa'],
+          ['Z2', 'Resistência'],
+          ['Z3', 'Tempo'],
+          ['Z4', 'Limiar'],
+          ['Z5', 'VO2máx'],
         ], p.maxHr),
       };
     }
