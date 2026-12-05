@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxxl,
   },
   cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primary, marginBottom: spacing.sm },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },

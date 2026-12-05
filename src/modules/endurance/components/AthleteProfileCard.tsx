@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxxl,
   },
   cardLabel: {
     ...typography.tiny,

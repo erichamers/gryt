@@ -13,7 +13,7 @@ import {
 
 type Inputs = { maxHr: number | null; thresholdHr: number | null; thresholdPaceSPerKm: number | null };
 
-// Zonas de FC e de pace calculadas a partir do perfil, com escolha de metodologia.
+// Zonas de FC e de pace calculadas a partir do perfil, cada uma no seu card, com escolha de metodologia.
 export default function TrainingZonesCard({
   inputs,
   methods,
@@ -31,11 +31,9 @@ export default function TrainingZonesCard({
       : null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardLabel}>ZONAS DE TREINO</Text>
-
+    <>
       <Section
-        title="FC"
+        title="ZONAS DE FC"
         unit="bpm"
         options={HR_METHODS}
         selected={methods.hr}
@@ -45,7 +43,7 @@ export default function TrainingZonesCard({
       />
 
       <Section
-        title="PACE"
+        title="ZONAS DE PACE"
         unit="min/km"
         options={PACE_METHODS}
         selected={methods.pace}
@@ -54,7 +52,7 @@ export default function TrainingZonesCard({
         format={formatPaceRange}
         extra={vdot !== null ? `VDOT ${String(vdot).replace('.', ',')}` : undefined}
       />
-    </View>
+    </>
   );
 }
 
@@ -69,12 +67,12 @@ function Section<T extends string>(props: {
   extra?: string;
 }) {
   return (
-    <View style={styles.section}>
+    <View style={styles.card}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {props.title}
-          {props.extra ? <Text style={styles.extra}>{`  ·  ${props.extra}`}</Text> : null}
-        </Text>
+        <View>
+          <Text style={styles.cardLabel}>{props.title}</Text>
+          {props.extra ? <Text style={styles.extra}>{props.extra}</Text> : null}
+        </View>
         <View style={styles.segment}>
           {props.options.map((o) => {
             const active = o.id === props.selected;
@@ -129,13 +127,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxxl,
   },
-  cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primary, marginBottom: spacing.sm },
-  section: { marginTop: spacing.md },
+  cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primary },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  sectionTitle: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.textMuted },
-  extra: { color: colors.text, letterSpacing: 1 },
+  extra: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 1, color: colors.text, marginTop: 2 },
   segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: 'hidden' },
   segmentItem: { paddingVertical: spacing.xs + 1, paddingHorizontal: spacing.sm + 2 },
   segmentItemActive: { backgroundColor: colors.primary },
