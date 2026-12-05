@@ -43,6 +43,7 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 
 /* Hero */
 .sub-display{font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,3vw,44px);letter-spacing:1px;color:#cfcfcf;margin-top:10px;line-height:1}
+.sub-display{display:flex;align-items:baseline;gap:10px}.sub-display .lt{font-family:'DM Sans',sans-serif;font-weight:300;font-size:.62em;letter-spacing:0;color:#9a9a9a}
 .sub-display .wm{color:#fff}.sub-display .wm b{font-weight:400;color:var(--green)}
 .hero{padding:72px 0 0}
 .hero .media{min-height:calc(100svh - 72px)}
