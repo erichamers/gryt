@@ -31,10 +31,10 @@ Deno.serve(async (req) => {
     `Relógio: ${WATCH[r.watch] ?? '—'}`,
     `Origem: ${r.source ?? '—'}`,
     `Quando: ${quando}`,
-    total ? `Total na lista: ${total}` : '',
+    ...(total ? [`Total na lista: ${total}`] : []),
     '',
     'Ver lista: https://gryt.com.br/admin.html',
-  ].filter((l, i, a) => l !== '' || i === a.length - 2);
+  ];
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
