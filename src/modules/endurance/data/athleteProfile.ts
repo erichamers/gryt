@@ -1,4 +1,12 @@
 import { supabase } from '../../../core/supabase';
+import {
+  DEFAULT_HR_METHOD,
+  DEFAULT_PACE_METHOD,
+  HR_METHODS,
+  PACE_METHODS,
+  type HrZoneMethod,
+  type PaceZoneMethod,
+} from '../domain/zones';
 
 // Perfil do atleta: limiares usados pelos alvos em % dos treinos.
 // Fica na tabela athlete_profiles do Supabase (uma linha por usuário).
@@ -9,20 +17,40 @@ export type AthleteProfile = {
   thresholdPaceSPerKm: number | null;
 };
 
-export const EMPTY_PROFILE: AthleteProfile = { maxHr: null, thresholdHr: null, thresholdPaceSPerKm: null };
+export type ZoneMethods = { hr: HrZoneMethod; pace: PaceZoneMethod };
 
-export async function fetchAthleteProfile(): Promise<AthleteProfile> {
-  const { data, error } = await supabase
-    .from('athlete_profiles')
-    .select('max_hr, threshold_hr, threshold_pace_s_per_km')
-    .maybeSingle();
+export const EMPTY_PROFILE: AthleteProfile = { maxHr: null, thresholdHr: null, thresholdPaceSPerKm: null };
+export const DEFAULT_METHODS: ZoneMethods = { hr: DEFAULT_HR_METHOD, pace: DEFAULT_PACE_METHOD };
+
+export async function fetchAthleteProfile(): Promise<{ profile: AthleteProfile; methods: ZoneMethods }> {
+  // select('*') para não quebrar se alguma coluna nova ainda não existir no banco.
+  const { data, error } = await supabase.from('athlete_profiles').select('*').maybeSingle();
   if (error) throw error;
-  if (!data) return EMPTY_PROFILE;
+  if (!data) return { profile: EMPTY_PROFILE, methods: DEFAULT_METHODS };
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   return {
-    maxHr: data.max_hr,
-    thresholdHr: data.threshold_hr,
-    thresholdPaceSPerKm: data.threshold_pace_s_per_km === null ? null : Number(data.threshold_pace_s_per_km),
+    profile: {
+      maxHr: num(data.max_hr),
+      thresholdHr: num(data.threshold_hr),
+      thresholdPaceSPerKm: num(data.threshold_pace_s_per_km),
+    },
+    methods: {
+      hr: HR_METHODS.some((m) => m.id === data.hr_zone_method) ? data.hr_zone_method : DEFAULT_HR_METHOD,
+      pace: PACE_METHODS.some((m) => m.id === data.pace_zone_method) ? data.pace_zone_method : DEFAULT_PACE_METHOD,
+    },
   };
+}
+
+export async function saveZoneMethods(methods: ZoneMethods): Promise<void> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error('Sem sessão');
+  const { error } = await supabase.from('athlete_profiles').upsert({
+    user_id: auth.user.id,
+    hr_zone_method: methods.hr,
+    pace_zone_method: methods.pace,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
 }
 
 export async function saveAthleteProfile(p: AthleteProfile): Promise<void> {
