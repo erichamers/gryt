@@ -77,15 +77,15 @@ section.block{padding:120px 0}
 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .d{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--muted);text-align:center;padding-bottom:4px}
-.cal .c{aspect-ratio:1/1.15;background:#0b0b0b;border:1px solid #1d1d1d;border-radius:10px;padding:7px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.cal .c{min-height:78px;background:#0b0b0b;border:1px solid #1d1d1d;border-radius:10px;padding:8px 7px;display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden}
 .cal .c b{font-family:'DM Mono',monospace;font-weight:400;font-size:11px;color:#777}
-.cal .c u{text-decoration:none;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.5px;line-height:1.2;color:#ddd;border-left:2px solid #444;padding-left:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cal .c u{text-decoration:none;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:400;line-height:1.25;color:#ddd;border-left:2px solid #444;padding-left:6px;overflow-wrap:normal;word-break:normal}
 .cal .c u.g{border-color:var(--green);color:var(--white)}
+.cal .c.past{opacity:.4}
+.cal .c.next{opacity:.7}
+.cal .c.now{background:#161616;border-color:#2c2c2c}
 .cal .c.today{border-color:var(--green)}
-.cal .c.done u{color:#777}
-.lib{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
-.lib span{font-family:'DM Mono',monospace;font-size:11px;color:#bbb;background:#0b0b0b;border:1px solid #222;border-radius:8px;padding:8px 10px}
-.lib span::before{content:"+ ";color:var(--green)}
+.cal .c.today b{color:var(--green)}
 
 /* Imagem com texto */
 .photo{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:4/5;background:#0b0b0b}
@@ -172,6 +172,8 @@ section.block{padding:120px 0}
   .stat .v{font-size:36px}
   .stat{padding:18px 14px}
   .cal{gap:4px}
-  .cal .c{padding:5px;border-radius:8px}
-  .cal .c u{font-size:8px}
+  .cal .c{padding:6px 4px;border-radius:8px;min-height:64px}
+  .cal .c u{font-size:8.5px;padding-left:3px;letter-spacing:-.2px}
+  .panel{padding:18px 14px}
+  .cal .c{padding:6px 3px}
 }
