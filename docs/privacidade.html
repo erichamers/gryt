@@ -31,6 +31,7 @@
 <li><strong>Perfil de atleta:</strong> frequência cardíaca máxima, FC de limiar, pace de limiar e outros parâmetros que você informa ou importa.</li>
 <li><strong>Treinos que você cria:</strong> treinos estruturados, agendamentos no calendário e biblioteca.</li>
 <li><strong>Dados da Garmin (se você conectar sua conta):</strong> atividades e seus detalhes (distância, tempo, pace, laps, frequência cardíaca, cadência, elevação, trajeto GPS e o arquivo .FIT da atividade), e dados de saúde que você autorizar na tela de permissão da Garmin.</li>
+<li><strong>Lista de espera:</strong> o e-mail que você informa no site para entrar na lista de espera do beta.</li>
 <li><strong>Dados técnicos:</strong> informações básicas do dispositivo e registros de erro necessários para manter o app funcionando.</li>
 </ul>
 
@@ -53,18 +54,28 @@
 
 <h2>Com quem compartilhamos</h2>
 <ul>
-<li><strong>Supabase:</strong> banco de dados, autenticação e servidores do Gryt.</li>
+<li><strong>Supabase:</strong> banco de dados, autenticação, armazenamento de arquivos e servidores do Gryt. É onde ficam guardados os dados recebidos da Garmin.</li>
+<li><strong>Resend:</strong> envio de e-mails (lista de espera e avisos). Recebe só endereços de e-mail, nunca dados da Garmin.</li>
 <li><strong>Google:</strong> login com Google.</li>
 <li><strong>Garmin:</strong> quando você conecta sua conta, para receber suas atividades e enviar treinos ao relógio.</li>
 <li>Autoridades, quando exigido por lei.</li>
 </ul>
+<p>Nenhum serviço de inteligência artificial, análise de dados ou publicidade recebe dados da Garmin.</p>
 <p>Esses serviços podem armazenar dados fora do Brasil. Nesses casos, a transferência segue o que a LGPD permite, com operadores que adotam padrões adequados de proteção.</p>
+
+<h2 id="garmin">Dados da Garmin</h2>
+<p>Se você conectar sua conta Garmin, o Gryt recebe as atividades e os dados de saúde que você autorizar na tela de permissão da Garmin, e envia ao Garmin Connect os treinos que você montar. Usamos esses dados só para mostrar suas sessões no app, comparar com o treino planejado, calcular suas métricas de treino e enviar treinos ao seu relógio.</p>
+<ul>
+<li>Os dados da Garmin não são vendidos nem compartilhados com terceiros, exceto o Supabase, que hospeda o serviço.</li>
+<li>Os dados da Garmin, e qualquer coisa derivada deles, não são usados para treinar, avaliar ou melhorar modelos de inteligência artificial, e nenhum sistema de IA processa esses dados.</li>
+<li>Você pode desconectar a Garmin a qualquer momento no app, em Perfil. Isso retira o consentimento: avisamos a Garmin e paramos de receber dados. Você pode escolher apagar também todos os dados que vieram dela.</li>
+</ul>
 
 <h2>Por quanto tempo guardamos</h2>
 <p>Guardamos seus dados enquanto sua conta existir. Se você desconectar a Garmin, paramos de receber dados dela. Se você excluir a conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
 
 <h2>Seus direitos</h2>
-<p>Você pode, a qualquer momento: confirmar se tratamos seus dados, acessá-los, corrigi-los, pedir a portabilidade, pedir a exclusão, retirar o consentimento e saber com quem compartilhamos. Faça o pedido pelo app ou pelo e-mail <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>.</p>
+<p>Você pode, a qualquer momento: confirmar se tratamos seus dados, acessá-los, corrigi-los, exportá-los (receber uma cópia, incluindo suas atividades e os arquivos .FIT), pedir a exclusão, retirar o consentimento e saber com quem compartilhamos. Faça o pedido pelo app ou pelo e-mail <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>.</p>
 
 <h2>Exclusão de conta</h2>
 <p>Você pode excluir sua conta dentro do app, em Perfil. Também pode pedir a exclusão por esta página: <a href="excluir-conta.html">como excluir sua conta</a>.</p>
@@ -74,6 +85,16 @@
 
 <h2>Idade mínima</h2>
 <p>O Gryt é destinado a maiores de 18 anos.</p>
+
+<h2 id="english">Summary in English</h2>
+<p>Gryt is operated by Hamers Analytics &amp; BigData Ltda (CNPJ 55.968.828/0001-20, Rio de Janeiro, Brazil). Contact: <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>.</p>
+<ul>
+<li><strong>How Garmin data is used:</strong> when you connect your Garmin account, Gryt receives the activities and health data you authorize, and sends the structured workouts you build to Garmin Connect. We use this data only to show your sessions in the app, compare them with the planned workout, calculate your training metrics and send workouts to your watch.</li>
+<li><strong>Third parties:</strong> Supabase (database, authentication, file storage and servers) stores Garmin data. Google (sign-in) and Resend (e-mail delivery) never receive Garmin data. No AI, analytics or advertising service receives Garmin data.</li>
+<li><strong>No sale:</strong> Garmin data is not sold or shared with any third party other than our hosting provider.</li>
+<li><strong>No AI:</strong> Garmin data, and anything derived from it, is not processed by AI systems and is not used to train, evaluate or improve AI models.</li>
+<li><strong>Your rights:</strong> you can access, correct, export (including activities and .FIT files) and delete your data, and withdraw consent at any time. Disconnect Garmin or delete your account in the app (Profile), or e-mail <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>. Deleted data is removed within 30 days.</li>
+</ul>
 
 <h2>Mudanças nesta política</h2>
 <p>Se mudarmos esta política, avisaremos no app e atualizaremos a data no topo desta página.</p>
