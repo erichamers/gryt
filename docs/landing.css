@@ -91,16 +91,14 @@ section.block{padding:120px 0}
 .cal .c.today{border-color:var(--green)}
 .cal .c.today b{color:var(--green)}
 
-/* Imagem com texto */
-.photo{position:relative;aspect-ratio:1200/1152;background:#000;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%),linear-gradient(0deg,transparent 0,#000 20%,#000 85%,transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%),linear-gradient(0deg,transparent 0,#000 20%,#000 85%,transparent 100%);
-  mask-composite:intersect}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.photo-wrap{position:relative}
-.photo-wrap .tag{position:absolute;left:50%;transform:translateX(-50%);bottom:4%;z-index:2;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#ddd;display:flex;align-items:center;gap:10px;white-space:nowrap}
-.photo-wrap .tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+/* Seção com foto sangrando (Execute) */
+.bleed{position:relative;min-height:92vh;display:flex;align-items:center;overflow:hidden;margin:40px 0 120px}
+.bleed-img{position:absolute;top:0;bottom:0;right:0;width:68%;background:url(img/relogio.jpg?v=5) 40% 40%/cover no-repeat;filter:saturate(.65) brightness(.95)}
+.bleed::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(90deg,#000 0%,#000 32%,rgba(0,0,0,.6) 46%,rgba(0,0,0,0) 62%),
+  linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 72%,#000 100%)}
+.bleed .wrap{position:relative;z-index:2;width:100%}
+.bleed .copy{max-width:470px}
 
 /* Dados da sessão */
 .session{position:relative;border-radius:20px;overflow:hidden;min-height:560px;display:flex;align-items:flex-end;background:#000}
@@ -161,6 +159,11 @@ section.block{padding:120px 0}
 @media (max-width:900px){
   .top nav a.hide-sm{display:none}
   .split,.wrap.cal-split{grid-template-columns:1fr;gap:44px}
+  .bleed{min-height:0;flex-direction:column;align-items:stretch;margin:0 0 40px}
+  .bleed-img{position:relative;width:100%;aspect-ratio:4/3.4;background-position:45% 30%}
+  .bleed::after{display:none}
+  .bleed-img{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 62%,transparent 100%)}
+  .bleed .wrap{margin-top:-90px}
   .split.flip .copy{order:0}
   section.block{padding:84px 0}
   .stats{grid-template-columns:repeat(3,1fr)}
