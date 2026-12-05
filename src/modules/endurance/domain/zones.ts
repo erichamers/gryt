@@ -17,7 +17,7 @@ export type Zone = {
 export type ZoneResult = { zones: Zone[] } | { missing: 'max_hr' | 'threshold_hr' | 'threshold_pace' };
 
 export type HrZoneMethod = 'friel_run' | 'pct_threshold_hr' | 'pct_max_hr' | 'daniels_hr';
-export type PaceZoneMethod = 'friel_run' | 'daniels_vdot';
+export type PaceZoneMethod = 'friel_run' | 'pct_threshold_pace' | 'daniels_vdot';
 
 export const HR_METHODS: { id: HrZoneMethod; label: string }[] = [
   { id: 'friel_run', label: 'Friel' },
@@ -28,6 +28,7 @@ export const HR_METHODS: { id: HrZoneMethod; label: string }[] = [
 
 export const PACE_METHODS: { id: PaceZoneMethod; label: string }[] = [
   { id: 'friel_run', label: 'Friel' },
+  { id: 'pct_threshold_pace', label: '% Lim.' },
   { id: 'daniels_vdot', label: 'Daniels' },
 ];
 
@@ -140,6 +141,26 @@ export function paceZones(method: PaceZoneMethod, p: Inputs): ZoneResult {
         ['Z5c', 'Capacidade anaeróbica'],
       ];
       // low = pace mais lento, high = pace mais rápido
+      return {
+        zones: names.map(([id, name], i) => ({
+          id,
+          name,
+          low: i === 0 ? null : b[i - 1] - 1,
+          high: i === names.length - 1 ? null : b[i],
+        })),
+      };
+    }
+    case 'pct_threshold_pace': {
+      // % da velocidade de limiar, 5 zonas, com as faixas que o TrainingPeaks usa no construtor de treinos:
+      // Z1 <78, Z2 78–88, Z3 88–94, Z4 94–101, Z5 >101 (100% = pace de limiar).
+      const b = [0.78, 0.88, 0.94, 1.01].map((f) => Math.round(t / f));
+      const names: [string, string][] = [
+        ['Z1', 'Recuperação'],
+        ['Z2', 'Aeróbico'],
+        ['Z3', 'Tempo'],
+        ['Z4', 'Limiar'],
+        ['Z5', 'Acima do limiar'],
+      ];
       return {
         zones: names.map(([id, name], i) => ({
           id,

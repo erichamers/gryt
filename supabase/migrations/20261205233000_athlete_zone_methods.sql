@@ -10,4 +10,4 @@ alter table public.athlete_profiles add constraint athlete_profiles_hr_zone_meth
 
 alter table public.athlete_profiles drop constraint if exists athlete_profiles_pace_zone_method_check;
 alter table public.athlete_profiles add constraint athlete_profiles_pace_zone_method_check
-  check (pace_zone_method in ('friel_run', 'daniels_vdot'));
+  check (pace_zone_method in ('friel_run', 'pct_threshold_pace', 'daniels_vdot'));
