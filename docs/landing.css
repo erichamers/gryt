@@ -46,12 +46,6 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 .wl-msg.ok{color:var(--green)}
 .wl-msg.err{color:#FF3B3B}
 
-/* Faixa de dados */
-.ticker{border-top:1px solid #1c1c1c;border-bottom:1px solid #1c1c1c;background:var(--off);overflow:hidden}
-.ticker .row{display:flex;gap:56px;padding:18px 0;width:max-content;animation:tick 40s linear infinite}
-.ticker span{font-family:'DM Mono',monospace;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#777;white-space:nowrap}
-.ticker b{color:var(--green);font-weight:500}
-@keyframes tick{to{transform:translateX(-50%)}}
 
 /* Seções */
 section.block{padding:120px 0}
@@ -153,7 +147,7 @@ section.block{padding:120px 0}
 
 @media (prefers-reduced-motion:reduce){
   .reveal{opacity:1;transform:none;transition:none}
-  .hero-img,.ticker .row{animation:none}
+  .hero-img{animation:none}
 }
 
 @media (max-width:900px){
