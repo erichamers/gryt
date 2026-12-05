@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Gryt</title>
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css?v=31">
+<style>
+[hidden]{display:none!important}
+.adm{max-width:1160px;margin:0 auto;padding:40px 24px 80px}
+.adm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #1c1c1c;padding-bottom:20px}
+.adm-top .who{font-family:'DM Mono',monospace;font-size:12px;color:#777;letter-spacing:1px}
+.adm h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:clamp(44px,6vw,72px);letter-spacing:1px;line-height:1;margin:36px 0 8px}
+.adm .muted{color:#888}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#1c1c1c;border:1px solid #1c1c1c;margin:28px 0}
+.kpi{background:#000;padding:18px 20px}
+.kpi .v{font-family:'Bebas Neue',sans-serif;font-size:44px;line-height:1}
+.kpi .v.g{color:var(--green)}
+.kpi .l{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#777;margin-top:6px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input,.bar select{background:#111;border:1px solid #333;color:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-size:14px}
+.bar input{flex:1;min-width:200px}
+.btn-ghost{background:none;border:1px solid #333;color:#ddd;border-radius:999px;padding:10px 18px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+.btn-ghost:hover{border-color:var(--green);color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#777;font-weight:400;text-align:left;padding:10px 12px;border-bottom:1px solid #333}
+td{padding:12px;border-bottom:1px solid #1c1c1c;color:#ddd}
+td.mono{font-family:'DM Mono',monospace;font-size:12px;color:#999}
+.tbl{overflow-x:auto}
+.center{min-height:60vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.err{color:#ff6b6b;margin-top:16px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}th:nth-child(3),td:nth-child(3){display:none}td,th{padding:10px 8px}}
+</style>
+</head>
+<body class="landing">
+<div class="adm">
+  <div class="adm-top">
+    <a class="logo" href="index.html">GR<span>Y</span>T</a>
+    <div class="who" id="who"></div>
+  </div>
+
+  <section id="login" class="center" hidden>
+    <div class="eyebrow">Admin</div>
+    <h1>Lista de espera</h1>
+    <p class="muted">Entre com a conta Google autorizada.</p>
+    <button class="btn" id="google" style="margin-top:20px;border:0;cursor:pointer">Entrar com Google</button>
+    <p class="err" id="loginErr" hidden></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="eyebrow" style="margin-top:36px">Admin</div>
+    <h1 style="margin-top:12px">Lista de espera</h1>
+    <div class="kpis">
+      <div class="kpi"><div class="v g" id="kTotal">0</div><div class="l">Inscritos</div></div>
+      <div class="kpi"><div class="v" id="kGarmin">0</div><div class="l">Garmin</div></div>
+      <div class="kpi"><div class="v" id="k7">0</div><div class="l">Últimos 7 dias</div></div>
+      <div class="kpi"><div class="v" id="kToday">0</div><div class="l">Hoje</div></div>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Buscar e-mail">
+      <select id="fw"><option value="">Todos os relógios</option></select>
+      <button class="btn-ghost" id="csv">Baixar CSV</button>
+      <button class="btn-ghost" id="reload">Atualizar</button>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>E-mail</th><th>Relógio</th><th>Origem</th><th>Data</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="muted" id="empty" hidden style="margin-top:20px">Ninguém por aqui ainda.</p>
+    <p class="err" id="appErr" hidden></p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
