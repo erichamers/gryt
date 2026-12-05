@@ -2,36 +2,217 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gryt · Treino de corrida estruturado</title>
+<meta name="description" content="Monte treinos de corrida estruturados, organize no calendário, envie para o relógio e veja os dados de cada sessão. Beta gratuito: entre na lista de espera.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://gryt.com.br/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gryt.com.br/">
+<meta property="og:title" content="Gryt · Do plano ao relógio">
+<meta property="og:description" content="Treino de corrida estruturado. Beta gratuito, entre na lista de espera.">
+<meta property="og:image" content="https://gryt.com.br/img/hero-rua.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="img/hero-rua.jpg">
+<link rel="stylesheet" href="landing.css">
 </head>
-<body>
-<header><a class="logo" href="index.html">GR<span>Y</span>T</a>
-<nav><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="excluir-conta.html">Excluir conta</a></nav></header>
+<body class="landing">
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Gryt, início">GR<span>Y</span>T</a>
+    <nav>
+      <a class="hide-sm" href="#montar">Como funciona</a>
+      <a class="hide-sm" href="#dados">Seus dados</a>
+      <a class="btn" href="#beta">Entrar no beta</a>
+    </nav>
+  </div>
+</header>
+
 <main>
 <section class="hero">
-<div class="label">Endurance · Beta</div>
-<h1>Monte. Execute. Analise.</h1>
-<p>Gryt é um app para corredores montarem treinos estruturados, organizarem tudo num calendário, enviarem o treino para o relógio e verem os dados de cada sessão.</p>
+  <div class="hero-img" role="img" aria-label="Corredor numa rua molhada à noite"></div>
+  <div class="wrap">
+    <div class="eyebrow">Endurance · Beta gratuito</div>
+    <h1 class="display">Do plano<br>ao <em>relógio.</em></h1>
+    <p class="lede">Monte treinos de corrida estruturados, organize sua semana, mande pro relógio e veja cada passada depois. Tudo num app só.</p>
+    <form class="wl" data-source="hero" novalidate>
+      <input type="email" name="email" placeholder="seu@email.com" autocomplete="email" required aria-label="Seu e-mail">
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn" type="submit">Quero entrar</button>
+    </form>
+    <div class="wl-msg" role="status" aria-live="polite"></div>
+    <div class="wl-note">Grátis durante o beta. Sem spam.</div>
+  </div>
 </section>
-<div class="card">
-<div class="label">O que o Gryt faz</div>
-<ul>
-<li>Montador de treinos em etapas, com alvo por FC, pace ou percentuais dos seus limiares.</li>
-<li>Calendário e biblioteca de treinos salvos.</li>
-<li>Envio do treino para o relógio Garmin e sincronização do resultado.</li>
-<li>Dados da sessão: distância, pace, laps, tempo, frequência cardíaca e elevação.</li>
-</ul>
+
+<div class="ticker" aria-hidden="true">
+  <div class="row">
+    <span><b>■</b> Treinos em etapas</span><span>% FC de limiar</span><span><b>■</b> Pace alvo</span><span>Calendário</span><span><b>■</b> Envio pro Garmin</span><span>Laps</span><span><b>■</b> Frequência cardíaca</span><span>Ganho de elevação</span>
+    <span><b>■</b> Treinos em etapas</span><span>% FC de limiar</span><span><b>■</b> Pace alvo</span><span>Calendário</span><span><b>■</b> Envio pro Garmin</span><span>Laps</span><span><b>■</b> Frequência cardíaca</span><span>Ganho de elevação</span>
+  </div>
 </div>
-<div class="card">
-<div class="label">Seus dados</div>
-<p>Seus dados são usados só para fazer o app funcionar para você. Não vendemos dados e não usamos seus dados para treinar inteligência artificial. Leia a <a href="privacidade.html">política de privacidade</a>.</p>
-</div>
-<p class="muted">O Gryt está em beta fechado. Contato: <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a></p>
+
+<section class="block" id="montar">
+  <div class="wrap split">
+    <div class="copy reveal">
+      <div class="num">01</div>
+      <div class="eyebrow">Monte</div>
+      <h2 class="display">Treino com<br>estrutura de verdade.</h2>
+      <p>Aquecimento, blocos, repetições, desaquecimento. Cada etapa com o alvo que você quiser: FC, pace, % da FC máxima, % da FC de limiar ou % do pace de limiar.</p>
+      <p>O Gryt não prescreve nada. Quem monta é você, ou quem você confia.</p>
+      <div class="chips"><span>FC</span><span>Pace</span><span>% FC máx</span><span>% FC limiar</span><span>% pace limiar</span></div>
+    </div>
+    <div class="panel reveal" aria-label="Exemplo de treino montado no app">
+      <div class="panel-h"><span class="t">Intervalado 6×800</span><span class="m">58 MIN · 10,4 KM</span></div>
+      <div class="bars" aria-hidden="true">
+        <i style="flex:15;height:38%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i class="on" style="flex:3.2;height:92%"></i><i style="flex:2;height:30%"></i>
+        <i style="flex:10;height:34%"></i>
+      </div>
+      <div class="step"><span class="k"></span><span class="n">Aquecimento<small>15:00</small></span><span class="v">70–80% FC LIMIAR</span></div>
+      <div class="step"><span class="k on"></span><span class="n">Tiro <span class="rep">6×</span><small>800 m</small></span><span class="v g">100–104% PACE LIMIAR</span></div>
+      <div class="step"><span class="k"></span><span class="n">Recuperação<small>2:00 · trote</small></span><span class="v">&lt; 75% FC MÁX</span></div>
+      <div class="step"><span class="k"></span><span class="n">Desaquecimento<small>10:00</small></span><span class="v">LIVRE</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="organizar" style="padding-top:0">
+  <div class="wrap split flip">
+    <div class="copy reveal">
+      <div class="num">02</div>
+      <div class="eyebrow">Organize</div>
+      <h2 class="display">Sua semana<br>num olhar.</h2>
+      <p>Agende os treinos no calendário e guarde os que você mais usa numa biblioteca. Arrastou, tá planejado.</p>
+    </div>
+    <div class="panel reveal" aria-label="Exemplo de calendário de treinos">
+      <div class="panel-h"><span class="t">Dezembro</span><span class="m">SEMANA 49</span></div>
+      <div class="cal">
+        <div class="d">SEG</div><div class="d">TER</div><div class="d">QUA</div><div class="d">QUI</div><div class="d">SEX</div><div class="d">SÁB</div><div class="d">DOM</div>
+        <div class="c done"><b>30</b><u>Regen 40'</u></div>
+        <div class="c done"><b>01</b><u>6×800</u></div>
+        <div class="c done"><b>02</b><u>Rodagem 8k</u></div>
+        <div class="c done"><b>03</b><u>Fartlek</u></div>
+        <div class="c"><b>04</b></div>
+        <div class="c today"><b>05</b><u class="g">Longão 18k</u></div>
+        <div class="c"><b>06</b></div>
+        <div class="c"><b>07</b><u>Regen 40'</u></div>
+        <div class="c"><b>08</b><u class="g">3×2k limiar</u></div>
+        <div class="c"><b>09</b><u>Rodagem 10k</u></div>
+        <div class="c"><b>10</b><u class="g">10×400</u></div>
+        <div class="c"><b>11</b></div>
+        <div class="c"><b>12</b><u class="g">Longão 20k</u></div>
+        <div class="c"><b>13</b></div>
+      </div>
+      <div class="lib"><span>6×800</span><span>Progressivo 12k</span><span>3×2k limiar</span><span>Longão Z2</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="executar" style="padding-top:0">
+  <div class="wrap split">
+    <div class="copy reveal">
+      <div class="num">03</div>
+      <div class="eyebrow">Execute</div>
+      <h2 class="display">Manda pro relógio<br>e vai.</h2>
+      <p>O treino chega no seu Garmin com cada etapa e cada alvo. Você só corre: o relógio avisa quando acelerar e quando segurar.</p>
+      <p class="mono" style="font-size:12px;letter-spacing:1px;color:#777">Garmin primeiro. Apple Watch e Android na sequência.</p>
+    </div>
+    <div class="photo reveal">
+      <img src="img/relogio.jpg" alt="Corredor conferindo o relógio GPS à noite" loading="lazy" width="1920" height="1080">
+      <div class="tag">Etapa 2 de 4 · Tiro</div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="analisar" style="padding-top:0">
+  <div class="wrap">
+    <div class="session reveal">
+      <img src="img/passada.jpg" alt="Passada de corredor no asfalto molhado" loading="lazy" width="1920" height="1080">
+      <div class="session-head">
+        <div>
+          <div class="num" style="font-family:'Bebas Neue';color:#888;letter-spacing:2px">04</div>
+          <div class="eyebrow">Analise</div>
+          <h2 class="display">Cada sessão,<br>em números.</h2>
+        </div>
+        <p>O resultado volta sozinho do relógio. Distância, pace, laps, tempo, frequência cardíaca e elevação, tudo no lugar.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="l">Distância</div><div class="v">18,02<small>km</small></div></div>
+        <div class="stat g"><div class="l">Pace médio</div><div class="v">5:12<small>/km</small></div></div>
+        <div class="stat"><div class="l">Tempo</div><div class="v">1:33:44</div></div>
+        <div class="stat"><div class="l">FC média</div><div class="v">148<small>bpm</small></div></div>
+        <div class="stat"><div class="l">Elevação</div><div class="v">+214<small>m</small></div></div>
+        <div class="stat"><div class="l">Laps</div><div class="v">18</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="manifesto">
+  <div class="bg" role="img" aria-label="Corredor subindo uma trilha na neblina"></div>
+  <div class="wrap reveal">
+    <div class="eyebrow">Feito por quem corre</div>
+    <h2 class="display">Menos app.<br>Mais <span>treino.</span></h2>
+    <p>O Gryt nasce para quem leva a corrida a sério sem querer cinco apps abertos. Um lugar pra planejar, executar e entender.</p>
+  </div>
+</section>
+
+<section class="beta" id="beta">
+  <div class="wrap reveal">
+    <div class="eyebrow">Beta fechado · Vagas limitadas</div>
+    <h2 class="display">Entre na<br>lista de espera.</h2>
+    <p class="sub">Vamos liberar o acesso aos poucos, começando por quem usa Garmin. O beta é gratuito.</p>
+    <form class="wl" data-source="beta" novalidate>
+      <input type="email" name="email" placeholder="seu@email.com" autocomplete="email" required aria-label="Seu e-mail">
+      <select name="watch" aria-label="Seu relógio">
+        <option value="">Seu relógio</option>
+        <option value="garmin">Garmin</option>
+        <option value="apple">Apple Watch</option>
+        <option value="coros">Coros</option>
+        <option value="polar">Polar</option>
+        <option value="samsung">Samsung</option>
+        <option value="outro">Outro</option>
+        <option value="nenhum">Não uso relógio</option>
+      </select>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn" type="submit">Quero entrar</button>
+    </form>
+    <div class="wl-msg" role="status" aria-live="polite"></div>
+    <div class="wl-note">Usamos seu e-mail só para avisar sobre o beta. Veja a <a href="privacidade.html">política de privacidade</a>.</div>
+    <ul class="perks"><li>Grátis no beta</li><li>Garmin primeiro</li><li>Feedback direto com o time</li></ul>
+  </div>
+</section>
+
+<section class="trust" id="dados">
+  <div class="wrap grid">
+    <div class="reveal"><div class="eyebrow">Seus dados</div><h3>São seus.</h3><p>Usamos seus dados só para fazer o app funcionar para você. Não vendemos dados.</p></div>
+    <div class="reveal"><div class="eyebrow">Sem IA de terceiros</div><h3>Não treinam IA.</h3><p>Seus treinos e atividades não são usados para treinar inteligência artificial.</p></div>
+    <div class="reveal"><div class="eyebrow">Controle</div><h3>Saia quando quiser.</h3><p>Você pode <a href="excluir-conta.html">excluir sua conta</a> e os dados a qualquer momento.</p></div>
+  </div>
+</section>
 </main>
-<footer>© 2026 Gryt · Hamers Analytics &amp; BigData Ltda · CNPJ 55.968.828/0001-20 · <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a></footer>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#" style="font-size:30px">GR<span>Y</span>T</a>
+      <div class="legal">© 2026 Gryt · Hamers Analytics &amp; BigData Ltda · CNPJ 55.968.828/0001-20<br>Rio de Janeiro, RJ · <a href="mailto:contato@gryt.com.br" style="color:#999">contato@gryt.com.br</a></div>
+    </div>
+    <nav><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="excluir-conta.html">Excluir conta</a></nav>
+  </div>
+</footer>
+
+<script src="landing.js" defer></script>
 </body>
 </html>
