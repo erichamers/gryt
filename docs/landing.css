@@ -44,7 +44,7 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 /* Hero */
 .hero{padding:72px 0 0}
 .hero .media{min-height:calc(100svh - 72px)}
-.hero h1{font-size:clamp(64px,9vw,136px);max-width:9ch}
+.hero h1{font-size:clamp(64px,9vw,136px);max-width:none}
 .hero .lede{font-size:clamp(17px,1.6vw,21px);color:#cfcfcf;max-width:480px;margin:24px 0 32px}
 
 /* Números da sessão */
