@@ -1,6 +1,6 @@
 // Redirect do OAuth da Garmin: troca o code por tokens, salva a conexão e volta para o app.
 import { admin } from '../_shared/supabase.ts';
-import { config, exchangeCode, garminJson, saveTokens } from '../_shared/garmin.ts';
+import { config, exchangeCode, garminJson, saveTokens, toPermissionList } from '../_shared/garmin.ts';
 
 const STATE_TTL_MS = 15 * 60_000;
 
@@ -36,10 +36,9 @@ Deno.serve(async (req) => {
       tokens.access_token,
       '/wellness-api/rest/user/id',
     );
-    const permissions = await garminJson<string[]>(
-      tokens.access_token,
-      '/wellness-api/rest/user/permissions',
-    );
+    const rawPermissions = await garminJson<unknown>(tokens.access_token, '/wellness-api/rest/user/permissions');
+    console.log('garmin-auth-callback permissions', JSON.stringify(rawPermissions));
+    const permissions = toPermissionList(rawPermissions);
 
     // Se essa conta Garmin estava ligada a outro usuário do Gryt, a conexão passa para o atual.
     await admin.from('garmin_connections').delete().eq('garmin_user_id', garminUserId).neq('user_id', pending.user_id);
@@ -48,7 +47,7 @@ Deno.serve(async (req) => {
     const { error } = await admin.from('garmin_connections').upsert({
       user_id: pending.user_id,
       garmin_user_id: garminUserId,
-      permissions: permissions ?? [],
+      permissions,
       updated_at: new Date().toISOString(),
     });
     if (error) throw error;

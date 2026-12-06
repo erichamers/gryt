@@ -135,6 +135,16 @@ export async function garminJson<T>(accessToken: string, path: string, init: Req
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** Normaliza a lista de permissões da Garmin (array puro ou objeto com `permissions`) para text[]. */
+export function toPermissionList(raw: unknown): string[] {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object' && Array.isArray((raw as { permissions?: unknown }).permissions)
+      ? (raw as { permissions: unknown[] }).permissions
+      : [];
+  return list.filter((p): p is string => typeof p === 'string');
+}
+
 /** Busca o usuário do Gryt dono de um userId da Garmin (usado pelo webhook). */
 export async function userIdForGarminUser(garminUserId: string): Promise<string | null> {
   const { data } = await admin

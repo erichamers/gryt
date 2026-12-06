@@ -4,7 +4,7 @@
 // Tipos tratados: activities, activityDetails, activityFiles, deregistrations, userPermissionsChange.
 // A Garmin espera resposta rápida, então respondemos 200 na hora e processamos em segundo plano.
 import { admin } from '../_shared/supabase.ts';
-import { accessTokenFor, config, garminFetch, removeConnection, userIdForGarminUser } from '../_shared/garmin.ts';
+import { accessTokenFor, config, garminFetch, removeConnection, toPermissionList, userIdForGarminUser } from '../_shared/garmin.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -32,7 +32,7 @@ async function processPush(body: Any) {
     await withUser(item, async (uid) => {
       await admin
         .from('garmin_connections')
-        .update({ permissions: item.permissions ?? [], updated_at: new Date().toISOString() })
+        .update({ permissions: toPermissionList(item.permissions), updated_at: new Date().toISOString() })
         .eq('user_id', uid);
     });
   }
