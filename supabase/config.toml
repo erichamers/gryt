@@ -8,3 +8,7 @@ verify_jwt = false
 
 [functions.garmin-webhook]
 verify_jwt = false
+
+# Backfill manual, protegido pelo token do webhook.
+[functions.garmin-backfill]
+verify_jwt = false
