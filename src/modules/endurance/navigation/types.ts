@@ -1,4 +1,5 @@
 export type EnduranceStackParamList = {
-  EnduranceHome: undefined;
+  Today: undefined;
+  Calendar: undefined;
   ActivityDetail: { id: string };
 };

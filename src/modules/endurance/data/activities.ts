@@ -96,3 +96,15 @@ export async function fetchActivitiesBetween(from: string, to: string): Promise<
   if (error) throw error;
   return (data ?? []).map(toSummary);
 }
+
+/** Atividade mais recente, ou null. */
+export async function fetchLatestActivity(): Promise<ActivitySummary | null> {
+  const { data, error } = await supabase
+    .from('activities')
+    .select(LIST_COLUMNS)
+    .order('start_time', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toSummary(data) : null;
+}

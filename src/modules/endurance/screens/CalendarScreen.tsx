@@ -11,10 +11,10 @@ import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities
 import { activityDayKey, formatDayTitle, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 
-type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'EnduranceHome'>;
+type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
 
-// Aba Corrida: calendário do mês com as atividades; tocar num dia lista as atividades dele.
-export default function EnduranceHomeScreen() {
+// Aba Calendário: calendário do mês com as atividades; tocar num dia lista as atividades dele.
+export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const [today, setToday] = useState<DayKey>(todayKey);

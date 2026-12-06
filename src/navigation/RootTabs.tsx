@@ -6,13 +6,14 @@ import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
 import { FEATURES } from '../core/config/features';
 import ProfileTab from './ProfileTab';
-import { EnduranceStack } from '../modules/endurance';
+import { EnduranceCalendarStack, EnduranceTodayStack } from '../modules/endurance';
 import { HomeStack, WorkoutsStack, HistoryStack, ActiveWorkoutBanner } from '../modules/strength';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 const TAB_ICONS: Record<keyof RootTabParamList, [IconName, IconName]> = {
-  EnduranceTab: ['walk', 'walk-outline'],
+  TodayTab: ['home', 'home-outline'],
+  CalendarTab: ['calendar', 'calendar-outline'],
   HomeTab: ['home', 'home-outline'],
   WorkoutsTab: ['barbell', 'barbell-outline'],
   HistoryTab: ['time', 'time-outline'],
@@ -51,14 +52,13 @@ export default function RootTabs() {
             const state = e.data.state;
             const route = state.routes[state.index];
             const stackState = route.state;
-            const screenName = stackState
-              ? stackState.routes[stackState.index ?? 0]?.name ?? ''
-              : '';
+            const screenName = stackState ? (stackState.routes[stackState.index ?? 0]?.name ?? '') : '';
             setCurrentScreen(screenName);
           },
         }}
       >
-        <Tab.Screen name="EnduranceTab" component={EnduranceStack} options={{ tabBarLabel: 'Corrida' }} />
+        <Tab.Screen name="TodayTab" component={EnduranceTodayStack} options={{ tabBarLabel: 'Home' }} />
+        <Tab.Screen name="CalendarTab" component={EnduranceCalendarStack} options={{ tabBarLabel: 'Calendário' }} />
         {FEATURES.strength && (
           <>
             <Tab.Screen name="HomeTab" component={HomeStack} options={{ tabBarLabel: 'Início' }} />

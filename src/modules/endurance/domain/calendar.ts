@@ -80,3 +80,24 @@ export function formatDayTitle(key: DayKey): string {
   const weekday = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][date.getDay()];
   return `${weekday}, ${d} de ${MONTH_NAMES[m - 1].toLowerCase()}`;
 }
+
+/** Os 7 dias (segunda a domingo) da semana que contém `key`. */
+export function weekOf(key: DayKey): DayKey[] {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const monday = new Date(y, m - 1, d - ((date.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    return keyOf(x.getFullYear(), x.getMonth(), x.getDate());
+  });
+}
+
+/** Intervalo UTC (com folga de um dia) que cobre uma lista de dias consecutivos. */
+export function daysRange(days: DayKey[]): { from: string; to: string } {
+  const [fy, fm, fd] = days[0].split('-').map(Number);
+  const [ly, lm, ld] = days[days.length - 1].split('-').map(Number);
+  return {
+    from: new Date(Date.UTC(fy, fm - 1, fd - 1)).toISOString(),
+    to: new Date(Date.UTC(ly, lm - 1, ld + 2)).toISOString(),
+  };
+}

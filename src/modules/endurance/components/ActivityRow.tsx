@@ -1,15 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import type { ActivitySummary } from '../data/activities';
-import { formatActivityTime, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
+import {
+  formatActivityDate,
+  formatActivityTime,
+  formatDuration,
+  formatInt,
+  formatKm,
+  formatPaceFromSpeed,
+} from '../domain/format';
 
 // Card de uma atividade na lista do dia.
-export default function ActivityRow({ activity: a, onPress }: { activity: ActivitySummary; onPress: () => void }) {
+export default function ActivityRow({
+  activity: a,
+  onPress,
+  showDate,
+}: {
+  activity: ActivitySummary;
+  onPress: () => void;
+  showDate?: boolean;
+}) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.time}>{formatActivityTime(a.startTime, a.utcOffsetS)}</Text>
+          <Text style={styles.time}>
+            {showDate ? formatActivityDate(a.startTime, a.utcOffsetS) : formatActivityTime(a.startTime, a.utcOffsetS)}
+          </Text>
           <Text style={styles.name} numberOfLines={1}>
             {a.name ?? 'Corrida'}
           </Text>
