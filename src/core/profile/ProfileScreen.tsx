@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
 import { signOut } from '../auth/auth';
 import { colors, spacing, typography } from '../theme';
@@ -46,9 +47,18 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
       <TouchableOpacity style={styles.signOutButton} onPress={signOut}>
         <Text style={styles.signOutText}>Sair</Text>
       </TouchableOpacity>
+
+      <Text style={styles.version}>{versionLabel()}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+// Versão do app + id curto da atualização pelo ar em uso (se houver).
+function versionLabel(): string {
+  const v = `v${Updates.runtimeVersion ?? '—'}`;
+  if (Updates.isEmbeddedLaunch || !Updates.updateId) return v;
+  return `${v} · ${Updates.updateId.slice(0, 8)}`;
 }
 
 type Account = { email: string | null; name: string | null; avatarUrl: string | null };
@@ -102,4 +112,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signOutText: { ...typography.label, color: colors.danger },
+  version: {
+    fontFamily: 'DMMono_400Regular',
+    fontSize: 11,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.lg,
+  },
 });
