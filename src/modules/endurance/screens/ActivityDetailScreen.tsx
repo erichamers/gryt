@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, typography } from '../../../core/theme';
 import RouteMap from '../components/RouteMap';
@@ -18,7 +20,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<EnduranceStackParamList>>();
   const { id } = useRoute<RouteProp<EnduranceStackParamList, 'ActivityDetail'>>().params;
   const [activity, setActivity] = useState<ActivityDetail | null>(null);
   const [failed, setFailed] = useState(false);
@@ -34,9 +36,20 @@ export default function ActivityDetailScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
-      </Pressable>
+      <View style={styles.topBar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+        {activity && (
+          <Pressable
+            onPress={() => navigation.navigate('ActivityShare', { id })}
+            hitSlop={16}
+            accessibilityLabel="Compartilhar"
+          >
+            <Ionicons name="share-outline" size={24} color={colors.text} />
+          </Pressable>
+        )}
+      </View>
       {!activity ? (
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
@@ -114,7 +127,8 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+  back: { paddingVertical: spacing.xs },
   backText: { fontSize: 36, lineHeight: 40, color: colors.text },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
