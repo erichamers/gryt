@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { colors } from '../../../core/theme';
@@ -6,14 +6,21 @@ import RouteTrace from './RouteTrace';
 
 // Trajeto sobre o mapa (Apple Maps escuro no iOS). No Android ainda não há chave do Google Maps:
 // mostra só o desenho do trajeto.
-export default function RouteMap({ route, height = 240 }: { route: [number, number][]; height?: number }) {
+export default function RouteMap({ route }: { route: [number, number][] }) {
   const ref = useRef<MapView>(null);
+  const [width, setWidth] = useState(0);
   if (route.length < 2) return null;
-  if (Platform.OS !== 'ios') return <RouteTrace route={route} height={height} />;
+  if (Platform.OS !== 'ios') return <RouteTrace route={route} height={220} />;
 
   const coords = route.map(([latitude, longitude]) => ({ latitude, longitude }));
   const lats = route.map((p) => p[0]);
   const lons = route.map((p) => p[1]);
+  // Altura acompanha o formato do trajeto (largo = mais baixo, comprido = mais alto).
+  const midLat = ((Math.min(...lats) + Math.max(...lats)) / 2) * (Math.PI / 180);
+  const spanX = (Math.max(...lons) - Math.min(...lons)) * Math.cos(midLat) || 1e-6;
+  const spanY = Math.max(...lats) - Math.min(...lats) || 1e-6;
+  const height = width ? Math.round(Math.min(320, Math.max(180, (width - 2 * PAD) * (spanY / spanX) + 2 * PAD))) : 240;
+
   const initialRegion = {
     latitude: (Math.min(...lats) + Math.max(...lats)) / 2,
     longitude: (Math.min(...lons) + Math.max(...lons)) / 2,
@@ -22,13 +29,13 @@ export default function RouteMap({ route, height = 240 }: { route: [number, numb
   };
 
   return (
-    <View style={[styles.box, { height }]} pointerEvents="none">
+    <View style={[styles.box, { height }]} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <MapView
         ref={ref}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
         userInterfaceStyle="dark"
-        mapType="mutedStandard"
+        mapType="standard"
         showsPointsOfInterest={false}
         showsBuildings={false}
         showsCompass={false}
@@ -37,9 +44,10 @@ export default function RouteMap({ route, height = 240 }: { route: [number, numb
         zoomEnabled={false}
         rotateEnabled={false}
         pitchEnabled={false}
+        key={height}
         onMapReady={() =>
           ref.current?.fitToCoordinates(coords, {
-            edgePadding: { top: 28, right: 28, bottom: 28, left: 28 },
+            edgePadding: { top: PAD, right: PAD, bottom: PAD + 12, left: PAD + 12 },
             animated: false,
           })
         }
@@ -55,6 +63,8 @@ export default function RouteMap({ route, height = 240 }: { route: [number, numb
     </View>
   );
 }
+
+const PAD = 32;
 
 const styles = StyleSheet.create({
   box: { borderRadius: 12, overflow: 'hidden', marginBottom: 20, backgroundColor: colors.surface },
