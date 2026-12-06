@@ -43,3 +43,10 @@ supabase functions deploy garmin-auth-start garmin-auth-callback garmin-webhook 
 - Endpoints de push (Activity API: Activities, Activity Details, Activity Files; Common: Deregistrations, User Permissions Change), todos apontando para:
   `https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-webhook?token=<GARMIN_WEBHOOK_TOKEN>`
 - Training API: habilitar Workout Import e Schedule.
+
+## Backfill (histórico)
+
+`garmin-backfill` pede à Garmin atividades passadas (`/wellness-api/rest/backfill/*`), protegida pelo token do webhook.
+Testado em 2026-12-06 no nível Starter: a Garmin responde **412 "required HISTORICAL_DATA_EXPORT"**, ou seja, o Starter
+não tem histórico. A função fica guardada para o caso de a Garmin liberar essa permissão no futuro; hoje não faz nada útil.
+Limite de taxa observado: 100 chamadas por minuto por app (429 acima disso).
