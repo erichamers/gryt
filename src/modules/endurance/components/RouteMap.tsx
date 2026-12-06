@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
 import { colors } from '../../../core/theme';
 import RouteTrace from './RouteTrace';
 
@@ -35,7 +35,7 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
         userInterfaceStyle="dark"
-        mapType="standard"
+        mapType="mutedStandard"
         showsPointsOfInterest={false}
         showsBuildings={false}
         showsCompass={false}
@@ -52,6 +52,8 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
           })
         }
       >
+        {/* Véu preto por baixo da linha: puxa o mapa para o preto/cinza da marca. */}
+        <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />
         <Polyline coordinates={coords} strokeColor={colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
         <Marker coordinate={coords[coords.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
           <View style={[styles.dot, styles.end]} />
@@ -65,6 +67,18 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
 }
 
 const PAD = 32;
+
+/** Retângulo bem maior que a área visível, para o véu cobrir o mapa todo. */
+function veil(r: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number }) {
+  const dLat = Math.max(r.latitudeDelta * 10, 1);
+  const dLon = Math.max(r.longitudeDelta * 10, 1);
+  return [
+    { latitude: r.latitude - dLat, longitude: r.longitude - dLon },
+    { latitude: r.latitude - dLat, longitude: r.longitude + dLon },
+    { latitude: r.latitude + dLat, longitude: r.longitude + dLon },
+    { latitude: r.latitude + dLat, longitude: r.longitude - dLon },
+  ];
+}
 
 const styles = StyleSheet.create({
   box: { borderRadius: 12, overflow: 'hidden', marginBottom: 20, backgroundColor: colors.surface },
