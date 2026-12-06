@@ -1,6 +1,7 @@
 // Recebe o push da Garmin (nível Starter é só push).
 // Configurar no portal da Garmin, para cada tipo abaixo, a URL:
-//   https://<projeto>.supabase.co/functions/v1/garmin-webhook?token=<GARMIN_WEBHOOK_TOKEN>
+//   https://<projeto>.supabase.co/functions/v1/garmin-webhook/<GARMIN_WEBHOOK_TOKEN>
+// (token no caminho: a Garmin não repassa query string)
 // Tipos tratados: activities, activityDetails, activityFiles, deregistrations, userPermissionsChange.
 // A Garmin espera resposta rápida, então respondemos 200 na hora e processamos em segundo plano.
 import { admin } from '../_shared/supabase.ts';
@@ -13,7 +14,11 @@ type Any = Record<string, any>;
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
-  if (new URL(req.url).searchParams.get('token') !== config.webhookToken()) {
+  // Token no caminho (/garmin-webhook/<token>), porque a Garmin descarta a query string da URL cadastrada.
+  // A forma antiga (?token=) continua aceita.
+  const url = new URL(req.url);
+  const token = url.searchParams.get('token') ?? url.pathname.split('/').filter(Boolean).pop();
+  if (token !== config.webhookToken()) {
     return new Response('forbidden', { status: 403 });
   }
   const body = (await req.json().catch(() => null)) as Any | null;

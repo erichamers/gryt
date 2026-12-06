@@ -41,7 +41,7 @@ supabase functions deploy garmin-auth-start garmin-auth-callback garmin-webhook 
 
 - Redirect URL do OAuth: `https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-auth-callback`
 - Endpoints de push (Activity API: Activities, Activity Details, Activity Files; Common: Deregistrations, User Permissions Change), todos apontando para:
-  `https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-webhook?token=<GARMIN_WEBHOOK_TOKEN>`
+  `https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-webhook/<GARMIN_WEBHOOK_TOKEN>` (token no caminho; a Garmin não repassa `?token=`)
 - Training API: habilitar Workout Import e Schedule.
 
 ## Backfill (histórico)
