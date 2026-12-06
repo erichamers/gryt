@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, typography } from '../../../core/theme';
+import RouteTrace from '../components/RouteTrace';
 import { fetchActivity, type ActivityDetail } from '../data/activities';
 import {
   formatActivityDay,
@@ -56,6 +57,8 @@ export default function ActivityDetailScreen() {
             </Text>
             <Text style={styles.heroUnit}>km</Text>
           </View>
+
+          <RouteTrace route={activity.route} />
 
           <View style={styles.grid}>
             <Stat label="TEMPO" value={formatDuration(activity.durationS)} />

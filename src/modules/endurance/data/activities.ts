@@ -31,10 +31,11 @@ export type ActivityDetail = ActivitySummary & {
   avgCadenceSpm: number | null;
   deviceName: string | null;
   laps: Lap[];
+  /** Trajeto GPS [[lat, lon], ...]; vazio sem GPS. */
+  route: [number, number][];
 };
 
 const LIST_COLUMNS = 'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr';
-const DETAIL_COLUMNS = `${LIST_COLUMNS}, moving_duration_s, max_hr, elevation_gain_m, calories, avg_cadence_spm, device_name, laps`;
 
 function num(v: unknown): number | null {
   if (v === null || v === undefined) return null;
@@ -68,7 +69,8 @@ export async function fetchActivities(): Promise<ActivitySummary[]> {
 }
 
 export async function fetchActivity(id: string): Promise<ActivityDetail> {
-  const { data, error } = await supabase.from('activities').select(DETAIL_COLUMNS).eq('id', id).single();
+  // '*' para não quebrar se uma coluna nova (ex.: route) ainda não existir no banco.
+  const { data, error } = await supabase.from('activities').select('*').eq('id', id).single();
   if (error) throw error;
   return {
     ...toSummary(data),
@@ -79,6 +81,7 @@ export async function fetchActivity(id: string): Promise<ActivityDetail> {
     avgCadenceSpm: num(data.avg_cadence_spm),
     deviceName: data.device_name,
     laps: Array.isArray(data.laps) ? data.laps : [],
+    route: Array.isArray(data.route) ? data.route : [],
   };
 }
 

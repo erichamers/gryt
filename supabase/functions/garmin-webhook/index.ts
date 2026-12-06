@@ -97,7 +97,24 @@ async function saveDetails(userId: string, item: Any) {
   await upsertActivity(userId, sourceId(item), {
     ...summaryColumns({ ...summary, activityId: item.activityId }),
     laps: computeLaps(item.laps ?? [], item.samples ?? []),
+    route: computeRoute(item.samples ?? []),
   });
+}
+
+/** Trajeto GPS simplificado ([[lat, lon], ...], até ~600 pontos), ou null sem GPS. */
+function computeRoute(samples: Any[]) {
+  const pts: [number, number][] = [];
+  for (const s of samples) {
+    const lat = s.latitudeInDegree, lon = s.longitudeInDegree;
+    if (typeof lat === 'number' && typeof lon === 'number' && (lat !== 0 || lon !== 0)) {
+      pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6]);
+    }
+  }
+  if (pts.length < 2) return null;
+  const MAX = 600;
+  if (pts.length <= MAX) return pts;
+  const step = (pts.length - 1) / (MAX - 1);
+  return Array.from({ length: MAX }, (_, i) => pts[Math.round(i * step)]);
 }
 
 /** Métricas por lap a partir das amostras (a Garmin manda só o início de cada lap). */
