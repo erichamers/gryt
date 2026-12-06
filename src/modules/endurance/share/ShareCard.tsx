@@ -107,7 +107,7 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
   const min = Math.min(...speeds);
   const best = speeds.indexOf(max);
   const inner = width - 48 * u;
-  const numW = 30 * u;
+  const numW = 36 * u;
   const paceW = 46 * u;
   const barMax = inner - numW - paceW;
   // Até ~24 laps cabem no tamanho cheio; acima disso as linhas afinam.
