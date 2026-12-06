@@ -8,7 +8,7 @@ import { colors, spacing, typography } from '../../../core/theme';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
-import { activityDayKey, formatDayTitle, gridRange, monthGrid, todayKey, type DayKey } from '../domain/calendar';
+import { activityDayKey, formatDayTitle, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'EnduranceHome'>;
@@ -17,7 +17,7 @@ type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'EnduranceHome'>;
 export default function EnduranceHomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
-  const today = todayKey();
+  const [today, setToday] = useState<DayKey>(todayKey);
   const [view, setView] = useState(() => {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -47,6 +47,20 @@ export default function EnduranceHomeScreen() {
     }, [load]),
   );
 
+  // O app pode ficar aberto de um dia para o outro: atualiza "hoje" e, se a seleção estava nele, leva junto.
+  useFocusEffect(
+    useCallback(() => {
+      const now = todayKey();
+      if (now === today) return;
+      setToday(now);
+      if (selected === today) {
+        const [y, m] = now.split('-').map(Number);
+        setView({ year: y, month: m - 1 });
+        setSelected(now);
+      }
+    }, [today, selected]),
+  );
+
   const byDay = useMemo(() => {
     const map: Record<DayKey, ActivitySummary[]> = {};
     for (const a of activities ?? []) (map[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
@@ -62,11 +76,19 @@ export default function EnduranceHomeScreen() {
     return out;
   }, [byDay]);
 
-  function shiftMonth(delta: number) {
-    setView(({ year, month }) => {
-      const d = new Date(year, month + delta, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
+  function showMonth(year: number, month: number, select?: DayKey) {
+    const d = new Date(year, month, 1);
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    setView({ year: y, month: m });
+    const isCurrent = today.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`);
+    setSelected(select ?? (isCurrent ? today : keyOf(y, m, 1)));
+  }
+
+  function selectDay(key: DayKey) {
+    const [y, m] = key.split('-').map(Number);
+    if (y !== view.year || m - 1 !== view.month) showMonth(y, m - 1, key);
+    else setSelected(key);
   }
 
   async function refresh() {
@@ -78,14 +100,15 @@ export default function EnduranceHomeScreen() {
   const dayActivities = byDay[selected] ?? [];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
-      <View style={styles.header}>
-        <Logo />
-      </View>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
+        <View style={styles.header}>
+          <Logo />
+        </View>
         <View style={styles.calendarCard}>
           <MonthCalendar
             year={view.year}
@@ -94,9 +117,9 @@ export default function EnduranceHomeScreen() {
             selected={selected}
             today={today}
             marks={marks}
-            onSelect={setSelected}
-            onPrev={() => shiftMonth(-1)}
-            onNext={() => shiftMonth(1)}
+            onSelect={selectDay}
+            onPrev={() => showMonth(view.year, view.month - 1)}
+            onNext={() => showMonth(view.year, view.month + 1)}
           />
         </View>
 
@@ -120,7 +143,14 @@ export default function EnduranceHomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   header: { marginBottom: spacing.lg },
-  calendarCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.xl },
+  calendarCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.xl,
+  },
   dayTitle: {
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',

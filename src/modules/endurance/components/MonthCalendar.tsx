@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   arrowText: { fontSize: 30, lineHeight: 34, color: colors.text },
   row: { flexDirection: 'row' },
   weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
-  cell: { alignItems: 'center', paddingVertical: 4, height: 58 },
+  cell: { alignItems: 'center', paddingTop: 2, height: 52 },
   dayCircle: {
     width: CIRCLE,
     height: CIRCLE,
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   daySelected: { color: colors.background },
   km: { fontFamily: mono, fontSize: 10, color: colors.primary, marginTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginTop: 6 },
-  markSpace: { height: 14 },
+  markSpace: { height: 12 },
 });
