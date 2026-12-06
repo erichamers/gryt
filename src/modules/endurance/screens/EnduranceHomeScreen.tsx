@@ -1,34 +1,45 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
-import { fetchActivities, type ActivitySummary } from '../data/activities';
-import { formatActivityDate, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
+import ActivityRow from '../components/ActivityRow';
+import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
+import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
+import { activityDayKey, formatDayTitle, gridRange, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'EnduranceHome'>;
 
-// Aba Corrida: lista das atividades recebidas, da mais recente para a mais antiga.
+// Aba Corrida: calendário do mês com as atividades; tocar num dia lista as atividades dele.
 export default function EnduranceHomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+  const today = todayKey();
+  const [view, setView] = useState(() => {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+  const [selected, setSelected] = useState<DayKey>(today);
   const [activities, setActivities] = useState<ActivitySummary[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
+
   const load = useCallback(async () => {
+    const { from, to } = gridRange(weeks);
     try {
-      setActivities(await fetchActivities());
+      setActivities(await fetchActivitiesBetween(from, to));
       setFailed(false);
     } catch (e) {
-      console.warn('fetchActivities falhou', e);
+      console.warn('fetchActivitiesBetween falhou', e);
       setFailed(true);
       setActivities((prev) => prev ?? []);
     }
-  }, []);
+  }, [weeks]);
 
   useFocusEffect(
     useCallback(() => {
@@ -36,93 +47,86 @@ export default function EnduranceHomeScreen() {
     }, [load]),
   );
 
+  const byDay = useMemo(() => {
+    const map: Record<DayKey, ActivitySummary[]> = {};
+    for (const a of activities ?? []) (map[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
+    return map;
+  }, [activities]);
+
+  const marks = useMemo(() => {
+    const out: Record<DayKey, DayMark> = {};
+    for (const [key, list] of Object.entries(byDay)) {
+      const meters = list.reduce((sum, a) => sum + (a.distanceM ?? 0), 0);
+      out[key] = { distanceKm: meters > 0 ? meters / 1000 : null, count: list.length };
+    }
+    return out;
+  }, [byDay]);
+
+  function shiftMonth(delta: number) {
+    setView(({ year, month }) => {
+      const d = new Date(year, month + delta, 1);
+      return { year: d.getFullYear(), month: d.getMonth() };
+    });
+  }
+
   async function refresh() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
   }
 
+  const dayActivities = byDay[selected] ?? [];
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
       <View style={styles.header}>
         <Logo />
       </View>
-      {activities === null ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
-      ) : (
-        <FlatList
-          data={activities}
-          keyExtractor={(a) => a.id}
-          contentContainerStyle={{ paddingBottom: spacing.xxxl }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
-          ListHeaderComponent={<Text style={styles.sectionLabel}>CORRIDAS</Text>}
-          ListEmptyComponent={
-            <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma corrida ainda.'}</Text>
-          }
-          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-          renderItem={({ item }) => (
-            <ActivityRow activity={item} onPress={() => navigation.navigate('ActivityDetail', { id: item.id })} />
-          )}
-        />
-      )}
-    </View>
-  );
-}
-
-function ActivityRow({ activity: a, onPress }: { activity: ActivitySummary; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-      <View style={styles.topRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.date}>{formatActivityDate(a.startTime, a.utcOffsetS)}</Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {a.name ?? 'Corrida'}
-          </Text>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+      >
+        <View style={styles.calendarCard}>
+          <MonthCalendar
+            year={view.year}
+            month={view.month}
+            weeks={weeks}
+            selected={selected}
+            today={today}
+            marks={marks}
+            onSelect={setSelected}
+            onPrev={() => shiftMonth(-1)}
+            onNext={() => shiftMonth(1)}
+          />
         </View>
-        <Text style={styles.chevron}>›</Text>
-      </View>
-      <View style={styles.metrics}>
-        <Metric value={formatKm(a.distanceM)} unit="km" />
-        <Metric value={formatDuration(a.durationS)} unit="tempo" />
-        <Metric value={formatPaceFromSpeed(a.avgSpeedMps)} unit="/km" />
-        <Metric value={formatInt(a.avgHr)} unit="bpm" />
-      </View>
-    </Pressable>
-  );
-}
 
-function Metric({ value, unit }: { value: string; unit: string }) {
-  return (
-    <View style={styles.metric}>
-      <Text style={styles.metricValue} numberOfLines={1}>
-        {value}
-      </Text>
-      <Text style={styles.metricUnit}>{unit}</Text>
+        <Text style={styles.dayTitle}>{formatDayTitle(selected).toUpperCase()}</Text>
+        {activities === null ? (
+          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+        ) : dayActivities.length === 0 ? (
+          <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
+        ) : (
+          dayActivities.map((a) => (
+            <View key={a.id} style={{ marginBottom: spacing.md }}>
+              <ActivityRow activity={a} onPress={() => navigation.navigate('ActivityDetail', { id: a.id })} />
+            </View>
+          ))
+        )}
+      </ScrollView>
     </View>
   );
 }
-
-const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  header: { marginBottom: spacing.xl },
-  sectionLabel: {
+  header: { marginBottom: spacing.lg },
+  calendarCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.xl },
+  dayTitle: {
     ...typography.tiny,
-    fontFamily: mono,
+    fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
     color: colors.primary,
     marginBottom: spacing.md,
   },
-  empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
-  cardPressed: { backgroundColor: colors.surfaceAlt },
-  topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
-  date: { ...typography.tiny, fontFamily: mono, color: colors.textMuted, marginBottom: 2 },
-  name: { ...typography.label, color: colors.text },
-  chevron: { fontSize: 26, color: colors.textSubtle, marginLeft: spacing.sm },
-  metrics: { flexDirection: 'row' },
-  metric: { flex: 1 },
-  metricValue: { fontFamily: mono, fontSize: 18, color: colors.text },
-  metricUnit: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, marginTop: 2 },
+  empty: { ...typography.small, color: colors.textSubtle, marginTop: spacing.sm },
 });

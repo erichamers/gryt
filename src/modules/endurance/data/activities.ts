@@ -81,3 +81,15 @@ export async function fetchActivity(id: string): Promise<ActivityDetail> {
     laps: Array.isArray(data.laps) ? data.laps : [],
   };
 }
+
+/** Atividades com início entre `from` e `to` (ISO), para o calendário. */
+export async function fetchActivitiesBetween(from: string, to: string): Promise<ActivitySummary[]> {
+  const { data, error } = await supabase
+    .from('activities')
+    .select(LIST_COLUMNS)
+    .gte('start_time', from)
+    .lt('start_time', to)
+    .order('start_time', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(toSummary);
+}
