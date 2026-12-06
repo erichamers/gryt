@@ -69,7 +69,7 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
 const PAD = 32;
 
 /** Retângulo bem maior que a área visível, para o véu cobrir o mapa todo. */
-export function veil(r: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number }) {
+function veil(r: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number }) {
   const dLat = Math.max(r.latitudeDelta * 10, 1);
   const dLon = Math.max(r.longitudeDelta * 10, 1);
   return [
