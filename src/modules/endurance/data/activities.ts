@@ -1,0 +1,83 @@
+import { supabase } from '../../../core/supabase';
+
+// Atividades recebidas da Garmin (tabela activities, preenchida pela Edge Function garmin-webhook).
+export type Lap = {
+  index: number;
+  duration_s?: number | null;
+  distance_m?: number | null;
+  avg_speed_mps?: number | null;
+  avg_hr?: number | null;
+  max_hr?: number | null;
+  elevation_gain_m?: number | null;
+};
+
+export type ActivitySummary = {
+  id: string;
+  sport: string;
+  name: string | null;
+  startTime: string;
+  utcOffsetS: number | null;
+  durationS: number | null;
+  distanceM: number | null;
+  avgSpeedMps: number | null;
+  avgHr: number | null;
+};
+
+export type ActivityDetail = ActivitySummary & {
+  movingDurationS: number | null;
+  maxHr: number | null;
+  elevationGainM: number | null;
+  calories: number | null;
+  avgCadenceSpm: number | null;
+  deviceName: string | null;
+  laps: Lap[];
+};
+
+const LIST_COLUMNS = 'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr';
+const DETAIL_COLUMNS = `${LIST_COLUMNS}, moving_duration_s, max_hr, elevation_gain_m, calories, avg_cadence_spm, device_name, laps`;
+
+function num(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toSummary(r: any): ActivitySummary {
+  return {
+    id: r.id,
+    sport: r.sport,
+    name: r.name,
+    startTime: r.start_time,
+    utcOffsetS: num(r.utc_offset_s),
+    durationS: num(r.duration_s),
+    distanceM: num(r.distance_m),
+    avgSpeedMps: num(r.avg_speed_mps),
+    avgHr: num(r.avg_hr),
+  };
+}
+
+export async function fetchActivities(): Promise<ActivitySummary[]> {
+  const { data, error } = await supabase
+    .from('activities')
+    .select(LIST_COLUMNS)
+    .order('start_time', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []).map(toSummary);
+}
+
+export async function fetchActivity(id: string): Promise<ActivityDetail> {
+  const { data, error } = await supabase.from('activities').select(DETAIL_COLUMNS).eq('id', id).single();
+  if (error) throw error;
+  return {
+    ...toSummary(data),
+    movingDurationS: num(data.moving_duration_s),
+    maxHr: num(data.max_hr),
+    elevationGainM: num(data.elevation_gain_m),
+    calories: num(data.calories),
+    avgCadenceSpm: num(data.avg_cadence_spm),
+    deviceName: data.device_name,
+    laps: Array.isArray(data.laps) ? data.laps : [],
+  };
+}

@@ -185,7 +185,8 @@ export default function AthleteProfileCard() {
           </>
         )}
       </View>
-      {!loading && <TrainingZonesCard
+      {!loading && (
+        <TrainingZonesCard
           inputs={liveInputs}
           methods={methods}
           savedMethods={savedMethods}
@@ -193,7 +194,8 @@ export default function AthleteProfileCard() {
           onSave={saveMethod}
           savingSection={savingSection}
           error={zonesError}
-        />}
+        />
+      )}
     </>
   );
 }

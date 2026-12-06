@@ -29,7 +29,8 @@ export default function GarminConnectionCard() {
     setMessage(null);
     try {
       const result = await connectGarmin();
-      if (result === 'connected') setMessage({ text: 'Garmin conectada. Suas próximas corridas vão aparecer no Gryt.' });
+      if (result === 'connected')
+        setMessage({ text: 'Garmin conectada. Suas próximas corridas vão aparecer no Gryt.' });
       if (result === 'denied') setMessage({ text: 'Você não autorizou o acesso na Garmin.', error: true });
       if (result === 'failed') setMessage({ text: 'Não foi possível conectar. Tente de novo.', error: true });
       await refresh();
@@ -81,7 +82,9 @@ export default function GarminConnectionCard() {
             {canSendWorkouts ? '✓' : '✕'} Enviar treinos ao relógio
           </Text>
           {(!canSendWorkouts || !canReadActivities) && (
-            <Text style={styles.hint}>Para liberar o que falta, desconecte e conecte de novo marcando todas as permissões.</Text>
+            <Text style={styles.hint}>
+              Para liberar o que falta, desconecte e conecte de novo marcando todas as permissões.
+            </Text>
           )}
           <TouchableOpacity style={styles.secondaryButton} onPress={confirmDisconnect} disabled={busy}>
             {busy ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryText}>Desconectar</Text>}
@@ -89,9 +92,15 @@ export default function GarminConnectionCard() {
         </>
       ) : (
         <>
-          <Text style={styles.detail}>Conecte sua conta Garmin para receber suas corridas e enviar treinos ao relógio.</Text>
+          <Text style={styles.detail}>
+            Conecte sua conta Garmin para receber suas corridas e enviar treinos ao relógio.
+          </Text>
           <TouchableOpacity style={styles.button} onPress={connect} disabled={busy}>
-            {busy ? <ActivityIndicator color={colors.background} /> : <Text style={styles.buttonText}>Conectar Garmin</Text>}
+            {busy ? (
+              <ActivityIndicator color={colors.background} />
+            ) : (
+              <Text style={styles.buttonText}>Conectar Garmin</Text>
+            )}
           </TouchableOpacity>
         </>
       )}
@@ -107,7 +116,13 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.xxxl,
   },
-  cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primary, marginBottom: spacing.sm },
+  cardLabel: {
+    ...typography.tiny,
+    fontFamily: 'DMMono_400Regular',
+    letterSpacing: 2,
+    color: colors.primary,
+    marginBottom: spacing.sm,
+  },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: spacing.sm },
   status: { ...typography.label, color: colors.text },

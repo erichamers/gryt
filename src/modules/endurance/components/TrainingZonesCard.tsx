@@ -122,7 +122,9 @@ function Section<T extends string>(props: {
         props.result.zones.map((z, i, all) => (
           <View key={z.id} style={[styles.row, i < all.length - 1 && styles.rowBorder]}>
             <Text style={styles.zoneId}>{z.id}</Text>
-            <Text style={styles.zoneName} numberOfLines={1}>{z.name}</Text>
+            <Text style={styles.zoneName} numberOfLines={1}>
+              {z.name}
+            </Text>
             <Text style={styles.range}>{props.format(z)}</Text>
             <Text style={styles.unit}>{props.unit}</Text>
           </View>
@@ -178,7 +180,13 @@ const styles = StyleSheet.create({
   zoneId: { ...typography.small, fontFamily: 'DMMono_500Medium', color: colors.primary, width: 40 },
   zoneName: { ...typography.small, color: colors.text, flex: 1 },
   range: { ...typography.small, fontFamily: 'DMMono_400Regular', color: colors.text },
-  unit: { ...typography.tiny, fontFamily: 'DMMono_400Regular', color: colors.textMuted, marginLeft: spacing.sm, width: 52 },
+  unit: {
+    ...typography.tiny,
+    fontFamily: 'DMMono_400Regular',
+    color: colors.textMuted,
+    marginLeft: spacing.sm,
+    width: 52,
+  },
   error: { ...typography.small, color: colors.danger },
   button: {
     backgroundColor: colors.primary,

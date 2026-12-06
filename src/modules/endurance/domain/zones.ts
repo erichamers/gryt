@@ -55,40 +55,55 @@ export function hrZones(method: HrZoneMethod, p: Inputs): ZoneResult {
       // % da FC de limiar: Z1 <85, Z2 85–89, Z3 90–94, Z4 95–99, Z5a 100–102, Z5b 103–106, Z5c >106
       if (!p.thresholdHr) return { missing: 'threshold_hr' };
       return {
-        zones: contiguous(p.thresholdHr, [0.85, 0.9, 0.95, 1.0, 1.03, 1.07], [
-          ['Z1', 'Recuperação'],
-          ['Z2', 'Aeróbico'],
-          ['Z3', 'Tempo'],
-          ['Z4', 'Sublimiar'],
-          ['Z5a', 'Supralimiar'],
-          ['Z5b', 'Capacidade aeróbica'],
-          ['Z5c', 'Capacidade anaeróbica'],
-        ], p.maxHr),
+        zones: contiguous(
+          p.thresholdHr,
+          [0.85, 0.9, 0.95, 1.0, 1.03, 1.07],
+          [
+            ['Z1', 'Recuperação'],
+            ['Z2', 'Aeróbico'],
+            ['Z3', 'Tempo'],
+            ['Z4', 'Sublimiar'],
+            ['Z5a', 'Supralimiar'],
+            ['Z5b', 'Capacidade aeróbica'],
+            ['Z5c', 'Capacidade anaeróbica'],
+          ],
+          p.maxHr,
+        ),
       };
     }
     case 'pct_threshold_hr': {
       // % da FC de limiar, 5 zonas (Andy Coggan): Z1 <69, Z2 69–83, Z3 84–94, Z4 95–105, Z5 >105
       if (!p.thresholdHr) return { missing: 'threshold_hr' };
       return {
-        zones: contiguous(p.thresholdHr, [0.69, 0.84, 0.95, 1.06], [
-          ['Z1', 'Recuperação ativa'],
-          ['Z2', 'Resistência'],
-          ['Z3', 'Tempo'],
-          ['Z4', 'Limiar'],
-          ['Z5', 'VO2máx'],
-        ], p.maxHr),
+        zones: contiguous(
+          p.thresholdHr,
+          [0.69, 0.84, 0.95, 1.06],
+          [
+            ['Z1', 'Recuperação ativa'],
+            ['Z2', 'Resistência'],
+            ['Z3', 'Tempo'],
+            ['Z4', 'Limiar'],
+            ['Z5', 'VO2máx'],
+          ],
+          p.maxHr,
+        ),
       };
     }
     case 'pct_max_hr': {
       // % da FC máxima: 50–60, 60–70, 70–80, 80–90, 90–100
       if (!p.maxHr) return { missing: 'max_hr' };
-      const z = contiguous(p.maxHr, [0.6, 0.7, 0.8, 0.9], [
-        ['Z1', 'Muito leve'],
-        ['Z2', 'Leve'],
-        ['Z3', 'Moderado'],
-        ['Z4', 'Forte'],
-        ['Z5', 'Máximo'],
-      ], p.maxHr);
+      const z = contiguous(
+        p.maxHr,
+        [0.6, 0.7, 0.8, 0.9],
+        [
+          ['Z1', 'Muito leve'],
+          ['Z2', 'Leve'],
+          ['Z3', 'Moderado'],
+          ['Z4', 'Forte'],
+          ['Z5', 'Máximo'],
+        ],
+        p.maxHr,
+      );
       z[0].low = Math.round(p.maxHr * 0.5);
       return { zones: z };
     }

@@ -1,0 +1,151 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, spacing, typography } from '../../../core/theme';
+import { fetchActivity, type ActivityDetail } from '../data/activities';
+import {
+  formatActivityDay,
+  formatActivityTime,
+  formatDuration,
+  formatInt,
+  formatKm,
+  formatPaceFromSpeed,
+} from '../domain/format';
+import type { EnduranceStackParamList } from '../navigation/types';
+
+// Resumo de uma sessão: métricas principais, laps e relógio.
+export default function ActivityDetailScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { id } = useRoute<RouteProp<EnduranceStackParamList, 'ActivityDetail'>>().params;
+  const [activity, setActivity] = useState<ActivityDetail | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    fetchActivity(id)
+      .then(setActivity)
+      .catch((e) => {
+        console.warn('fetchActivity falhou', e);
+        setFailed(true);
+      });
+  }, [id]);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
+      <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
+        <Text style={styles.backText}>‹</Text>
+      </Pressable>
+      {!activity ? (
+        failed ? (
+          <Text style={styles.empty}>Não foi possível carregar.</Text>
+        ) : (
+          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        )
+      ) : (
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>
+          <Text style={styles.day}>
+            {formatActivityDay(activity.startTime, activity.utcOffsetS)} ·{' '}
+            {formatActivityTime(activity.startTime, activity.utcOffsetS)}
+          </Text>
+          <Text style={styles.title}>{activity.name ?? 'Corrida'}</Text>
+
+          <View style={styles.hero}>
+            <Text style={styles.heroValue}>{formatKm(activity.distanceM)}</Text>
+            <Text style={styles.heroUnit}>km</Text>
+          </View>
+
+          <View style={styles.grid}>
+            <Stat label="TEMPO" value={formatDuration(activity.durationS)} />
+            <Stat label="PACE MÉDIO" value={formatPaceFromSpeed(activity.avgSpeedMps)} unit="/km" />
+            <Stat label="FC MÉDIA" value={formatInt(activity.avgHr)} unit="bpm" />
+            <Stat label="FC MÁX" value={formatInt(activity.maxHr)} unit="bpm" />
+            <Stat label="ELEVAÇÃO" value={formatInt(activity.elevationGainM)} unit="m" />
+            <Stat label="CADÊNCIA" value={formatInt(activity.avgCadenceSpm)} unit="spm" />
+          </View>
+
+          {activity.laps.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>LAPS</Text>
+              <View style={[styles.lapRow, styles.lapHead]}>
+                <Text style={[styles.lapCell, styles.lapIndex, styles.lapHeadText]}>#</Text>
+                <Text style={[styles.lapCell, styles.lapHeadText]}>KM</Text>
+                <Text style={[styles.lapCell, styles.lapHeadText]}>TEMPO</Text>
+                <Text style={[styles.lapCell, styles.lapHeadText]}>PACE</Text>
+                <Text style={[styles.lapCell, styles.lapHeadText]}>FC</Text>
+              </View>
+              {activity.laps.map((lap) => (
+                <View key={lap.index} style={styles.lapRow}>
+                  <Text style={[styles.lapCell, styles.lapIndex]}>{lap.index}</Text>
+                  <Text style={styles.lapCell}>{formatKm(lap.distance_m ?? null)}</Text>
+                  <Text style={styles.lapCell}>{formatDuration(lap.duration_s ?? null)}</Text>
+                  <Text style={styles.lapCell}>{formatPaceFromSpeed(lap.avg_speed_mps ?? null)}</Text>
+                  <Text style={styles.lapCell}>{formatInt(lap.avg_hr ?? null)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {activity.deviceName && <Text style={styles.device}>{activity.deviceName}</Text>}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue} numberOfLines={1}>
+        {value}
+        {unit && value !== '—' ? <Text style={styles.statUnit}> {unit}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+const mono = 'DMMono_400Regular';
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
+  backText: { fontSize: 36, lineHeight: 40, color: colors.text },
+  empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
+  day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
+  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs },
+  hero: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.lg, marginBottom: spacing.xl },
+  heroValue: { fontFamily: mono, fontSize: 56, color: colors.primary },
+  heroUnit: { fontFamily: mono, fontSize: 20, color: colors.textMuted, marginLeft: spacing.sm },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  stat: { width: '50%', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1.5, color: colors.textSubtle, marginBottom: 4 },
+  statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
+  statUnit: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
+  cardLabel: {
+    ...typography.tiny,
+    fontFamily: mono,
+    letterSpacing: 2,
+    color: colors.primary,
+    marginBottom: spacing.md,
+  },
+  lapRow: {
+    flexDirection: 'row',
+    paddingVertical: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  lapHead: { borderTopWidth: 0, paddingTop: 0 },
+  lapHeadText: { color: colors.textSubtle, fontSize: 12, letterSpacing: 1 },
+  lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
+  lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
+  device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
+});
