@@ -1,4 +1,5 @@
 -- Endurance: integração Garmin e atividades. O perfil do atleta está na migração anterior.
+-- Pode ser rodado mais de uma vez sem erro (também serve colado direto no SQL Editor).
 -- Tabelas com tokens e estado de OAuth não têm policies: só o service role (Edge Functions) acessa.
 
 -- Estado temporário do OAuth2 PKCE (state -> usuário + code_verifier)
@@ -30,6 +31,7 @@ create table if not exists public.garmin_connections (
   updated_at timestamptz not null default now()
 );
 alter table public.garmin_connections enable row level security;
+drop policy if exists "garmin_connections: dono lê" on public.garmin_connections;
 create policy "garmin_connections: dono lê" on public.garmin_connections for select using (auth.uid() = user_id);
 
 -- Atividades executadas (Garmin agora; HealthKit e Health Connect depois)
@@ -63,7 +65,9 @@ create table if not exists public.activities (
 );
 create index if not exists activities_user_start_idx on public.activities (user_id, start_time desc);
 alter table public.activities enable row level security;
+drop policy if exists "activities: dono lê" on public.activities;
 create policy "activities: dono lê" on public.activities for select using (auth.uid() = user_id);
+drop policy if exists "activities: dono apaga" on public.activities;
 create policy "activities: dono apaga" on public.activities for delete using (auth.uid() = user_id);
 
 -- Treinos do Gryt enviados à Garmin (para atualizar ou apagar depois)
@@ -78,11 +82,13 @@ create table if not exists public.garmin_workout_exports (
 );
 create index if not exists garmin_workout_exports_user_idx on public.garmin_workout_exports (user_id, gryt_workout_id);
 alter table public.garmin_workout_exports enable row level security;
+drop policy if exists "garmin_workout_exports: dono lê" on public.garmin_workout_exports;
 create policy "garmin_workout_exports: dono lê" on public.garmin_workout_exports for select using (auth.uid() = user_id);
 
 -- Arquivos .FIT originais, privados, em <user_id>/<activity_id>.fit
 insert into storage.buckets (id, name, public)
 values ('activity-files', 'activity-files', false)
 on conflict (id) do nothing;
+drop policy if exists "activity-files: dono lê" on storage.objects;
 create policy "activity-files: dono lê" on storage.objects for select
   using (bucket_id = 'activity-files' and (storage.foldername(name))[1] = auth.uid()::text);
