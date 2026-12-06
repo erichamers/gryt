@@ -51,7 +51,9 @@ export default function ActivityDetailScreen() {
           <Text style={styles.title}>{activity.name ?? 'Corrida'}</Text>
 
           <View style={styles.hero}>
-            <Text style={styles.heroValue}>{formatKm(activity.distanceM)}</Text>
+            <Text style={[styles.heroValue, !activity.distanceM && styles.heroEmpty]}>
+              {activity.distanceM ? formatKm(activity.distanceM) : '0,00'}
+            </Text>
             <Text style={styles.heroUnit}>km</Text>
           </View>
 
@@ -116,6 +118,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs },
   hero: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.lg, marginBottom: spacing.xl },
   heroValue: { fontFamily: mono, fontSize: 56, color: colors.primary },
+  heroEmpty: { color: colors.textSubtle },
   heroUnit: { fontFamily: mono, fontSize: 20, color: colors.textMuted, marginLeft: spacing.sm },
   grid: {
     flexDirection: 'row',
