@@ -50,3 +50,11 @@ supabase functions deploy garmin-auth-start garmin-auth-callback garmin-webhook 
 Testado em 2026-12-06 no nível Starter: a Garmin responde **412 "required HISTORICAL_DATA_EXPORT"**, ou seja, o Starter
 não tem histórico. A função fica guardada para o caso de a Garmin liberar essa permissão no futuro; hoje não faz nada útil.
 Limite de taxa observado: 100 chamadas por minuto por app (429 acima disso).
+
+## Trocar o token do webhook
+
+```
+T=$(openssl rand -hex 32) && npx supabase@latest secrets set GARMIN_WEBHOOK_TOKEN=$T --project-ref vueoehpextmueaxzeznh --yes >/dev/null \
+  && printf %s "https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-webhook/$T" | pbcopy; unset T
+```
+Depois, colar a URL nova nos 5 endpoints do portal (Endpoint Configuration). Pushes que tomarem 403 nesse meio-tempo são reenviados pela Garmin.
