@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../../../core/supabase';
+import type { ExportWorkout } from '../domain/garminExport';
 
 // Conexão com a Garmin. O OAuth e os tokens ficam nas Edge Functions (supabase/functions/garmin-*);
 // o app só abre a página de autorização e lê o status da conexão.
@@ -52,4 +53,39 @@ export async function disconnectGarmin(deleteData: boolean): Promise<void> {
     body: { delete_data: deleteData },
   });
   if (error) throw error;
+}
+
+// ---------- Envio de treinos ao relógio ----------
+
+/** Pode enviar treinos: conectado e com a permissão de importar treinos na Garmin. */
+export const canSendWorkouts = (c: GarminConnection | null) => !!c?.permissions.includes('WORKOUT_IMPORT');
+
+/**
+ * Envia o treino (alvos já resolvidos) para a Garmin. Com date, agenda no calendário da Garmin nesse dia.
+ * Reenviar o mesmo id substitui a versão anterior. Erros vêm com a mensagem da função, quando houver.
+ */
+export async function sendWorkoutToGarmin(workout: ExportWorkout, date?: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{ sent_at: string }>('garmin-push-workout', {
+    method: 'POST',
+    body: { workout, date },
+  });
+  if (error) {
+    // FunctionsHttpError traz a resposta da função em error.context.
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(body?.error ?? 'Não foi possível enviar o treino ao relógio.');
+  }
+  return data?.sent_at ?? new Date().toISOString();
+}
+
+/** Quando o treino foi enviado à Garmin pela última vez, ou null. */
+export async function fetchLastSent(grytWorkoutId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('garmin_workout_exports')
+    .select('created_at')
+    .eq('gryt_workout_id', grytWorkoutId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.created_at ?? null;
 }
