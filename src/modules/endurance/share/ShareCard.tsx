@@ -146,7 +146,7 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
               <Text style={[sh, { width: numW, fontFamily: MONO, fontSize: fs * 0.92, color: colors.text }]} numberOfLines={1}>
                 {d < 950 ? formatKm(d) : String(i + 1)}
               </Text>
-              <Text style={[on ? shadow(u, true) : sh, { width: paceW, fontFamily: on ? 'DMMono_500Medium' : MONO, fontSize: fs, color: on ? colors.highlight : colors.text }]}>
+              <Text style={[sh, { width: paceW, fontFamily: MONO, fontSize: fs, color: colors.text }]}>
                 {formatPaceFromSpeed(l.speed)}
               </Text>
               <View
