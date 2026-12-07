@@ -124,3 +124,23 @@ export async function restoreActivity(id: string): Promise<void> {
   const { error } = await supabase.rpc('set_activity_deleted', { activity_id: id, deleted: false });
   if (error) throw error;
 }
+
+/** Corridas excluídas, mais recentes primeiro. */
+export async function fetchDeletedActivities(): Promise<ActivitySummary[]> {
+  const { data, error } = await supabase
+    .from('activities')
+    .select(LIST_COLUMNS)
+    .not('deleted_at', 'is', null)
+    .order('start_time', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(toSummary);
+}
+
+export async function countDeletedActivities(): Promise<number> {
+  const { count, error } = await supabase
+    .from('activities')
+    .select('id', { count: 'exact', head: true })
+    .not('deleted_at', 'is', null);
+  if (error) throw error;
+  return count ?? 0;
+}

@@ -55,7 +55,12 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
             ) : (
               workouts.map((w) => (
                 <View key={w.id} style={{ marginBottom: spacing.md }}>
-                  <WorkoutCard workout={w} ctx={ctx} onPress={() => onPick(w)} style={{ backgroundColor: colors.background }} />
+                  <WorkoutCard
+                    workout={w}
+                    ctx={ctx}
+                    onPress={() => onPick(w)}
+                    style={{ backgroundColor: colors.background }}
+                  />
                 </View>
               ))
             )}
@@ -79,7 +84,14 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     maxHeight: '85%',
   },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
+  handle: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.lg,
+  },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   title: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primary },
   new: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary },

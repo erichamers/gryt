@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
+import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
@@ -65,6 +66,8 @@ export default function TodayScreen() {
       load();
     }, [load]),
   );
+
+  useEffect(() => onActivitiesChanged(() => void load()), [load]);
 
   async function refresh() {
     setRefreshing(true);

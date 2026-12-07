@@ -24,7 +24,14 @@ export default function RouteTrace({ route, height = 220 }: { route: [number, nu
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          <Circle cx={proj.end[0]} cy={proj.end[1]} r={5} fill={colors.background} stroke={colors.primary} strokeWidth={2} />
+          <Circle
+            cx={proj.end[0]}
+            cy={proj.end[1]}
+            r={5}
+            fill={colors.background}
+            stroke={colors.primary}
+            strokeWidth={2}
+          />
           <Circle cx={proj.start[0]} cy={proj.start[1]} r={5} fill={colors.primary} />
         </Svg>
       )}

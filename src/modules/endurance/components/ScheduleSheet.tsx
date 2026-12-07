@@ -122,7 +122,11 @@ export default function ScheduleSheet({ workout, initialDay, onDone, onClose }: 
                               {d.inMonth ? d.day : ''}
                             </Text>
                           </View>
-                          {d.inMonth && planned.has(d.key) ? <View style={styles.ring} /> : <View style={styles.markSpace} />}
+                          {d.inMonth && planned.has(d.key) ? (
+                            <View style={styles.ring} />
+                          ) : (
+                            <View style={styles.markSpace} />
+                          )}
                         </Pressable>
                       );
                     })}
@@ -132,7 +136,11 @@ export default function ScheduleSheet({ workout, initialDay, onDone, onClose }: 
             )}
           </View>
 
-          <Pressable style={[styles.btn, (!n || saving) && { opacity: 0.35 }]} disabled={!n || saving} onPress={confirm}>
+          <Pressable
+            style={[styles.btn, (!n || saving) && { opacity: 0.35 }]}
+            disabled={!n || saving}
+            onPress={confirm}
+          >
             {saving ? (
               <ActivityIndicator color={colors.background} />
             ) : (
@@ -170,7 +178,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenHorizontal,
     paddingTop: spacing.md,
   },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
+  handle: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.lg,
+  },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary, marginBottom: spacing.xs },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 19, color: colors.text, marginBottom: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },

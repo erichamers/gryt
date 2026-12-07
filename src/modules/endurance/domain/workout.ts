@@ -14,10 +14,7 @@ import { hrZones, paceZones, type Zone } from './zones';
 /** Intensidade da etapa para a Garmin, deduzida da posição e do alvo (inferKinds). */
 export type StepKind = 'warmup' | 'active' | 'recovery' | 'cooldown';
 
-export type StepDuration =
-  | { type: 'time'; seconds: number }
-  | { type: 'distance'; meters: number }
-  | { type: 'lap' };
+export type StepDuration = { type: 'time'; seconds: number } | { type: 'distance'; meters: number } | { type: 'lap' };
 
 /**
  * Alvo da etapa. Faixas sempre com low ≤ high no valor guardado:
@@ -56,7 +53,13 @@ export type WorkoutBlock = WorkoutStep | RepeatBlock;
  * Treino da biblioteca, ou cópia agendada num dia (aí id é o do agendamento
  * e templateId é o treino da biblioteca de onde veio, ou null).
  */
-export type Workout = { id: string; name: string; steps: WorkoutBlock[]; updatedAt?: string; templateId?: string | null };
+export type Workout = {
+  id: string;
+  name: string;
+  steps: WorkoutBlock[];
+  updatedAt?: string;
+  templateId?: string | null;
+};
 
 /** Nome de uma etapa nova (o usuário troca à vontade). */
 export const DEFAULT_STEP_NAME = 'Corrida';
@@ -85,7 +88,10 @@ export function flatten(blocks: WorkoutBlock[]): WorkoutStep[] {
 export type Context = { profile: AthleteProfile; methods: ZoneMethods };
 
 /** FC em bpm ou pace em s/km (fast ≤ slow). null quando livre ou quando falta dado no perfil. */
-export type ResolvedTarget = { kind: 'hr'; low: number; high: number } | { kind: 'pace'; fast: number; slow: number } | null;
+export type ResolvedTarget =
+  | { kind: 'hr'; low: number; high: number }
+  | { kind: 'pace'; fast: number; slow: number }
+  | null;
 
 function zoneById(zones: Zone[], id: string) {
   return zones.find((z) => z.id === id) ?? null;
@@ -101,7 +107,9 @@ export function resolveTarget(t: StepTarget, ctx: Context): ResolvedTarget {
     case 'pace':
       return { kind: 'pace', fast: t.low, slow: t.high };
     case 'pct_max_hr':
-      return maxHr ? { kind: 'hr', low: Math.round((maxHr * t.low) / 100), high: Math.round((maxHr * t.high) / 100) } : null;
+      return maxHr
+        ? { kind: 'hr', low: Math.round((maxHr * t.low) / 100), high: Math.round((maxHr * t.high) / 100) }
+        : null;
     case 'pct_threshold_hr':
       return thresholdHr
         ? { kind: 'hr', low: Math.round((thresholdHr * t.low) / 100), high: Math.round((thresholdHr * t.high) / 100) }
@@ -320,7 +328,13 @@ export function chartBars(blocks: WorkoutBlock[], ctx: Context): { weight: numbe
 // ---------- Novas etapas ----------
 
 export function defaultStep(seconds: number): WorkoutStep {
-  return { id: newId(), kind: 'step', name: DEFAULT_STEP_NAME, duration: { type: 'time', seconds }, target: { type: 'open' } };
+  return {
+    id: newId(),
+    kind: 'step',
+    name: DEFAULT_STEP_NAME,
+    duration: { type: 'time', seconds },
+    target: { type: 'open' },
+  };
 }
 
 export function defaultRepeat(): RepeatBlock {
@@ -359,7 +373,8 @@ export function parseBlocks(raw: unknown): WorkoutBlock[] {
   for (const b of raw) {
     if (b?.kind === 'repeat') {
       const steps = (Array.isArray(b.steps) ? b.steps : []).map(parseStep).filter(Boolean) as WorkoutStep[];
-      if (steps.length) out.push({ id: String(b.id ?? newId()), kind: 'repeat', count: Math.max(1, Number(b.count) || 1), steps });
+      if (steps.length)
+        out.push({ id: String(b.id ?? newId()), kind: 'repeat', count: Math.max(1, Number(b.count) || 1), steps });
     } else {
       const s = parseStep(b);
       if (s) out.push(s);

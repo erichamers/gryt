@@ -44,7 +44,10 @@ type DurType = StepDuration['type'];
 
 /** Só dígitos; o ":" entra sozinho. "300" → "3:00", "10000" → "1:00:00". */
 function maskClock(input: string): string {
-  const d = input.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 6);
+  const d = input
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
+    .slice(0, 6);
   if (d.length <= 2) return d;
   if (d.length <= 4) return `${d.slice(0, -2)}:${d.slice(-2)}`;
   return `${d.slice(0, -4)}:${d.slice(-4, -2)}:${d.slice(-2)}`;
@@ -227,7 +230,11 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                     ['lap', 'Lap'],
                   ] as [DurType, string][]
                 ).map(([id, label]) => (
-                  <Pressable key={id} style={[styles.segItem, f.durType === id && styles.segOn]} onPress={() => set({ durType: id })}>
+                  <Pressable
+                    key={id}
+                    style={[styles.segItem, f.durType === id && styles.segOn]}
+                    onPress={() => set({ durType: id })}
+                  >
                     <Text style={[styles.segText, f.durType === id && styles.segTextOn]}>{label}</Text>
                   </Pressable>
                 ))}
@@ -339,14 +346,28 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     maxHeight: '92%',
   },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
+  handle: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.lg,
+  },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
   chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: 'DMSans_400Regular', fontSize: 13, color: colors.textMuted },
   chipTextOn: { color: colors.background },
-  seg: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden', marginTop: spacing.sm },
+  seg: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginTop: spacing.sm,
+  },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 9 },
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textMuted },
@@ -379,7 +400,14 @@ const styles = StyleSheet.create({
   },
   unit: { fontFamily: mono, fontSize: 14, color: colors.textSubtle, marginTop: spacing.sm, minWidth: 28 },
   dash: { fontFamily: mono, fontSize: 18, color: colors.textSubtle, marginTop: spacing.sm },
-  preview: { fontFamily: mono, fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: spacing.md, marginBottom: spacing.lg },
+  preview: {
+    fontFamily: mono,
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
   btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
   btnText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   delete: { alignItems: 'center', paddingVertical: spacing.lg },

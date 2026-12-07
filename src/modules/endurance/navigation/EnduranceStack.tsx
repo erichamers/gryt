@@ -16,7 +16,11 @@ export function EnduranceTodayStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Today" component={TodayScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
-      <Stack.Screen name="ActivityShare" component={ActivityShareScreen} options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen
+        name="ActivityShare"
+        component={ActivityShareScreen}
+        options={{ presentation: 'fullScreenModal' }}
+      />
       <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
     </Stack.Navigator>
   );
@@ -28,7 +32,11 @@ export function EnduranceCalendarStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Calendar" component={CalendarScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
-      <Stack.Screen name="ActivityShare" component={ActivityShareScreen} options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen
+        name="ActivityShare"
+        component={ActivityShareScreen}
+        options={{ presentation: 'fullScreenModal' }}
+      />
       <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
     </Stack.Navigator>
   );

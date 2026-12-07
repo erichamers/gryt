@@ -5,8 +5,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, typography } from '../../../core/theme';
+import { notifyActivitiesChanged, showUndoToast } from '../data/activityEvents';
 import RouteMap from '../components/RouteMap';
-import { deleteActivity, fetchActivity, type ActivityDetail } from '../data/activities';
+import { deleteActivity, fetchActivity, restoreActivity, type ActivityDetail } from '../data/activities';
 import {
   formatActivityDay,
   formatActivityTime,
@@ -44,6 +45,16 @@ export default function ActivityDetailScreen() {
         onPress: async () => {
           try {
             await deleteActivity(activity.id);
+            notifyActivitiesChanged();
+            showUndoToast('Corrida excluída', async () => {
+              try {
+                await restoreActivity(activity.id);
+                notifyActivitiesChanged();
+              } catch (e) {
+                console.warn('restoreActivity falhou', e);
+                Alert.alert('Não foi possível restaurar a corrida.');
+              }
+            });
             navigation.goBack();
           } catch (e) {
             console.warn('deleteActivity falhou', e);

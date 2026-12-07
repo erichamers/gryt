@@ -195,7 +195,8 @@ export default function WorkoutBuilderScreen() {
         savedId = plannedId;
       } else {
         savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
-        if (!id && params?.day) await scheduleWorkoutOnDays({ templateId: savedId, name: finalName, steps: cleaned }, [params.day]);
+        if (!id && params?.day)
+          await scheduleWorkoutOnDays({ templateId: savedId, name: finalName, steps: cleaned }, [params.day]);
         setId(savedId);
       }
       setBlocks(cleaned);
@@ -223,7 +224,12 @@ export default function WorkoutBuilderScreen() {
     const savedId = dirty.current || !current ? await persist() : current;
     if (!savedId) return;
     // Agenda cópias desta versão; a origem continua sendo o treino da biblioteca.
-    setScheduling({ id: savedId, templateId: plannedId ? templateId : savedId, name: name.trim() || 'Novo treino', steps: blocks });
+    setScheduling({
+      id: savedId,
+      templateId: plannedId ? templateId : savedId,
+      name: name.trim() || 'Novo treino',
+      steps: blocks,
+    });
   }
 
   function scheduled() {
@@ -319,7 +325,10 @@ export default function WorkoutBuilderScreen() {
           />
 
           <View style={styles.totals}>
-            <Total label="TEMPO" value={t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '—'} />
+            <Total
+              label="TEMPO"
+              value={t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '—'}
+            />
             <Total
               label="DISTÂNCIA"
               value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '—'}
@@ -363,7 +372,13 @@ export default function WorkoutBuilderScreen() {
                 ))}
               </View>
             ) : (
-              <StepRow key={b.id} step={b} kind={kinds[b.id]} ctx={ctx} onPress={() => openEditor({ step: b, block: i, inner: null, isNew: false })} />
+              <StepRow
+                key={b.id}
+                step={b}
+                kind={kinds[b.id]}
+                ctx={ctx}
+                onPress={() => openEditor({ step: b, block: i, inner: null, isNew: false })}
+              />
             ),
           )}
 
@@ -464,7 +479,13 @@ const styles = StyleSheet.create({
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
   totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
   totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
-  chartCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, paddingBottom: 10, marginBottom: spacing.md },
+  chartCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 14,
+    paddingBottom: 10,
+    marginBottom: spacing.md,
+  },
   step: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -502,9 +523,22 @@ const styles = StyleSheet.create({
   countX: { fontFamily: mono, fontSize: 20, color: colors.primary },
   more: { fontSize: 20, letterSpacing: 2, color: colors.textSubtle },
   addRow: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
-  addBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
+  addBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  scheduleBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: spacing.lg },
+  scheduleBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
   scheduleText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   deleteBtn: {
     marginTop: spacing.xxxl,

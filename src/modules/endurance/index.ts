@@ -2,3 +2,5 @@
 export { EnduranceTodayStack, EnduranceCalendarStack, EnduranceWorkoutsStack } from './navigation/EnduranceStack';
 export type { EnduranceStackParamList } from './navigation/types';
 export { default as EnduranceProfileSections } from './components/EnduranceProfileSections';
+export { default as DeletedActivitiesScreen } from './screens/DeletedActivitiesScreen';
+export { default as UndoToastHost } from './components/UndoToastHost';
