@@ -9,6 +9,8 @@ export const colors = {
   textSubtle: '#555555',
   textHint: '#333333',
   primary: '#3DFF5C',
+  /** Destaque secundário: só para recordes e melhores marcas (ex.: km mais rápido). */
+  highlight: '#FE8B29',
   primaryDim: '#0a1f0a',
   primaryBorder: '#3DFF5C',
   danger: '#ef4444',
