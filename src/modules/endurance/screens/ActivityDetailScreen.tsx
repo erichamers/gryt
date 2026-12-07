@@ -43,7 +43,7 @@ export default function ActivityDetailScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteActivity(activity.id, activity.fitPath);
+            await deleteActivity(activity.id);
             navigation.goBack();
           } catch (e) {
             console.warn('deleteActivity falhou', e);

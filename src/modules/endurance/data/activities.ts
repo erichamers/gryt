@@ -63,6 +63,7 @@ export async function fetchActivities(): Promise<ActivitySummary[]> {
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .order('start_time', { ascending: false })
     .limit(200);
   if (error) throw error;
@@ -92,6 +93,7 @@ export async function fetchActivitiesBetween(from: string, to: string): Promise<
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .gte('start_time', from)
     .lt('start_time', to)
     .order('start_time', { ascending: true });
@@ -104,6 +106,7 @@ export async function fetchLatestActivity(): Promise<ActivitySummary | null> {
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .order('start_time', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -111,12 +114,13 @@ export async function fetchLatestActivity(): Promise<ActivitySummary | null> {
   return data ? toSummary(data) : null;
 }
 
-/** Exclui a corrida (e o .FIT). Um túmulo no banco impede que a Garmin a traga de volta. */
-export async function deleteActivity(id: string, fitPath: string | null): Promise<void> {
-  if (fitPath) {
-    const { error: fileError } = await supabase.storage.from('activity-files').remove([fitPath]);
-    if (fileError) console.warn('remover .FIT falhou', fileError);
-  }
-  const { error } = await supabase.from('activities').delete().eq('id', id);
+/** Exclui a corrida (marca deleted_at). Ela e o .FIT continuam guardados para restaurar. */
+export async function deleteActivity(id: string): Promise<void> {
+  const { error } = await supabase.rpc('set_activity_deleted', { activity_id: id, deleted: true });
+  if (error) throw error;
+}
+
+export async function restoreActivity(id: string): Promise<void> {
+  const { error } = await supabase.rpc('set_activity_deleted', { activity_id: id, deleted: false });
   if (error) throw error;
 }
