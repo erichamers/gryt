@@ -154,7 +154,7 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
                   width: len(l.speed),
                   height: rowH - 4 * u,
                   borderRadius: 2 * u,
-                  backgroundColor: on ? colors.primary : 'rgba(61,255,92,0.55)',
+                  backgroundColor: colors.primary,
                   shadowColor: '#000',
                   shadowOpacity: 0.45,
                   shadowRadius: 3 * u,
