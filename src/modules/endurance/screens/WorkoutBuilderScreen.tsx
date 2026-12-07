@@ -214,10 +214,10 @@ export default function WorkoutBuilderScreen() {
   function removeFromDay() {
     const plannedId = params?.plannedId;
     if (!plannedId) return;
-    Alert.alert('Remover do dia?', undefined, [
+    Alert.alert('Excluir do calendário?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
       {
-        text: 'Remover',
+        text: 'Excluir',
         style: 'destructive',
         onPress: async () => {
           try {
@@ -235,7 +235,7 @@ export default function WorkoutBuilderScreen() {
 
   function remove() {
     if (!id) return;
-    Alert.alert('Excluir da biblioteca?', 'Ele também sai de todos os dias do calendário.', [
+    Alert.alert('Excluir treino?', 'Ele também sai de todos os dias do calendário.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Excluir',
@@ -361,21 +361,17 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           )}
 
-          {params?.plannedId && (
+          {params?.plannedId ? (
             <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
-              <Text style={styles.deleteText}>Remover do dia</Text>
+              <Text style={styles.deleteText}>Excluir do calendário</Text>
             </Pressable>
-          )}
-          {id &&
-            (params?.plannedId ? (
-              <Pressable style={styles.deleteLink} onPress={remove} hitSlop={8}>
-                <Text style={styles.deleteText}>Excluir da biblioteca</Text>
-              </Pressable>
-            ) : (
+          ) : (
+            id && (
               <Pressable style={styles.deleteBtn} onPress={remove}>
                 <Text style={styles.deleteText}>Excluir treino</Text>
               </Pressable>
-            ))}
+            )
+          )}
         </ScrollView>
       )}
 
@@ -497,6 +493,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
   },
-  deleteLink: { alignItems: 'center', paddingVertical: spacing.lg, marginTop: spacing.sm },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 });
