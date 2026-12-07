@@ -33,6 +33,7 @@ export type ActivityDetail = ActivitySummary & {
   laps: Lap[];
   /** Trajeto GPS [[lat, lon], ...]; vazio sem GPS. */
   route: [number, number][];
+  fitPath: string | null;
 };
 
 const LIST_COLUMNS = 'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr';
@@ -82,6 +83,7 @@ export async function fetchActivity(id: string): Promise<ActivityDetail> {
     deviceName: data.device_name,
     laps: Array.isArray(data.laps) ? data.laps : [],
     route: Array.isArray(data.route) ? data.route : [],
+    fitPath: data.fit_path ?? null,
   };
 }
 
@@ -107,4 +109,14 @@ export async function fetchLatestActivity(): Promise<ActivitySummary | null> {
     .maybeSingle();
   if (error) throw error;
   return data ? toSummary(data) : null;
+}
+
+/** Exclui a corrida (e o .FIT). Um túmulo no banco impede que a Garmin a traga de volta. */
+export async function deleteActivity(id: string, fitPath: string | null): Promise<void> {
+  if (fitPath) {
+    const { error: fileError } = await supabase.storage.from('activity-files').remove([fitPath]);
+    if (fileError) console.warn('remover .FIT falhou', fileError);
+  }
+  const { error } = await supabase.from('activities').delete().eq('id', id);
+  if (error) throw error;
 }

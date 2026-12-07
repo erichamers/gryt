@@ -80,7 +80,19 @@ function summaryColumns(s: Any) {
   };
 }
 
+/** Atividade que o usuário excluiu no Gryt: não grava de novo. */
+async function isDeleted(id: string): Promise<boolean> {
+  const { data } = await admin
+    .from('activity_tombstones')
+    .select('source_id')
+    .eq('source', 'garmin')
+    .eq('source_id', id)
+    .maybeSingle();
+  return !!data;
+}
+
 async function upsertActivity(userId: string, id: string, cols: Any) {
+  if (await isDeleted(id)) return;
   const { error } = await admin.from('activities').upsert(
     { user_id: userId, source: 'garmin', source_id: id, ...cols, updated_at: new Date().toISOString() },
     { onConflict: 'source,source_id' },
@@ -157,6 +169,8 @@ async function saveFile(userId: string, item: Any) {
   if (String(item.fileType ?? 'FIT').toUpperCase() !== 'FIT' || !item.callbackURL) return;
   const host = new URL(item.callbackURL).hostname;
   if (!host.endsWith('.garmin.com')) throw new Error(`callbackURL fora da Garmin: ${host}`);
+
+  if (await isDeleted(sourceId(item))) return;
 
   // O arquivo só pode ser baixado uma vez e por tempo limitado.
   const token = await accessTokenFor(userId);
