@@ -55,7 +55,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
             ) : (
               workouts.map((w) => (
                 <View key={w.id} style={{ marginBottom: spacing.md }}>
-                  <WorkoutCard workout={w} ctx={ctx} onPress={() => onPick(w)} />
+                  <WorkoutCard workout={w} ctx={ctx} onPress={() => onPick(w)} style={{ backgroundColor: colors.background }} />
                 </View>
               ))
             )}
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: StyleSheet.hairlineWidth,

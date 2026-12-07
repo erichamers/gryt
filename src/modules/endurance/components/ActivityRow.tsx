@@ -46,7 +46,7 @@ export default function ActivityRow({
 function Metric({ value, unit }: { value: string; unit: string }) {
   return (
     <View style={styles.metric}>
-      <Text style={styles.metricValue} numberOfLines={1}>
+      <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
         {value}
       </Text>
       <Text style={styles.metricUnit}>{unit}</Text>
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   name: { ...typography.label, color: colors.text },
   chevron: { fontSize: 26, color: colors.textSubtle, marginLeft: spacing.sm },
   metrics: { flexDirection: 'row' },
-  metric: { flex: 1 },
+  metric: { flex: 1, paddingRight: spacing.sm },
   metricValue: { fontFamily: mono, fontSize: 18, color: colors.text },
   metricUnit: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, marginTop: 2 },
 });

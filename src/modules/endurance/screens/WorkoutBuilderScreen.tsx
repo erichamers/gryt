@@ -15,10 +15,11 @@ import {
   formatDistance,
   isRepeat,
   resolvedLabel,
-  stepKindLabel,
+  inferKinds,
   targetLabel,
   totals,
   type Context,
+  type StepKind,
   type WorkoutBlock,
   type WorkoutStep,
 } from '../domain/workout';
@@ -43,6 +44,7 @@ export default function WorkoutBuilderScreen() {
   const [loading, setLoading] = useState(!!params?.id);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
 
@@ -75,6 +77,12 @@ export default function WorkoutBuilderScreen() {
       }),
     [navigation],
   );
+
+  // Tira o foco do título antes de abrir a folha, senão o iOS devolve o foco a ele ao fechar.
+  function openEditor(e: Editing) {
+    nameRef.current?.blur();
+    setEditing(e);
+  }
 
   function update(next: WorkoutBlock[]) {
     dirty.current = true;
@@ -119,8 +127,7 @@ export default function WorkoutBuilderScreen() {
   }
 
   function addStep() {
-    const kind = blocks.length === 0 ? 'warmup' : 'active';
-    setEditing({ step: defaultStep(kind), block: blocks.length, inner: null, isNew: true });
+    openEditor({ step: defaultStep(blocks.length === 0 ? 600 : 300), block: blocks.length, inner: null, isNew: true });
   }
 
   function addRepeat() {
@@ -151,7 +158,7 @@ export default function WorkoutBuilderScreen() {
     Alert.alert(`${r.count}×`, undefined, [
       {
         text: 'Adicionar etapa',
-        onPress: () => setEditing({ step: defaultStep('active'), block: i, inner: r.steps.length, isNew: true }),
+        onPress: () => openEditor({ step: defaultStep(60), block: i, inner: r.steps.length, isNew: true }),
       },
       { text: 'Excluir repetição', style: 'destructive', onPress: () => update(blocks.filter((_, k) => k !== i)) },
       { text: 'Cancelar', style: 'cancel' },
@@ -199,6 +206,7 @@ export default function WorkoutBuilderScreen() {
   }
 
   const t = totals(blocks, ctx);
+  const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
 
   return (
@@ -225,6 +233,7 @@ export default function WorkoutBuilderScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TextInput
+            ref={nameRef}
             style={styles.name}
             value={name}
             onChangeText={(v) => {
@@ -275,13 +284,14 @@ export default function WorkoutBuilderScreen() {
                   <StepRow
                     key={s.id}
                     step={s}
+                    kind={kinds[s.id]}
                     ctx={ctx}
-                    onPress={() => setEditing({ step: s, block: i, inner: j, isNew: false })}
+                    onPress={() => openEditor({ step: s, block: i, inner: j, isNew: false })}
                   />
                 ))}
               </View>
             ) : (
-              <StepRow key={b.id} step={b} ctx={ctx} onPress={() => setEditing({ step: b, block: i, inner: null, isNew: false })} />
+              <StepRow key={b.id} step={b} kind={kinds[b.id]} ctx={ctx} onPress={() => openEditor({ step: b, block: i, inner: null, isNew: false })} />
             ),
           )}
 
@@ -323,15 +333,29 @@ function Total({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StepRow({ step, ctx, onPress }: { step: WorkoutStep; ctx: Context; onPress: () => void }) {
+function StepRow({
+  step,
+  kind,
+  ctx,
+  onPress,
+}: {
+  step: WorkoutStep;
+  kind: StepKind;
+  ctx: Context;
+  onPress: () => void;
+}) {
   const resolved = resolvedLabel(step.target, ctx);
-  const strong = step.kind === 'active';
-  const soft = step.kind === 'recovery' || step.kind === 'rest';
+  const strong = kind === 'active';
+  const soft = kind === 'recovery';
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.step, pressed && { opacity: 0.7 }]}>
       <View style={[styles.stepBar, { opacity: strong ? 1 : soft ? 0.3 : 0.5 }]} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.stepKind}>{stepKindLabel(step.kind).toUpperCase()}</Text>
+        {step.name ? (
+          <Text style={styles.stepName} numberOfLines={1}>
+            {step.name.toUpperCase()}
+          </Text>
+        ) : null}
         <Text style={styles.stepLine} numberOfLines={1}>
           <Text style={styles.stepMono}>{durationLabel(step.duration)}</Text>
           <Text style={styles.dot}> · </Text>
@@ -367,8 +391,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   stepBar: { width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.primary },
-  stepKind: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted },
-  stepLine: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text, marginTop: 4 },
+  stepName: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted, marginBottom: 4 },
+  stepLine: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
   stepMono: { fontFamily: mono },
   dot: { color: colors.textSubtle },
   resolved: { fontFamily: mono, fontSize: 13, color: colors.textSubtle },

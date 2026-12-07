@@ -15,14 +15,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import { maskPace, parsePace } from '../data/athleteProfile';
 import {
-  STEP_KINDS,
+  DEFAULT_STEP_NAME,
+  STEP_NAME_MAX,
   TARGET_TYPES,
   formatClock,
   formatPaceS,
   resolveTarget,
   type Context,
   type StepDuration,
-  type StepKind,
   type StepTarget,
   type TargetType,
   type WorkoutStep,
@@ -82,7 +82,7 @@ function zoneOptions(kind: 'hr' | 'pace', ctx: Context) {
 // ---------- Estado do formulário ----------
 
 type Draft = {
-  kind: StepKind;
+  name: string;
   durType: DurType;
   time: string;
   km: string;
@@ -108,7 +108,7 @@ function toDraft(s: WorkoutStep): Draft {
     high = String(t.high);
   }
   return {
-    kind: s.kind,
+    name: s.name,
     durType: d.type,
     time: d.type === 'time' ? formatClock(d.seconds) : '',
     km: d.type === 'distance' ? String(d.meters / 1000).replace('.', ',') : '',
@@ -189,7 +189,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
 
   function done() {
     if (!step || !duration || !target || !f) return;
-    onDone({ ...step, kind: f.kind, duration, target });
+    onDone({ ...step, name: f.name.trim() || DEFAULT_STEP_NAME, duration, target });
   }
 
   const unit = f ? UNITS[f.target] : undefined;
@@ -206,12 +206,16 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
           <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
             <View style={styles.handle} />
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              <Text style={styles.label}>ETAPA</Text>
-              <View style={styles.chips}>
-                {STEP_KINDS.map((k) => (
-                  <Chip key={k.id} label={k.label} on={f.kind === k.id} onPress={() => set({ kind: k.id })} />
-                ))}
-              </View>
+              <Text style={styles.label}>NOME</Text>
+              <TextInput
+                style={styles.nameInput}
+                value={f.name}
+                onChangeText={(t) => set({ name: t })}
+                maxLength={STEP_NAME_MAX}
+                autoCapitalize="sentences"
+                returnKeyType="done"
+                selectionColor={colors.primary}
+              />
 
               <Text style={styles.label}>DURAÇÃO</Text>
               <View style={styles.seg}>
@@ -346,6 +350,18 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textMuted },
   segTextOn: { color: colors.background },
+  nameInput: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    fontFamily: 'DMSans_400Regular',
+    fontSize: 18,
+    color: colors.text,
+    marginBottom: spacing.xl,
+  },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bigInput: {
     backgroundColor: colors.background,

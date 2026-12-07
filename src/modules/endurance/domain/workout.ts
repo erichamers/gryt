@@ -1,6 +1,8 @@
 // Treino estruturado, estilo TrainingPeaks: etapas com duração e alvo, e blocos de repetição.
 // O formato espelha a Training API da Garmin para o envio ao relógio:
-// - kind: warmup → WARMUP, active → INTERVAL, recovery → RECOVERY, rest → REST, cooldown → COOLDOWN
+// - name: nome livre da etapa → nota da etapa (description), que o relógio mostra quando a etapa começa
+// - intensidade (obrigatória na Garmin): não é escolhida pelo usuário, é deduzida em inferKinds()
+//   warmup → WARMUP, active → INTERVAL, recovery → RECOVERY, cooldown → COOLDOWN
 // - duration: time → TIME, distance → DISTANCE, lap → OPEN (botão lap)
 // - target: convertido para FC (bpm) ou pace absolutos com o perfil do atleta (resolveTarget)
 // - repeat: WorkoutRepeatStep com REPEAT_UNTIL_STEPS_CMPLT
@@ -9,17 +11,8 @@
 import type { AthleteProfile, ZoneMethods } from '../data/athleteProfile';
 import { hrZones, paceZones, type Zone } from './zones';
 
-export type StepKind = 'warmup' | 'active' | 'recovery' | 'rest' | 'cooldown';
-
-export const STEP_KINDS: { id: StepKind; label: string }[] = [
-  { id: 'warmup', label: 'Aquecimento' },
-  { id: 'active', label: 'Corrida' },
-  { id: 'recovery', label: 'Recuperação' },
-  { id: 'rest', label: 'Descanso' },
-  { id: 'cooldown', label: 'Desaquecimento' },
-];
-
-export const stepKindLabel = (k: StepKind) => STEP_KINDS.find((s) => s.id === k)?.label ?? k;
+/** Intensidade da etapa para a Garmin, deduzida da posição e do alvo (inferKinds). */
+export type StepKind = 'warmup' | 'active' | 'recovery' | 'cooldown';
 
 export type StepDuration =
   | { type: 'time'; seconds: number }
@@ -55,11 +48,17 @@ export const TARGET_TYPES: { id: TargetType; label: string }[] = [
   { id: 'pace_zone', label: 'Zona pace' },
 ];
 
-export type WorkoutStep = { id: string; kind: StepKind; duration: StepDuration; target: StepTarget };
+export type WorkoutStep = { id: string; kind: 'step'; name: string; duration: StepDuration; target: StepTarget };
 export type RepeatBlock = { id: string; kind: 'repeat'; count: number; steps: WorkoutStep[] };
 export type WorkoutBlock = WorkoutStep | RepeatBlock;
 
 export type Workout = { id: string; name: string; steps: WorkoutBlock[]; updatedAt?: string };
+
+/** Nome de uma etapa nova (o usuário troca à vontade). */
+export const DEFAULT_STEP_NAME = 'Corrida';
+
+/** Tamanho máximo do nome da etapa (vira a nota da etapa no relógio). */
+export const STEP_NAME_MAX = 40;
 
 export const isRepeat = (b: WorkoutBlock): b is RepeatBlock => b.kind === 'repeat';
 
@@ -189,11 +188,12 @@ export function resolvedLabel(t: StepTarget, ctx: Context): string {
 
 // ---------- Estimativas (tempo, distância, intensidade) ----------
 
-/** Velocidade relativa ao limiar (1 = pace de limiar) que a etapa pede, aproximada. */
-export function intensity(step: WorkoutStep, ctx: Context): number {
+/** Velocidade relativa ao limiar (1 = pace de limiar) que o alvo da etapa pede, aproximada; null se livre. */
+export function targetIntensity(step: WorkoutStep, ctx: Context): number | null {
   const { maxHr, thresholdHr, thresholdPaceSPerKm: tp } = ctx.profile;
   const t = step.target;
   const fromHrFraction = (f: number) => 1 - 1.5 * (1 - f); // 85% FC lim ≈ 78% da velocidade de limiar (Friel)
+  if (t.type === 'open') return null;
   if (t.type === 'pct_threshold_pace') return (t.low + t.high) / 200;
   if (t.type === 'pct_threshold_hr') return fromHrFraction((t.low + t.high) / 200);
   if (t.type === 'pct_max_hr') return fromHrFraction((t.low + t.high) / 200 / 0.9);
@@ -208,32 +208,52 @@ export function intensity(step: WorkoutStep, ctx: Context): number {
     const n = Number(t.zone.replace(/\D/g, '')) || 2;
     return 0.6 + n * 0.08;
   }
-  switch (step.kind) {
-    case 'active':
-      return 0.9;
-    case 'recovery':
-    case 'rest':
-      return 0.65;
-    default:
-      return 0.78;
-  }
+  return 0.85;
+}
+
+const DEFAULT_INTENSITY: Record<StepKind, number> = { warmup: 0.78, active: 0.9, recovery: 0.65, cooldown: 0.78 };
+
+/**
+ * Intensidade de cada etapa (por id), deduzida: com mais de um bloco, a primeira etapa solta é aquecimento
+ * e a última é desaquecimento; dentro da repetição, a etapa mais forte é o tiro e as outras são recuperação.
+ */
+export function inferKinds(blocks: WorkoutBlock[], ctx: Context): Record<string, StepKind> {
+  const out: Record<string, StepKind> = {};
+  blocks.forEach((b, i) => {
+    if (isRepeat(b)) {
+      const scores = b.steps.map((s) => targetIntensity(s, ctx));
+      const known = scores.filter((x): x is number => x !== null);
+      const max = known.length ? Math.max(...known) : null;
+      b.steps.forEach((s, j) => {
+        const strong = max === null ? j === 0 : scores[j] === max;
+        out[s.id] = strong ? 'active' : 'recovery';
+      });
+    } else if (blocks.length > 1 && i === 0) out[b.id] = 'warmup';
+    else if (blocks.length > 1 && i === blocks.length - 1) out[b.id] = 'cooldown';
+    else out[b.id] = 'active';
+  });
+  return out;
+}
+
+/** Intensidade usada no gráfico e nas estimativas: a do alvo, ou um padrão pelo papel da etapa. */
+function intensity(step: WorkoutStep, kind: StepKind, ctx: Context): number {
+  return targetIntensity(step, ctx) ?? DEFAULT_INTENSITY[kind];
 }
 
 /** Pace estimado da etapa em s/km; null sem pace de limiar no perfil. */
-function estimatedPace(step: WorkoutStep, ctx: Context): number | null {
+function estimatedPace(step: WorkoutStep, kind: StepKind, ctx: Context): number | null {
   const r = resolveTarget(step.target, ctx);
   if (r?.kind === 'pace') return (r.fast + r.slow) / 2;
   const tp = ctx.profile.thresholdPaceSPerKm;
-  return tp ? tp / Math.max(0.4, intensity(step, ctx)) : null;
+  return tp ? tp / Math.max(0.4, intensity(step, kind, ctx)) : null;
 }
 
 export type StepEstimate = { seconds: number | null; meters: number | null };
 
-export function estimateStep(step: WorkoutStep, ctx: Context): StepEstimate {
+function estimateStep(step: WorkoutStep, kind: StepKind, ctx: Context): StepEstimate {
   const d = step.duration;
   if (d.type === 'lap') return { seconds: null, meters: null };
-  if (step.kind === 'rest' && d.type === 'time') return { seconds: d.seconds, meters: 0 };
-  const pace = estimatedPace(step, ctx);
+  const pace = estimatedPace(step, kind, ctx);
   if (d.type === 'time') return { seconds: d.seconds, meters: pace ? (d.seconds / pace) * 1000 : null };
   return { seconds: pace ? (d.meters / 1000) * pace : null, meters: d.meters };
 }
@@ -258,8 +278,9 @@ export function totals(blocks: WorkoutBlock[], ctx: Context): WorkoutTotals {
     hasSeconds: false,
     hasMeters: false,
   };
+  const kinds = inferKinds(blocks, ctx);
   for (const s of flatten(blocks)) {
-    const e = estimateStep(s, ctx);
+    const e = estimateStep(s, kinds[s.id], ctx);
     if (e.seconds !== null) {
       out.seconds += e.seconds;
       out.hasSeconds = true;
@@ -268,7 +289,7 @@ export function totals(blocks: WorkoutBlock[], ctx: Context): WorkoutTotals {
     if (e.meters !== null) {
       out.meters += e.meters;
       out.hasMeters = true;
-      if (s.duration.type !== 'distance' && s.kind !== 'rest') out.metersEstimated = true;
+      if (s.duration.type !== 'distance') out.metersEstimated = true;
     } else out.metersEstimated = true;
   }
   return out;
@@ -276,11 +297,12 @@ export function totals(blocks: WorkoutBlock[], ctx: Context): WorkoutTotals {
 
 /** Barras do gráfico: largura proporcional ao tempo, altura à intensidade (0 a 1). */
 export function chartBars(blocks: WorkoutBlock[], ctx: Context): { weight: number; height: number }[] {
+  const kinds = inferKinds(blocks, ctx);
   return flatten(blocks).map((s) => {
-    const e = estimateStep(s, ctx);
+    const e = estimateStep(s, kinds[s.id], ctx);
     let weight = e.seconds;
     if (weight === null) weight = s.duration.type === 'distance' ? (s.duration.meters / 1000) * 300 : 60;
-    const i = intensity(s, ctx);
+    const i = intensity(s, kinds[s.id], ctx);
     const height = Math.min(1, Math.max(0.12, (i - 0.55) / 0.55));
     return { weight: Math.max(weight, 1), height };
   });
@@ -288,21 +310,12 @@ export function chartBars(blocks: WorkoutBlock[], ctx: Context): { weight: numbe
 
 // ---------- Novas etapas ----------
 
-export function defaultStep(kind: StepKind): WorkoutStep {
-  const seconds = kind === 'warmup' || kind === 'cooldown' ? 600 : kind === 'active' ? 300 : 120;
-  return { id: newId(), kind, duration: { type: 'time', seconds }, target: { type: 'open' } };
+export function defaultStep(seconds: number): WorkoutStep {
+  return { id: newId(), kind: 'step', name: DEFAULT_STEP_NAME, duration: { type: 'time', seconds }, target: { type: 'open' } };
 }
 
 export function defaultRepeat(): RepeatBlock {
-  return {
-    id: newId(),
-    kind: 'repeat',
-    count: 5,
-    steps: [
-      { id: newId(), kind: 'active', duration: { type: 'time', seconds: 60 }, target: { type: 'open' } },
-      { id: newId(), kind: 'recovery', duration: { type: 'time', seconds: 60 }, target: { type: 'open' } },
-    ],
-  };
+  return { id: newId(), kind: 'repeat', count: 5, steps: [defaultStep(60), defaultStep(60)] };
 }
 
 // ---------- Leitura segura do JSON do banco ----------
@@ -310,7 +323,6 @@ export function defaultRepeat(): RepeatBlock {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function parseStep(raw: any): WorkoutStep | null {
   if (!raw || typeof raw !== 'object') return null;
-  if (!STEP_KINDS.some((k) => k.id === raw.kind)) return null;
   const d = raw.duration;
   const duration: StepDuration | null =
     d?.type === 'time' && d.seconds > 0
@@ -328,7 +340,8 @@ function parseStep(raw: any): WorkoutStep | null {
     else if (t.type !== 'open' && Number.isFinite(t.low) && Number.isFinite(t.high))
       target = { type: t.type, low: Number(t.low), high: Number(t.high) };
   }
-  return { id: String(raw.id ?? newId()), kind: raw.kind, duration, target };
+  const name = typeof raw.name === 'string' ? raw.name.slice(0, STEP_NAME_MAX) : '';
+  return { id: String(raw.id ?? newId()), kind: 'step', name, duration, target };
 }
 
 export function parseBlocks(raw: unknown): WorkoutBlock[] {
