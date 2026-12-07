@@ -64,10 +64,10 @@ export default ShareCard;
 type LayoutProps = { a: ActivityDetail; u: number; width: number };
 
 /** Sombra de texto proporcional à escala. */
-const shadow = (u: number) => ({
-  textShadowColor: 'rgba(0,0,0,0.65)',
+const shadow = (u: number, strong = false) => ({
+  textShadowColor: strong ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.65)',
   textShadowOffset: { width: 0, height: 1 * u },
-  textShadowRadius: 4 * u,
+  textShadowRadius: (strong ? 3 : 4) * u,
 });
 
 // ---------- Trajeto: GRYT, três números e o desenho ----------
@@ -146,7 +146,7 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
               <Text style={[sh, { width: numW, fontFamily: MONO, fontSize: fs * 0.92, color: colors.text }]} numberOfLines={1}>
                 {d < 950 ? formatKm(d) : String(i + 1)}
               </Text>
-              <Text style={[sh, { width: paceW, fontFamily: MONO, fontSize: fs, color: on ? colors.primary : colors.text }]}>
+              <Text style={[on ? shadow(u, true) : sh, { width: paceW, fontFamily: on ? 'DMMono_500Medium' : MONO, fontSize: fs, color: on ? colors.primary : colors.text }]}>
                 {formatPaceFromSpeed(l.speed)}
               </Text>
               <View
@@ -186,7 +186,9 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
 
 function Label({ text, u, size = 11 }: { text: string; u: number; size?: number }) {
   return (
-    <Text style={[shadow(u), { fontFamily: MONO, fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary }]}>{text}</Text>
+    <Text style={[shadow(u, true), { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary }]}>
+      {text}
+    </Text>
   );
 }
 
