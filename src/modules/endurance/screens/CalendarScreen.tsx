@@ -10,8 +10,10 @@ import { colors, spacing, typography } from '../../../core/theme';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
+import ScheduleSheet from '../components/ScheduleSheet';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
-import { fetchPlannedBetween, scheduleWorkout, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
+import { fetchPlannedBetween, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
+import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { activityDayKey, formatDayTitle, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
@@ -34,6 +36,7 @@ export default function CalendarScreen() {
   const [failed, setFailed] = useState(false);
   const [planned, setPlanned] = useState<PlannedWorkout[]>([]);
   const [picking, setPicking] = useState(false);
+  const [scheduling, setScheduling] = useState<Workout | null>(null);
   const ctx = useTrainingContext();
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
@@ -118,15 +121,10 @@ export default function CalendarScreen() {
   const dayActivities = byDay[selected] ?? [];
   const dayPlanned = planned.filter((p) => p.day === selected);
 
-  async function pick(workoutId: string) {
+  function pick(w: Workout) {
     setPicking(false);
-    try {
-      await scheduleWorkout(workoutId, selected);
-      await load();
-    } catch (e) {
-      console.warn('scheduleWorkout falhou', e);
-      Alert.alert('Não foi possível agendar o treino.');
-    }
+    // Espera a folha da biblioteca fechar antes de abrir a de dias (o iOS não abre duas ao mesmo tempo).
+    setTimeout(() => setScheduling(w), 450);
   }
 
   async function unschedule(id: string) {
@@ -200,12 +198,21 @@ export default function CalendarScreen() {
         visible={picking}
         title={formatDayTitle(selected).toUpperCase()}
         ctx={ctx}
-        onPick={(w) => pick(w.id)}
+        onPick={pick}
         onNew={() => {
           setPicking(false);
           navigation.navigate('WorkoutBuilder', { day: selected });
         }}
         onClose={() => setPicking(false)}
+      />
+      <ScheduleSheet
+        workout={scheduling}
+        initialDay={selected}
+        onDone={() => {
+          setScheduling(null);
+          load();
+        }}
+        onClose={() => setScheduling(null)}
       />
     </View>
   );

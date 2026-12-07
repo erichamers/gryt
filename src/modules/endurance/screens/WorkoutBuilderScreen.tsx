@@ -4,6 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
+import ScheduleSheet from '../components/ScheduleSheet';
 import StepEditorSheet from '../components/StepEditorSheet';
 import WorkoutChart from '../components/WorkoutChart';
 import { deleteWorkout, fetchWorkout, saveWorkout, scheduleWorkout } from '../data/workouts';
@@ -20,6 +21,7 @@ import {
   totals,
   type Context,
   type StepKind,
+  type Workout,
   type WorkoutBlock,
   type WorkoutStep,
 } from '../domain/workout';
@@ -44,6 +46,8 @@ export default function WorkoutBuilderScreen() {
   const [loading, setLoading] = useState(!!params?.id);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [scheduling, setScheduling] = useState<Workout | null>(null);
+  const [justScheduled, setJustScheduled] = useState(false);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
@@ -165,23 +169,45 @@ export default function WorkoutBuilderScreen() {
     ]);
   }
 
-  async function save() {
-    if (!blocks.length || saving) return;
+  /** Salva sem sair da tela. Retorna o id, ou null se falhou. */
+  async function persist(): Promise<string | null> {
+    if (!blocks.length || saving) return null;
     setSaving(true);
     try {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
-      const savedId = await saveWorkout({ id, name: name.trim() || 'Novo treino', steps: cleaned });
+      const finalName = name.trim() || 'Novo treino';
+      const savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
       if (!id && params?.day) await scheduleWorkout(savedId, params.day);
       setId(savedId);
+      setBlocks(cleaned);
       dirty.current = false;
-      leaving.current = true;
-      navigation.goBack();
+      return savedId;
     } catch (e) {
       console.warn('saveWorkout falhou', e);
       Alert.alert('Não foi possível salvar o treino.');
+      return null;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function save() {
+    if (await persist()) {
+      leaving.current = true;
+      navigation.goBack();
+    }
+  }
+
+  async function schedule() {
+    nameRef.current?.blur();
+    const savedId = dirty.current || !id ? await persist() : id;
+    if (savedId) setScheduling({ id: savedId, name: name.trim() || 'Novo treino', steps: blocks });
+  }
+
+  function scheduled() {
+    setScheduling(null);
+    setJustScheduled(true);
+    setTimeout(() => setJustScheduled(false), 2000);
   }
 
   function remove() {
@@ -304,6 +330,12 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           </View>
 
+          {blocks.length > 0 && (
+            <Pressable style={[styles.scheduleBtn, saving && { opacity: 0.35 }]} disabled={saving} onPress={schedule}>
+              <Text style={styles.scheduleText}>{justScheduled ? 'Agendado' : 'Agendar'}</Text>
+            </Pressable>
+          )}
+
           {id && (
             <Pressable style={styles.deleteBtn} onPress={remove}>
               <Text style={styles.deleteText}>Excluir treino</Text>
@@ -320,6 +352,7 @@ export default function WorkoutBuilderScreen() {
         onDelete={deleteStep}
         onClose={() => setEditing(null)}
       />
+      <ScheduleSheet workout={scheduling} onDone={scheduled} onClose={() => setScheduling(null)} />
     </View>
   );
 }
@@ -419,6 +452,8 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
   addBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
+  scheduleBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: spacing.lg },
+  scheduleText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   deleteBtn: {
     marginTop: spacing.xxxl,
     borderWidth: 1,

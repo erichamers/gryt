@@ -58,7 +58,13 @@ export async function fetchPlannedBetween(from: DayKey, to: DayKey): Promise<Pla
 }
 
 export async function scheduleWorkout(workoutId: string, day: DayKey): Promise<void> {
-  const { error } = await supabase.from('planned_workouts').insert({ workout_id: workoutId, day });
+  await scheduleWorkoutOnDays(workoutId, [day]);
+}
+
+/** Agenda o mesmo treino em vários dias de uma vez. */
+export async function scheduleWorkoutOnDays(workoutId: string, days: DayKey[]): Promise<void> {
+  if (!days.length) return;
+  const { error } = await supabase.from('planned_workouts').insert(days.map((day) => ({ workout_id: workoutId, day })));
   if (error) throw error;
 }
 
