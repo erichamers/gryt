@@ -18,8 +18,11 @@
       "bundleIdentifier": "com.erichamers.gryt",
       "buildNumber": "16",
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification"],
-        "ITSAppUsesNonExemptEncryption": false
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "O Gryt salva nas suas Fotos as imagens das corridas que você compartilha."
       }
     },
     "android": {
