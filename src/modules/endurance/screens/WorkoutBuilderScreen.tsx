@@ -7,7 +7,7 @@ import { colors, spacing } from '../../../core/theme';
 import ScheduleSheet from '../components/ScheduleSheet';
 import StepEditorSheet from '../components/StepEditorSheet';
 import WorkoutChart from '../components/WorkoutChart';
-import { deleteWorkout, fetchWorkout, saveWorkout, scheduleWorkout } from '../data/workouts';
+import { deleteWorkout, fetchWorkout, saveWorkout, scheduleWorkout, unscheduleWorkout } from '../data/workouts';
 import {
   defaultRepeat,
   defaultStep,
@@ -210,9 +210,32 @@ export default function WorkoutBuilderScreen() {
     setTimeout(() => setJustScheduled(false), 2000);
   }
 
+  // Tira só o agendamento do dia; o treino continua na biblioteca.
+  function removeFromDay() {
+    const plannedId = params?.plannedId;
+    if (!plannedId) return;
+    Alert.alert('Remover do dia?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Remover',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await unscheduleWorkout(plannedId);
+            leaving.current = true;
+            navigation.goBack();
+          } catch (e) {
+            console.warn('unscheduleWorkout falhou', e);
+            Alert.alert('Não foi possível remover o treino do dia.');
+          }
+        },
+      },
+    ]);
+  }
+
   function remove() {
     if (!id) return;
-    Alert.alert('Excluir treino?', 'Ele também sai do calendário.', [
+    Alert.alert('Excluir da biblioteca?', 'Ele também sai de todos os dias do calendário.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Excluir',
@@ -338,11 +361,21 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           )}
 
-          {id && (
-            <Pressable style={styles.deleteBtn} onPress={remove}>
-              <Text style={styles.deleteText}>Excluir treino</Text>
+          {params?.plannedId && (
+            <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
+              <Text style={styles.deleteText}>Remover do dia</Text>
             </Pressable>
           )}
+          {id &&
+            (params?.plannedId ? (
+              <Pressable style={styles.deleteLink} onPress={remove} hitSlop={8}>
+                <Text style={styles.deleteText}>Excluir da biblioteca</Text>
+              </Pressable>
+            ) : (
+              <Pressable style={styles.deleteBtn} onPress={remove}>
+                <Text style={styles.deleteText}>Excluir treino</Text>
+              </Pressable>
+            ))}
         </ScrollView>
       )}
 
@@ -464,5 +497,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
   },
+  deleteLink: { alignItems: 'center', paddingVertical: spacing.lg, marginTop: spacing.sm },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 });

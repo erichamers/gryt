@@ -175,7 +175,7 @@ export default function CalendarScreen() {
                 workout={p.workout}
                 ctx={ctx}
                 label="PLANEJADO"
-                onPress={() => navigation.navigate('WorkoutBuilder', { id: p.workout.id })}
+                onPress={() => navigation.navigate('WorkoutBuilder', { id: p.workout.id, plannedId: p.id })}
               />
             </SwipeableRow>
           </View>
