@@ -1,6 +1,7 @@
 export type EnduranceStackParamList = {
   Today: undefined;
-  Calendar: undefined;
+  /** Com day: abre o calendário nesse dia (vindo da barra da semana na Home). */
+  Calendar: { day?: string } | undefined;
   WorkoutLibrary: undefined;
   ActivityDetail: { id: string };
   ActivityShare: { id: string };

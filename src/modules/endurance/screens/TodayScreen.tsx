@@ -100,7 +100,15 @@ export default function TodayScreen() {
               </View>
             </View>
 
-            <WeekPanel today={today} ctx={ctx} reloadKey={reloadKey} />
+            <WeekPanel
+              today={today}
+              ctx={ctx}
+              reloadKey={reloadKey}
+              onDayPress={(day) =>
+                // Aba Calendário (definida em src/navigation/RootTabs) aberta no dia tocado.
+                navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day } })
+              }
+            />
 
             <Text style={styles.sectionLabel}>TREINO DO DIA</Text>
             {(data.planned ?? []).map((p) => (

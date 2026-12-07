@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeableRow } from '../../../core/components/SwipeableRow';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
@@ -25,6 +25,7 @@ type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
 export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProp<EnduranceStackParamList, 'Calendar'>>();
   const [today, setToday] = useState<DayKey>(todayKey);
   const [view, setView] = useState(() => {
     const d = new Date();
@@ -114,6 +115,15 @@ export default function CalendarScreen() {
     if (y !== view.year || m - 1 !== view.month) showMonth(y, m - 1, key);
     else setSelected(key);
   }
+
+  // Vindo da Home (toque na barra de um dia): seleciona o dia pedido uma vez.
+  const requestedDay = route.params?.day;
+  useEffect(() => {
+    if (!requestedDay) return;
+    selectDay(requestedDay);
+    navigation.setParams({ day: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedDay]);
 
   async function refresh() {
     setRefreshing(true);

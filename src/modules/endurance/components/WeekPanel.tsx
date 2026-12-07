@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View, type ViewToken } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, type ViewToken } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
@@ -34,9 +34,9 @@ function rangeLabel(days: DayKey[]): string {
   return fm === lm ? `${fd} – ${ld} ${mon(lm)}` : `${fd} ${mon(fm)} – ${ld} ${mon(lm)}`;
 }
 
-type Props = { today: DayKey; ctx: Context; reloadKey: number };
+type Props = { today: DayKey; ctx: Context; reloadKey: number; onDayPress: (day: DayKey) => void };
 
-export default function WeekPanel({ today, ctx, reloadKey }: Props) {
+export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) {
   const [width, setWidth] = useState(0);
   const [cache, setCache] = useState<Record<DayKey, WeekData>>({});
   const [visible, setVisible] = useState(PAST_WEEKS);
@@ -117,7 +117,7 @@ export default function WeekPanel({ today, ctx, reloadKey }: Props) {
             const monday = mondayAt(item);
             return (
               <View style={{ width: width + GAP, paddingRight: GAP }}>
-                <WeekCard monday={monday} today={today} data={cache[monday]} ctx={ctx} />
+                <WeekCard monday={monday} today={today} data={cache[monday]} ctx={ctx} onDayPress={onDayPress} />
               </View>
             );
           }}
@@ -128,9 +128,15 @@ export default function WeekPanel({ today, ctx, reloadKey }: Props) {
   );
 }
 
-type CardProps = { monday: DayKey; today: DayKey; data: WeekData | undefined; ctx: Context };
+type CardProps = {
+  monday: DayKey;
+  today: DayKey;
+  data: WeekData | undefined;
+  ctx: Context;
+  onDayPress: (day: DayKey) => void;
+};
 
-const WeekCard = memo(function WeekCard({ monday, today, data, ctx }: CardProps) {
+const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }: CardProps) {
   const days = useMemo(() => weekOf(monday), [monday]);
   const future = days[0] > today;
 
@@ -218,10 +224,15 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx }: CardProps)
           else if (b.kind === 'planned') bar = <View style={[styles.barPlanned, { height: Math.max(h, 6) }]} />;
           else bar = <View style={styles.barEmpty} />;
           return (
-            <View key={d} style={styles.barCol}>
+            <Pressable
+              key={d}
+              style={({ pressed }) => [styles.barCol, pressed && styles.barPressed]}
+              onPress={() => onDayPress(d)}
+              hitSlop={{ top: 8, bottom: 8 }}
+            >
               <View style={styles.barTrack}>{bar}</View>
               <Text style={[styles.barLabel, d === today && styles.barLabelToday]}>{WEEKDAY_LABELS[i]}</Text>
-            </View>
+            </Pressable>
           );
         })}
       </View>
@@ -247,6 +258,7 @@ const styles = StyleSheet.create({
   statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
   bars: { flexDirection: 'row', marginTop: spacing.lg },
   barCol: { flex: 1, alignItems: 'center' },
+  barPressed: { opacity: 0.5 },
   barTrack: { height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: 14, borderRadius: 3, backgroundColor: colors.primary },
   barPlanned: { width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primary },
