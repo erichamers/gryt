@@ -4,7 +4,7 @@ import { colors, spacing } from '../../../core/theme';
 import { MONTH_NAMES, WEEKDAY_LABELS, type DayKey, type GridDay } from '../domain/calendar';
 
 /** O que mostrar num dia: hoje só atividades feitas; depois, treinos planejados também. */
-export type DayMark = { distanceKm: number | null; count: number };
+export type DayMark = { distanceKm: number | null; count: number; planned?: boolean };
 
 type Props = {
   year: number;
@@ -68,7 +68,9 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
                         {d.day}
                       </Text>
                     </View>
-                    {mark ? (
+                    {mark && mark.count === 0 && mark.planned ? (
+                      <View style={[styles.ring, !d.inMonth && { opacity: 0.4 }]} />
+                    ) : mark ? (
                       mark.distanceKm ? (
                         <Text style={[styles.km, !d.inMonth && styles.dayOut]} numberOfLines={1}>
                           {mark.distanceKm.toFixed(1).replace('.', ',')}
@@ -117,5 +119,6 @@ const styles = StyleSheet.create({
   daySelected: { color: colors.background },
   km: { fontFamily: mono, fontSize: 10, color: colors.primary, marginTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginTop: 6 },
+  ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primary, marginTop: 6 },
   markSpace: { height: 12 },
 });

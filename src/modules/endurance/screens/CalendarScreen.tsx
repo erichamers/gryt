@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { SwipeableRow } from '../../../core/components/SwipeableRow';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,13 +9,17 @@ import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
+import WorkoutCard from '../components/WorkoutCard';
+import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
+import { fetchPlannedBetween, scheduleWorkout, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
+import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { activityDayKey, formatDayTitle, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
 
-// Aba Calendário: calendário do mês com as atividades; tocar num dia lista as atividades dele.
+// Aba Calendário: calendário do mês com atividades feitas e treinos planejados; tocar num dia lista os dois.
 export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
@@ -26,13 +32,24 @@ export default function CalendarScreen() {
   const [activities, setActivities] = useState<ActivitySummary[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [planned, setPlanned] = useState<PlannedWorkout[]>([]);
+  const [picking, setPicking] = useState(false);
+  const ctx = useTrainingContext();
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
 
   const load = useCallback(async () => {
     const { from, to } = gridRange(weeks);
+    const firstDay = weeks[0][0].key;
+    const lastDay = weeks[weeks.length - 1][6].key;
     try {
-      setActivities(await fetchActivitiesBetween(from, to));
+      const [acts, plans] = await Promise.all([fetchActivitiesBetween(from, to), fetchPlannedBetween(firstDay, lastDay).catch((e) => {
+          console.warn('fetchPlannedBetween falhou', e);
+          return [] as PlannedWorkout[];
+        }),
+      ]);
+      setActivities(acts);
+      setPlanned(plans);
       setFailed(false);
     } catch (e) {
       console.warn('fetchActivitiesBetween falhou', e);
@@ -73,8 +90,9 @@ export default function CalendarScreen() {
       const meters = list.reduce((sum, a) => sum + (a.distanceM ?? 0), 0);
       out[key] = { distanceKm: meters > 0 ? meters / 1000 : null, count: list.length };
     }
+    for (const p of planned) out[p.day] = { ...(out[p.day] ?? { distanceKm: null, count: 0 }), planned: true };
     return out;
-  }, [byDay]);
+  }, [byDay, planned]);
 
   function showMonth(year: number, month: number, select?: DayKey) {
     const d = new Date(year, month, 1);
@@ -98,6 +116,29 @@ export default function CalendarScreen() {
   }
 
   const dayActivities = byDay[selected] ?? [];
+  const dayPlanned = planned.filter((p) => p.day === selected);
+
+  async function pick(workoutId: string) {
+    setPicking(false);
+    try {
+      await scheduleWorkout(workoutId, selected);
+      await load();
+    } catch (e) {
+      console.warn('scheduleWorkout falhou', e);
+      Alert.alert('Não foi possível agendar o treino.');
+    }
+  }
+
+  async function unschedule(id: string) {
+    setPlanned((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await unscheduleWorkout(id);
+    } catch (e) {
+      console.warn('unscheduleWorkout falhou', e);
+      Alert.alert('Não foi possível tirar o treino do dia.');
+      load();
+    }
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -123,11 +164,30 @@ export default function CalendarScreen() {
           />
         </View>
 
-        <Text style={styles.dayTitle}>{formatDayTitle(selected).toUpperCase()}</Text>
+        <View style={styles.dayHeader}>
+          <Text style={styles.dayTitle}>{formatDayTitle(selected).toUpperCase()}</Text>
+          <Pressable style={styles.plus} onPress={() => setPicking(true)} hitSlop={8}>
+            <Ionicons name="add" size={22} color={colors.background} />
+          </Pressable>
+        </View>
+        {dayPlanned.map((p) => (
+          <View key={p.id} style={{ marginBottom: spacing.md }}>
+            <SwipeableRow onDelete={() => unschedule(p.id)}>
+              <WorkoutCard
+                workout={p.workout}
+                ctx={ctx}
+                label="PLANEJADO"
+                onPress={() => navigation.navigate('WorkoutBuilder', { id: p.workout.id })}
+              />
+            </SwipeableRow>
+          </View>
+        ))}
         {activities === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
         ) : dayActivities.length === 0 ? (
-          <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
+          dayPlanned.length ? null : (
+            <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
+          )
         ) : (
           dayActivities.map((a) => (
             <View key={a.id} style={{ marginBottom: spacing.md }}>
@@ -136,6 +196,17 @@ export default function CalendarScreen() {
           ))
         )}
       </ScrollView>
+      <WorkoutPickerSheet
+        visible={picking}
+        title={formatDayTitle(selected).toUpperCase()}
+        ctx={ctx}
+        onPick={(w) => pick(w.id)}
+        onNew={() => {
+          setPicking(false);
+          navigation.navigate('WorkoutBuilder', { day: selected });
+        }}
+        onClose={() => setPicking(false)}
+      />
     </View>
   );
 }
@@ -151,12 +222,20 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
     marginBottom: spacing.xl,
   },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   dayTitle: {
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
     color: colors.primary,
-    marginBottom: spacing.md,
+  },
+  plus: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: { ...typography.small, color: colors.textSubtle, marginTop: spacing.sm },
 });

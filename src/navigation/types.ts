@@ -6,6 +6,7 @@ import type { HomeStackParamList, WorkoutsStackParamList, HistoryStackParamList 
 export type RootTabParamList = {
   TodayTab: NavigatorScreenParams<EnduranceStackParamList>;
   CalendarTab: NavigatorScreenParams<EnduranceStackParamList>;
+  PlannerTab: NavigatorScreenParams<EnduranceStackParamList>;
   HomeTab: NavigatorScreenParams<HomeStackParamList>;
   WorkoutsTab: NavigatorScreenParams<WorkoutsStackParamList>;
   HistoryTab: NavigatorScreenParams<HistoryStackParamList>;

@@ -6,6 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
 import ActivityRow from '../components/ActivityRow';
+import WorkoutCard from '../components/WorkoutCard';
+import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
+import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
 import {
   activityDayKey,
@@ -21,7 +24,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
-type Data = { week: ActivitySummary[]; latest: ActivitySummary | null };
+type Data = { week: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
 
 // Aba Home: métricas no topo, treino do dia e última corrida.
 export default function TodayScreen() {
@@ -31,6 +34,7 @@ export default function TodayScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const ctx = useTrainingContext();
 
   const days = useMemo(() => weekOf(today), [today]);
 
@@ -39,13 +43,20 @@ export default function TodayScreen() {
     if (now !== today) setToday(now);
     const { from, to } = daysRange(weekOf(now));
     try {
-      const [week, latest] = await Promise.all([fetchActivitiesBetween(from, to), fetchLatestActivity()]);
-      setData({ week, latest });
+      const [week, latest, planned] = await Promise.all([
+        fetchActivitiesBetween(from, to),
+        fetchLatestActivity(),
+        fetchPlannedBetween(now, now).catch((e) => {
+          console.warn('fetchPlannedBetween falhou', e);
+          return [] as PlannedWorkout[];
+        }),
+      ]);
+      setData({ week, latest, planned });
       setFailed(false);
     } catch (e) {
       console.warn('TodayScreen load falhou', e);
       setFailed(true);
-      setData((prev) => prev ?? { week: [], latest: null });
+      setData((prev) => prev ?? { week: [], latest: null, planned: [] });
     }
   }, [today]);
 
@@ -132,10 +143,22 @@ export default function TodayScreen() {
             </View>
 
             <Text style={styles.sectionLabel}>TREINO DO DIA</Text>
-            {todayActivities.length === 0 ? (
-              <View style={[styles.card, styles.emptyCard]}>
-                <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino para hoje.'}</Text>
+            {(data.planned ?? []).map((p) => (
+              <View key={p.id} style={{ marginBottom: spacing.md }}>
+                <WorkoutCard
+                  workout={p.workout}
+                  ctx={ctx}
+                  label="PLANEJADO"
+                  onPress={() => navigation.navigate('WorkoutBuilder', { id: p.workout.id })}
+                />
               </View>
+            ))}
+            {todayActivities.length === 0 ? (
+              data.planned.length ? null : (
+                <View style={[styles.card, styles.emptyCard]}>
+                  <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino para hoje.'}</Text>
+                </View>
+              )
             ) : (
               todayActivities.map((a) => (
                 <View key={a.id} style={{ marginBottom: spacing.md }}>

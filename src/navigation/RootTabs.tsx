@@ -6,7 +6,7 @@ import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
 import { FEATURES } from '../core/config/features';
 import ProfileTab from './ProfileTab';
-import { EnduranceCalendarStack, EnduranceTodayStack } from '../modules/endurance';
+import { EnduranceCalendarStack, EnduranceTodayStack, EnduranceWorkoutsStack } from '../modules/endurance';
 import { HomeStack, WorkoutsStack, HistoryStack, ActiveWorkoutBanner } from '../modules/strength';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -14,6 +14,7 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 const TAB_ICONS: Record<keyof RootTabParamList, [IconName, IconName]> = {
   TodayTab: ['home', 'home-outline'],
   CalendarTab: ['calendar', 'calendar-outline'],
+  PlannerTab: ['list', 'list-outline'],
   HomeTab: ['home', 'home-outline'],
   WorkoutsTab: ['barbell', 'barbell-outline'],
   HistoryTab: ['time', 'time-outline'],
@@ -59,6 +60,7 @@ export default function RootTabs() {
       >
         <Tab.Screen name="TodayTab" component={EnduranceTodayStack} options={{ tabBarLabel: 'Home' }} />
         <Tab.Screen name="CalendarTab" component={EnduranceCalendarStack} options={{ tabBarLabel: 'Calendário' }} />
+        <Tab.Screen name="PlannerTab" component={EnduranceWorkoutsStack} options={{ tabBarLabel: 'Treinos' }} />
         {FEATURES.strength && (
           <>
             <Tab.Screen name="HomeTab" component={HomeStack} options={{ tabBarLabel: 'Início' }} />

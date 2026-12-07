@@ -1,0 +1,407 @@
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, spacing } from '../../../core/theme';
+import StepEditorSheet from '../components/StepEditorSheet';
+import WorkoutChart from '../components/WorkoutChart';
+import { deleteWorkout, fetchWorkout, saveWorkout, scheduleWorkout } from '../data/workouts';
+import {
+  defaultRepeat,
+  defaultStep,
+  durationLabel,
+  formatClock,
+  formatDistance,
+  isRepeat,
+  resolvedLabel,
+  stepKindLabel,
+  targetLabel,
+  totals,
+  type Context,
+  type WorkoutBlock,
+  type WorkoutStep,
+} from '../domain/workout';
+import { useTrainingContext } from '../hooks/useTrainingContext';
+import type { EnduranceStackParamList } from '../navigation/types';
+
+type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutBuilder'>;
+type Route = RouteProp<EnduranceStackParamList, 'WorkoutBuilder'>;
+
+/** Onde a etapa em edição fica: bloco i, e etapa j dentro da repetição. */
+type Editing = { step: WorkoutStep; block: number; inner: number | null; isNew: boolean };
+
+// Montar treino: nome, totais, gráfico e etapas (com blocos de repetição).
+export default function WorkoutBuilderScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<Nav>();
+  const { params } = useRoute<Route>();
+  const ctx = useTrainingContext();
+  const [id, setId] = useState<string | undefined>(params?.id);
+  const [name, setName] = useState('');
+  const [blocks, setBlocks] = useState<WorkoutBlock[]>([]);
+  const [loading, setLoading] = useState(!!params?.id);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const dirty = useRef(false);
+  const leaving = useRef(false);
+
+  useEffect(() => {
+    if (!params?.id) return;
+    fetchWorkout(params.id)
+      .then((w) => {
+        if (w) {
+          setName(w.name);
+          setBlocks(w.steps);
+        }
+      })
+      .catch((e) => {
+        console.warn('fetchWorkout falhou', e);
+        Alert.alert('Não foi possível carregar o treino.');
+      })
+      .finally(() => setLoading(false));
+  }, [params?.id]);
+
+  // Sair com alterações não salvas pede confirmação (botão voltar e gesto).
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (!dirty.current || leaving.current) return;
+        e.preventDefault();
+        Alert.alert('Descartar alterações?', undefined, [
+          { text: 'Continuar editando', style: 'cancel' },
+          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        ]);
+      }),
+    [navigation],
+  );
+
+  function update(next: WorkoutBlock[]) {
+    dirty.current = true;
+    setBlocks(next);
+  }
+
+  function commitStep(step: WorkoutStep) {
+    if (!editing) return;
+    const { block, inner, isNew } = editing;
+    const next = blocks.slice();
+    if (inner === null) {
+      if (isNew) next.push(step);
+      else next[block] = step;
+    } else {
+      const r = next[block];
+      if (isRepeat(r)) {
+        const steps = r.steps.slice();
+        if (isNew) steps.push(step);
+        else steps[inner] = step;
+        next[block] = { ...r, steps };
+      }
+    }
+    update(next);
+    setEditing(null);
+  }
+
+  function deleteStep() {
+    if (!editing) return;
+    const { block, inner } = editing;
+    const next = blocks.slice();
+    if (inner === null) next.splice(block, 1);
+    else {
+      const r = next[block];
+      if (isRepeat(r)) {
+        const steps = r.steps.filter((_, j) => j !== inner);
+        if (steps.length) next[block] = { ...r, steps };
+        else next.splice(block, 1);
+      }
+    }
+    update(next);
+    setEditing(null);
+  }
+
+  function addStep() {
+    const kind = blocks.length === 0 ? 'warmup' : 'active';
+    setEditing({ step: defaultStep(kind), block: blocks.length, inner: null, isNew: true });
+  }
+
+  function addRepeat() {
+    update([...blocks, defaultRepeat()]);
+  }
+
+  function setCount(i: number, text: string) {
+    const r = blocks[i];
+    if (!isRepeat(r)) return;
+    const n = Number(text.replace(/\D/g, '').slice(0, 2));
+    const next = blocks.slice();
+    next[i] = { ...r, count: n };
+    update(next);
+  }
+
+  function fixCount(i: number) {
+    const r = blocks[i];
+    if (isRepeat(r) && r.count < 1) {
+      const next = blocks.slice();
+      next[i] = { ...r, count: 1 };
+      update(next);
+    }
+  }
+
+  function repeatMenu(i: number) {
+    const r = blocks[i];
+    if (!isRepeat(r)) return;
+    Alert.alert(`${r.count}×`, undefined, [
+      {
+        text: 'Adicionar etapa',
+        onPress: () => setEditing({ step: defaultStep('active'), block: i, inner: r.steps.length, isNew: true }),
+      },
+      { text: 'Excluir repetição', style: 'destructive', onPress: () => update(blocks.filter((_, k) => k !== i)) },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  }
+
+  async function save() {
+    if (!blocks.length || saving) return;
+    setSaving(true);
+    try {
+      const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
+      const savedId = await saveWorkout({ id, name: name.trim() || 'Novo treino', steps: cleaned });
+      if (!id && params?.day) await scheduleWorkout(savedId, params.day);
+      setId(savedId);
+      dirty.current = false;
+      leaving.current = true;
+      navigation.goBack();
+    } catch (e) {
+      console.warn('saveWorkout falhou', e);
+      Alert.alert('Não foi possível salvar o treino.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function remove() {
+    if (!id) return;
+    Alert.alert('Excluir treino?', 'Ele também sai do calendário.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteWorkout(id);
+            leaving.current = true;
+            navigation.goBack();
+          } catch (e) {
+            console.warn('deleteWorkout falhou', e);
+            Alert.alert('Não foi possível excluir o treino.');
+          }
+        },
+      },
+    ]);
+  }
+
+  const t = totals(blocks, ctx);
+  const canSave = blocks.length > 0 && !saving;
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.topBar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+        <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
+          {saving ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
+          )}
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TextInput
+            style={styles.name}
+            value={name}
+            onChangeText={(v) => {
+              dirty.current = true;
+              setName(v);
+            }}
+            placeholder="NOVO TREINO"
+            placeholderTextColor={colors.textHint}
+            selectionColor={colors.primary}
+            maxLength={80}
+          />
+
+          <View style={styles.totals}>
+            <Total label="TEMPO" value={t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '—'} />
+            <Total
+              label="DISTÂNCIA"
+              value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatDistance(t.meters)}` : '—'}
+            />
+          </View>
+
+          {blocks.length > 0 && (
+            <View style={styles.chartCard}>
+              <WorkoutChart steps={blocks} ctx={ctx} height={96} />
+            </View>
+          )}
+
+          {blocks.map((b, i) =>
+            isRepeat(b) ? (
+              <View key={b.id} style={styles.repeat}>
+                <View style={styles.repeatHeader}>
+                  <View style={styles.countRow}>
+                    <TextInput
+                      style={styles.count}
+                      value={b.count ? String(b.count) : ''}
+                      onChangeText={(v) => setCount(i, v)}
+                      onBlur={() => fixCount(i)}
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      selectionColor={colors.primary}
+                    />
+                    <Text style={styles.countX}>×</Text>
+                  </View>
+                  <Pressable onPress={() => repeatMenu(i)} hitSlop={12}>
+                    <Text style={styles.more}>···</Text>
+                  </Pressable>
+                </View>
+                {b.steps.map((s, j) => (
+                  <StepRow
+                    key={s.id}
+                    step={s}
+                    ctx={ctx}
+                    onPress={() => setEditing({ step: s, block: i, inner: j, isNew: false })}
+                  />
+                ))}
+              </View>
+            ) : (
+              <StepRow key={b.id} step={b} ctx={ctx} onPress={() => setEditing({ step: b, block: i, inner: null, isNew: false })} />
+            ),
+          )}
+
+          <View style={styles.addRow}>
+            <Pressable style={styles.addBtn} onPress={addStep}>
+              <Text style={styles.addText}>+ Etapa</Text>
+            </Pressable>
+            <Pressable style={styles.addBtn} onPress={addRepeat}>
+              <Text style={styles.addText}>+ Repetição</Text>
+            </Pressable>
+          </View>
+
+          {id && (
+            <Pressable style={styles.deleteBtn} onPress={remove}>
+              <Text style={styles.deleteText}>Excluir treino</Text>
+            </Pressable>
+          )}
+        </ScrollView>
+      )}
+
+      <StepEditorSheet
+        step={editing?.step ?? null}
+        isNew={editing?.isNew ?? false}
+        ctx={ctx}
+        onDone={commitStep}
+        onDelete={deleteStep}
+        onClose={() => setEditing(null)}
+      />
+    </View>
+  );
+}
+
+function Total({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ marginRight: spacing.xxl }}>
+      <Text style={styles.totalLabel}>{label}</Text>
+      <Text style={styles.totalValue}>{value}</Text>
+    </View>
+  );
+}
+
+function StepRow({ step, ctx, onPress }: { step: WorkoutStep; ctx: Context; onPress: () => void }) {
+  const resolved = resolvedLabel(step.target, ctx);
+  const strong = step.kind === 'active';
+  const soft = step.kind === 'recovery' || step.kind === 'rest';
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.step, pressed && { opacity: 0.7 }]}>
+      <View style={[styles.stepBar, { opacity: strong ? 1 : soft ? 0.3 : 0.5 }]} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.stepKind}>{stepKindLabel(step.kind).toUpperCase()}</Text>
+        <Text style={styles.stepLine} numberOfLines={1}>
+          <Text style={styles.stepMono}>{durationLabel(step.duration)}</Text>
+          <Text style={styles.dot}> · </Text>
+          {targetLabel(step.target)}
+        </Text>
+      </View>
+      {resolved ? <Text style={styles.resolved}>{resolved}</Text> : null}
+    </Pressable>
+  );
+}
+
+const mono = 'DMMono_400Regular';
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
+  back: { width: 40, height: 40, justifyContent: 'center' },
+  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  name: { fontFamily: 'BebasNeue_400Regular', fontSize: 38, letterSpacing: 1, color: colors.text, paddingVertical: 0 },
+  totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
+  totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
+  chartCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, paddingBottom: 10, marginBottom: spacing.md },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    marginBottom: spacing.sm,
+  },
+  stepBar: { width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.primary },
+  stepKind: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted },
+  stepLine: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text, marginTop: 4 },
+  stepMono: { fontFamily: mono },
+  dot: { color: colors.textSubtle },
+  resolved: { fontFamily: mono, fontSize: 13, color: colors.textSubtle },
+  repeat: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingBottom: 0,
+    marginBottom: spacing.sm,
+  },
+  repeatHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingBottom: spacing.sm,
+  },
+  countRow: { flexDirection: 'row', alignItems: 'center' },
+  count: { fontFamily: mono, fontSize: 20, color: colors.primary, padding: 0, minWidth: 14 },
+  countX: { fontFamily: mono, fontSize: 20, color: colors.primary },
+  more: { fontSize: 20, letterSpacing: 2, color: colors.textSubtle },
+  addRow: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
+  addBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
+  addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
+  deleteBtn: {
+    marginTop: spacing.xxxl,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
+});

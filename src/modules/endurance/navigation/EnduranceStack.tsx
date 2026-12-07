@@ -4,6 +4,8 @@ import TodayScreen from '../screens/TodayScreen';
 import CalendarScreen from '../screens/CalendarScreen';
 import ActivityDetailScreen from '../screens/ActivityDetailScreen';
 import ActivityShareScreen from '../screens/ActivityShareScreen';
+import WorkoutBuilderScreen from '../screens/WorkoutBuilderScreen';
+import WorkoutLibraryScreen from '../screens/WorkoutLibraryScreen';
 
 const Stack = createNativeStackNavigator<EnduranceStackParamList>();
 const screenOptions = { headerShown: false, contentStyle: { backgroundColor: '#000' } };
@@ -15,6 +17,7 @@ export function EnduranceTodayStack() {
       <Stack.Screen name="Today" component={TodayScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
       <Stack.Screen name="ActivityShare" component={ActivityShareScreen} options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
     </Stack.Navigator>
   );
 }
@@ -26,6 +29,17 @@ export function EnduranceCalendarStack() {
       <Stack.Screen name="Calendar" component={CalendarScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
       <Stack.Screen name="ActivityShare" component={ActivityShareScreen} options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
+    </Stack.Navigator>
+  );
+}
+
+// Aba Treinos: biblioteca de treinos estruturados.
+export function EnduranceWorkoutsStack() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="WorkoutLibrary" component={WorkoutLibraryScreen} />
+      <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
     </Stack.Navigator>
   );
 }
