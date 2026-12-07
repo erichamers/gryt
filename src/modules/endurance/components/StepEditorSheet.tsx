@@ -225,10 +225,15 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
               </View>
               {f.durType === 'time' && (
                 <>
-                  <Pressable onPress={() => setWheelOpen((o) => !o)} style={[styles.clockBox, wheelOpen && styles.clockBoxOn]}>
+                  <Pressable onPress={() => setWheelOpen(true)} style={[styles.clockBox, wheelOpen && styles.clockBoxOn]}>
                     <Text style={styles.clockText}>{formatClock(f.timeS)}</Text>
                   </Pressable>
-                  {wheelOpen && <DurationWheel seconds={f.timeS} onChange={(timeS) => set({ timeS })} />}
+                  <DurationWheel
+                    visible={wheelOpen}
+                    seconds={f.timeS}
+                    onChange={(timeS) => set({ timeS })}
+                    onClose={() => setWheelOpen(false)}
+                  />
                 </>
               )}
               {f.durType === 'distance' && (
