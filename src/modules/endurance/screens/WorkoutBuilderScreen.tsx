@@ -7,7 +7,15 @@ import { colors, spacing } from '../../../core/theme';
 import ScheduleSheet from '../components/ScheduleSheet';
 import StepEditorSheet from '../components/StepEditorSheet';
 import WorkoutChart from '../components/WorkoutChart';
-import { deleteWorkout, fetchWorkout, saveWorkout, scheduleWorkout, unscheduleWorkout } from '../data/workouts';
+import {
+  deleteWorkout,
+  fetchPlanned,
+  fetchWorkout,
+  saveWorkout,
+  scheduleWorkoutOnDays,
+  unscheduleWorkout,
+  updatePlanned,
+} from '../data/workouts';
 import {
   defaultRepeat,
   defaultStep,
@@ -40,10 +48,13 @@ export default function WorkoutBuilderScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Route>();
   const ctx = useTrainingContext();
+  // Duas visões: treino da biblioteca (id) ou cópia agendada num dia (plannedId), independentes.
+  const plannedId = params?.plannedId;
   const [id, setId] = useState<string | undefined>(params?.id);
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [blocks, setBlocks] = useState<WorkoutBlock[]>([]);
-  const [loading, setLoading] = useState(!!params?.id);
+  const [loading, setLoading] = useState(!!params?.id || !!plannedId);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [scheduling, setScheduling] = useState<Workout | null>(null);
@@ -53,12 +64,14 @@ export default function WorkoutBuilderScreen() {
   const leaving = useRef(false);
 
   useEffect(() => {
-    if (!params?.id) return;
-    fetchWorkout(params.id)
+    if (!params?.id && !plannedId) return;
+    const load = plannedId ? fetchPlanned(plannedId).then((p) => p?.workout ?? null) : fetchWorkout(params!.id!);
+    load
       .then((w) => {
         if (w) {
           setName(w.name);
           setBlocks(w.steps);
+          setTemplateId(w.templateId ?? null);
         }
       })
       .catch((e) => {
@@ -66,7 +79,7 @@ export default function WorkoutBuilderScreen() {
         Alert.alert('Não foi possível carregar o treino.');
       })
       .finally(() => setLoading(false));
-  }, [params?.id]);
+  }, [params?.id, plannedId]);
 
   // Sair com alterações não salvas pede confirmação (botão voltar e gesto).
   useEffect(
@@ -176,9 +189,15 @@ export default function WorkoutBuilderScreen() {
     try {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
       const finalName = name.trim() || 'Novo treino';
-      const savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
-      if (!id && params?.day) await scheduleWorkout(savedId, params.day);
-      setId(savedId);
+      let savedId: string;
+      if (plannedId) {
+        await updatePlanned(plannedId, { name: finalName, steps: cleaned });
+        savedId = plannedId;
+      } else {
+        savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
+        if (!id && params?.day) await scheduleWorkoutOnDays({ templateId: savedId, name: finalName, steps: cleaned }, [params.day]);
+        setId(savedId);
+      }
       setBlocks(cleaned);
       dirty.current = false;
       return savedId;
@@ -200,8 +219,11 @@ export default function WorkoutBuilderScreen() {
 
   async function schedule() {
     nameRef.current?.blur();
-    const savedId = dirty.current || !id ? await persist() : id;
-    if (savedId) setScheduling({ id: savedId, name: name.trim() || 'Novo treino', steps: blocks });
+    const current = plannedId ?? id;
+    const savedId = dirty.current || !current ? await persist() : current;
+    if (!savedId) return;
+    // Agenda cópias desta versão; a origem continua sendo o treino da biblioteca.
+    setScheduling({ id: savedId, templateId: plannedId ? templateId : savedId, name: name.trim() || 'Novo treino', steps: blocks });
   }
 
   function scheduled() {
@@ -210,11 +232,10 @@ export default function WorkoutBuilderScreen() {
     setTimeout(() => setJustScheduled(false), 2000);
   }
 
-  // Tira só o agendamento do dia; o treino continua na biblioteca.
+  // Exclui só a cópia agendada; o treino da biblioteca continua.
   function removeFromDay() {
-    const plannedId = params?.plannedId;
     if (!plannedId) return;
-    Alert.alert('Excluir do calendário?', undefined, [
+    Alert.alert('Excluir treino?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Excluir',
@@ -235,7 +256,7 @@ export default function WorkoutBuilderScreen() {
 
   function remove() {
     if (!id) return;
-    Alert.alert('Excluir treino?', 'Ele também sai de todos os dias do calendário.', [
+    Alert.alert('Excluir treino?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Excluir',
@@ -361,9 +382,9 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           )}
 
-          {params?.plannedId ? (
+          {plannedId ? (
             <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
-              <Text style={styles.deleteText}>Excluir do calendário</Text>
+              <Text style={styles.deleteText}>Excluir</Text>
             </Pressable>
           ) : (
             id && (

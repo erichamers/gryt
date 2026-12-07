@@ -42,29 +42,55 @@ export async function deleteWorkout(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Treino agendado: cópia independente (nome e etapas próprios) do treino da biblioteca de onde veio. */
 export type PlannedWorkout = { id: string; day: DayKey; workout: Workout };
+
+const PLANNED_COLUMNS = 'id, day, name, steps, workout_id, updated_at';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toPlanned(r: any): PlannedWorkout {
+  return {
+    id: r.id,
+    day: r.day,
+    workout: { id: r.id, templateId: r.workout_id ?? null, name: r.name, steps: parseBlocks(r.steps), updatedAt: r.updated_at },
+  };
+}
 
 /** Treinos agendados entre dois dias (inclusive). */
 export async function fetchPlannedBetween(from: DayKey, to: DayKey): Promise<PlannedWorkout[]> {
   const { data, error } = await supabase
     .from('planned_workouts')
-    .select('id, day, workouts(id, name, steps, updated_at)')
+    .select(PLANNED_COLUMNS)
     .gte('day', from)
     .lte('day', to)
     .order('created_at', { ascending: true });
   if (error) throw error;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).filter((r: any) => r.workouts).map((r: any) => ({ id: r.id, day: r.day, workout: toWorkout(r.workouts) }));
+  return (data ?? []).map(toPlanned);
 }
 
-export async function scheduleWorkout(workoutId: string, day: DayKey): Promise<void> {
-  await scheduleWorkoutOnDays(workoutId, [day]);
+export async function fetchPlanned(id: string): Promise<PlannedWorkout | null> {
+  const { data, error } = await supabase.from('planned_workouts').select(PLANNED_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? toPlanned(data) : null;
 }
 
-/** Agenda o mesmo treino em vários dias de uma vez. */
-export async function scheduleWorkoutOnDays(workoutId: string, days: DayKey[]): Promise<void> {
+/** Edita só a cópia agendada; a biblioteca não muda. */
+export async function updatePlanned(id: string, w: { name: string; steps: Workout['steps'] }): Promise<void> {
+  const { error } = await supabase
+    .from('planned_workouts')
+    .update({ name: w.name, steps: w.steps, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+/** Agenda uma cópia do treino em cada dia. templateId = treino da biblioteca de origem (null se não houver). */
+export async function scheduleWorkoutOnDays(
+  w: { templateId: string | null; name: string; steps: Workout['steps'] },
+  days: DayKey[],
+): Promise<void> {
   if (!days.length) return;
-  const { error } = await supabase.from('planned_workouts').insert(days.map((day) => ({ workout_id: workoutId, day })));
+  const rows = days.map((day) => ({ workout_id: w.templateId, day, name: w.name, steps: w.steps }));
+  const { error } = await supabase.from('planned_workouts').insert(rows);
   if (error) throw error;
 }
 

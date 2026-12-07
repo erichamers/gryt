@@ -51,7 +51,8 @@ export default function ScheduleSheet({ workout, initialDay, onDone, onClose }: 
     if (!workout || !selected.length) return;
     setSaving(true);
     try {
-      await scheduleWorkoutOnDays(workout.id, [...selected].sort());
+      const templateId = workout.templateId !== undefined ? workout.templateId : workout.id;
+      await scheduleWorkoutOnDays({ templateId, name: workout.name, steps: workout.steps }, [...selected].sort());
       onDone();
     } catch (e) {
       console.warn('scheduleWorkoutOnDays falhou', e);

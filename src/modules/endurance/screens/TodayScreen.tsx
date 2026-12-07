@@ -149,7 +149,7 @@ export default function TodayScreen() {
                   workout={p.workout}
                   ctx={ctx}
                   label="PLANEJADO"
-                  onPress={() => navigation.navigate('WorkoutBuilder', { id: p.workout.id, plannedId: p.id })}
+                  onPress={() => navigation.navigate('WorkoutBuilder', { plannedId: p.id })}
                 />
               </View>
             ))}

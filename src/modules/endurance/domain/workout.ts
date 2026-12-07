@@ -52,7 +52,11 @@ export type WorkoutStep = { id: string; kind: 'step'; name: string; duration: St
 export type RepeatBlock = { id: string; kind: 'repeat'; count: number; steps: WorkoutStep[] };
 export type WorkoutBlock = WorkoutStep | RepeatBlock;
 
-export type Workout = { id: string; name: string; steps: WorkoutBlock[]; updatedAt?: string };
+/**
+ * Treino da biblioteca, ou cópia agendada num dia (aí id é o do agendamento
+ * e templateId é o treino da biblioteca de onde veio, ou null).
+ */
+export type Workout = { id: string; name: string; steps: WorkoutBlock[]; updatedAt?: string; templateId?: string | null };
 
 /** Nome de uma etapa nova (o usuário troca à vontade). */
 export const DEFAULT_STEP_NAME = 'Corrida';
