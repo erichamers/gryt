@@ -78,7 +78,7 @@ export default function TodayScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl, paddingHorizontal: spacing.screenHorizontal }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
@@ -162,7 +162,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  container: { flex: 1, backgroundColor: colors.background },
   header: { marginBottom: spacing.md },
   date: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.textMuted, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },

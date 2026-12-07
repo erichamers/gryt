@@ -12,7 +12,9 @@ import { totals, type Context } from '../domain/workout';
 
 const PAST_WEEKS = 104;
 const FUTURE_WEEKS = 52;
-const GAP = spacing.md;
+const GAP = spacing.sm;
+/** O painel ocupa a largura da tela; o card fica alinhado aos outros e as semanas vizinhas aparecem nas laterais. */
+const INSET = spacing.screenHorizontal;
 const BAR_MAX = 56;
 /** Pace usado só para a altura da barra quando o treino não permite estimar distância. */
 const FALLBACK_PACE_S = 360;
@@ -37,7 +39,8 @@ function rangeLabel(days: DayKey[]): string {
 type Props = { today: DayKey; ctx: Context; reloadKey: number; onDayPress: (day: DayKey) => void };
 
 export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) {
-  const [width, setWidth] = useState(0);
+  const [screenWidth, setScreenWidth] = useState(0);
+  const width = screenWidth - 2 * INSET; // largura do card
   const [cache, setCache] = useState<Record<DayKey, WeekData>>({});
   const [visible, setVisible] = useState(PAST_WEEKS);
   const currentMonday = useMemo(() => weekOf(today)[0], [today]);
@@ -98,16 +101,19 @@ export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) 
   const indexes = useMemo(() => Array.from({ length: PAST_WEEKS + FUTURE_WEEKS + 1 }, (_, i) => i), []);
 
   return (
-    <View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 && (
+    <View style={styles.wrap} onLayout={(e) => setScreenWidth(e.nativeEvent.layout.width)}>
+      {screenWidth > 0 && (
         <FlatList
           data={indexes}
           keyExtractor={(i) => String(i)}
           horizontal
-          pagingEnabled
+          snapToInterval={width + GAP}
+          decelerationRate="fast"
+          disableIntervalMomentum
           showsHorizontalScrollIndicator={false}
-          style={{ width: width + GAP, marginRight: -GAP }}
+          contentContainerStyle={{ paddingLeft: INSET, paddingRight: INSET - GAP }}
           initialScrollIndex={PAST_WEEKS}
+          // Offset sem o INSET de propósito: rolar até o item i deixa o card i alinhado em INSET.
           getItemLayout={(_, i) => ({ length: width + GAP, offset: (width + GAP) * i, index: i })}
           initialNumToRender={1}
           windowSize={3}
@@ -246,7 +252,7 @@ const STAT_FLEX = [1, 1.35, 0.75];
 const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: spacing.md, overflow: 'visible' },
+  wrap: { marginBottom: spacing.md, marginHorizontal: -INSET },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.md },
   cardLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary },
