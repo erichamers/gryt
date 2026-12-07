@@ -14,11 +14,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import { maskPace, parsePace } from '../data/athleteProfile';
+import DurationWheel from './DurationWheel';
 import {
   DEFAULT_STEP_NAME,
   STEP_NAME_MAX,
-  TARGET_TYPES,
   formatClock,
+  TARGET_TYPES,
   formatPaceS,
   resolveTarget,
   type Context,
@@ -41,21 +42,6 @@ type Props = {
 type DurType = StepDuration['type'];
 
 // ---------- Máscaras ----------
-
-/** Só dígitos; o ":" entra sozinho. "300" → "3:00", "10000" → "1:00:00". */
-function maskClock(input: string): string {
-  const d = input.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 6);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, -2)}:${d.slice(-2)}`;
-  return `${d.slice(0, -4)}:${d.slice(-4, -2)}:${d.slice(-2)}`;
-}
-
-function parseClock(text: string): number | null {
-  const parts = text.split(':').map(Number);
-  if (!text || parts.some((p) => !Number.isFinite(p))) return null;
-  const s = parts.reduce((acc, p) => acc * 60 + p, 0);
-  return s > 0 ? s : null;
-}
 
 /** Km com vírgula, até 2 casas. */
 function maskKm(input: string): string {
@@ -84,7 +70,7 @@ function zoneOptions(kind: 'hr' | 'pace', ctx: Context) {
 type Draft = {
   name: string;
   durType: DurType;
-  time: string;
+  timeS: number;
   km: string;
   target: TargetType;
   low: string;
@@ -110,7 +96,7 @@ function toDraft(s: WorkoutStep): Draft {
   return {
     name: s.name,
     durType: d.type,
-    time: d.type === 'time' ? formatClock(d.seconds) : '',
+    timeS: d.type === 'time' ? d.seconds : 300,
     km: d.type === 'distance' ? String(d.meters / 1000).replace('.', ',') : '',
     target: t.type,
     low,
@@ -122,8 +108,7 @@ function toDraft(s: WorkoutStep): Draft {
 function buildDuration(f: Draft): StepDuration | null {
   if (f.durType === 'lap') return { type: 'lap' };
   if (f.durType === 'time') {
-    const s = parseClock(f.time);
-    return s ? { type: 'time', seconds: s } : null;
+    return f.timeS > 0 ? { type: 'time', seconds: f.timeS } : null;
   }
   const m = parseKm(f.km);
   return m ? { type: 'distance', meters: m } : null;
@@ -162,9 +147,11 @@ const UNITS: Partial<Record<TargetType, string>> = {
 export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [f, setF] = useState<Draft | null>(step ? toDraft(step) : null);
+  const [wheelOpen, setWheelOpen] = useState(false);
 
   useEffect(() => {
     setF(step ? toDraft(step) : null);
+    setWheelOpen(false);
   }, [step]);
 
   const set = (patch: Partial<Draft>) => setF((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -233,15 +220,12 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                 ))}
               </View>
               {f.durType === 'time' && (
-                <TextInput
-                  style={styles.bigInput}
-                  value={f.time}
-                  onChangeText={(t) => set({ time: maskClock(t) })}
-                  keyboardType="number-pad"
-                  placeholder="0:00"
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.primary}
-                />
+                <>
+                  <Pressable onPress={() => setWheelOpen((o) => !o)} style={[styles.clockBox, wheelOpen && styles.clockBoxOn]}>
+                    <Text style={styles.clockText}>{formatClock(f.timeS)}</Text>
+                  </Pressable>
+                  {wheelOpen && <DurationWheel seconds={f.timeS} onChange={(timeS) => set({ timeS })} />}
+                </>
               )}
               {f.durType === 'distance' && (
                 <View style={styles.inputRow}>
@@ -377,6 +361,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
+  clockBox: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginTop: spacing.sm,
+    alignItems: 'center',
+  },
+  clockBoxOn: { borderColor: colors.primary },
+  clockText: { fontFamily: mono, fontSize: 24, color: colors.text },
   unit: { fontFamily: mono, fontSize: 14, color: colors.textSubtle, marginTop: spacing.sm, minWidth: 28 },
   dash: { fontFamily: mono, fontSize: 18, color: colors.textSubtle, marginTop: spacing.sm },
   preview: { fontFamily: mono, fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: spacing.md, marginBottom: spacing.lg },
