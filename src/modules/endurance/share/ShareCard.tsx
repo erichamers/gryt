@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Polyline as SvgPolyline } from 'react-native-svg';
+import { Text, View } from 'react-native';
+import Svg, { G, Polyline as SvgPolyline } from 'react-native-svg';
 import { colors } from '../../../core/theme';
 import type { ActivityDetail, Lap } from '../data/activities';
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
@@ -8,7 +8,8 @@ import { projectRoute, toSvgPoints } from '../domain/route';
 
 // Artes de compartilhamento de uma corrida. Tudo é desenhado numa largura de referência de 360
 // e escalado por `u`, para a prévia e a imagem final terem a mesma proporção.
-// Todos têm fundo transparente, para virar adesivo no Stories.
+// Todos têm fundo transparente, para virar adesivo no Stories: rótulos verdes, números brancos e sombra
+// em tudo para destacar sobre a foto.
 
 export type ShareLayout = 'route' | 'stats' | 'laps';
 
@@ -30,16 +31,16 @@ const DISPLAY = 'BebasNeue_400Regular';
 const MONO = 'DMMono_400Regular';
 
 function distanceStat(a: ActivityDetail): Stat {
-  return { label: 'DISTÂNCIA', value: formatKm(a.distanceM), unit: 'km' };
+  return { label: 'DISTÂNCIA', value: formatKm(a.distanceM), unit: 'KM' };
 }
 function paceStat(a: ActivityDetail): Stat {
-  return { label: 'PACE', value: formatPaceFromSpeed(a.avgSpeedMps), unit: '/km' };
+  return { label: 'PACE', value: formatPaceFromSpeed(a.avgSpeedMps), unit: '/KM' };
 }
 function timeStat(a: ActivityDetail): Stat {
   return { label: 'TEMPO', value: formatDuration(a.durationS) };
 }
 function hrStat(a: ActivityDetail): Stat {
-  return { label: 'FC MÉDIA', value: formatInt(a.avgHr), unit: 'bpm' };
+  return { label: 'FC MÉDIA', value: formatInt(a.avgHr), unit: 'BPM' };
 }
 const present = (s: Stat) => s.value !== '—';
 
@@ -62,43 +63,47 @@ export default ShareCard;
 
 type LayoutProps = { a: ActivityDetail; u: number; width: number };
 
-// ---------- Trajeto (transparente): três números + desenho ----------
+/** Sombra de texto proporcional à escala. */
+const shadow = (u: number) => ({
+  textShadowColor: 'rgba(0,0,0,0.65)',
+  textShadowOffset: { width: 0, height: 1 * u },
+  textShadowRadius: 4 * u,
+});
+
+// ---------- Trajeto: GRYT, três números e o desenho ----------
 
 const RouteLayout = forwardRef<View, LayoutProps>(function RouteLayout({ a, u, width }, ref) {
   return (
     <View ref={ref} collapsable={false} style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}>
-      <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} centered size={30} />
-      <View style={{ marginVertical: 18 * u }}>
-        <RoutePath route={a.route} width={width - 48 * u} height={220 * u} pad={6 * u} stroke={4.5 * u} />
+      <Wordmark u={u} />
+      <View style={{ height: 14 * u }} />
+      <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} />
+      <View style={{ marginTop: 16 * u }}>
+        <RoutePath route={a.route} width={width - 48 * u} height={220 * u} pad={8 * u} stroke={5 * u} u={u} />
       </View>
-      <Wordmark u={u} size={30} />
     </View>
   );
 });
 
-// ---------- Dados (transparente): números empilhados ----------
+// ---------- Dados: números empilhados ----------
 
 const StatsLayout = forwardRef<View, LayoutProps>(function StatsLayout({ a, u, width }, ref) {
   const stats = [distanceStat(a), paceStat(a), timeStat(a), hrStat(a)].filter(present);
   return (
     <View ref={ref} collapsable={false} style={{ width, paddingVertical: 20 * u, alignItems: 'center' }}>
+      <Wordmark u={u} />
+      <View style={{ height: 12 * u }} />
       {stats.map((s) => (
-        <View key={s.label} style={{ alignItems: 'center', marginBottom: 14 * u }}>
-          <Text style={[styles.label, { fontSize: 12 * u, letterSpacing: 2 * u }]}>{s.label}</Text>
-          <Text style={[styles.big, { fontSize: 58 * u, lineHeight: 62 * u }]}>
-            {s.value}
-            {s.unit ? <Text style={[styles.unit, { fontSize: 16 * u }]}> {s.unit}</Text> : null}
-          </Text>
+        <View key={s.label} style={{ alignItems: 'center', marginBottom: 10 * u }}>
+          <Label text={s.label} u={u} size={12} />
+          <Value stat={s} u={u} size={58} />
         </View>
       ))}
-      <View style={{ marginTop: 6 * u }}>
-        <Wordmark u={u} size={30} />
-      </View>
     </View>
   );
 });
 
-// ---------- Laps (transparente): pace por lap em barras horizontais ----------
+// ---------- Laps: pace por lap em barras horizontais ----------
 
 const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, width }, ref) {
   const laps = shareLaps(a);
@@ -116,30 +121,32 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
   const len = (s: number) => barMax * (max > min ? 0.25 + 0.75 * ((s - min) / (max - min)) : 1);
   const avg = a.avgSpeedMps;
   const avgX = avg ? numW + paceW + len(Math.min(max, Math.max(min, avg))) : null;
-  const small = { fontSize: 11 * u, letterSpacing: 1.5 * u };
+  const sh = shadow(u);
 
   return (
     <View ref={ref} collapsable={false} style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}>
-      <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} centered size={30} />
-      <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 18 * u, marginBottom: 4 * u }}>
-        <Text style={[styles.label, small, { width: numW }]}>KM</Text>
-        <Text style={[styles.label, small, { flex: 1 }]}>PACE</Text>
-        {avgX !== null && (
-          <Text style={[styles.label, small]}>
-            <Text style={{ color: colors.text }}>┆</Text> MÉDIA {formatPaceFromSpeed(avg)}
-          </Text>
-        )}
+      <Wordmark u={u} />
+      <View style={{ height: 14 * u }} />
+      <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} />
+      <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 16 * u, marginBottom: 4 * u }}>
+        <View style={{ width: numW }}>
+          <Label text="KM" u={u} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Label text="PACE" u={u} />
+        </View>
+        {avgX !== null && <Label text={`┆ MÉDIA ${formatPaceFromSpeed(avg)}`} u={u} />}
       </View>
-      <View style={{ alignSelf: 'stretch', marginBottom: 16 * u }}>
+      <View style={{ alignSelf: 'stretch' }}>
         {laps.map((l, i) => {
           const on = i === best;
           const d = l.distance_m as number;
           return (
             <View key={l.index ?? i} style={{ flexDirection: 'row', alignItems: 'center', height: rowH }}>
-              <Text style={[styles.label, { width: numW, fontSize: fs * 0.92 }]} numberOfLines={1}>
+              <Text style={[sh, { width: numW, fontFamily: MONO, fontSize: fs * 0.92, color: colors.text }]} numberOfLines={1}>
                 {d < 950 ? formatKm(d) : String(i + 1)}
               </Text>
-              <Text style={{ width: paceW, fontFamily: MONO, fontSize: fs, color: on ? colors.primary : colors.text }}>
+              <Text style={[sh, { width: paceW, fontFamily: MONO, fontSize: fs, color: on ? colors.primary : colors.text }]}>
                 {formatPaceFromSpeed(l.speed)}
               </Text>
               <View
@@ -147,8 +154,11 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
                   width: len(l.speed),
                   height: rowH - 4 * u,
                   borderRadius: 2 * u,
-                  backgroundColor: colors.primary,
-                  opacity: on ? 1 : 0.45,
+                  backgroundColor: on ? colors.primary : 'rgba(61,255,92,0.55)',
+                  shadowColor: '#000',
+                  shadowOpacity: 0.45,
+                  shadowRadius: 3 * u,
+                  shadowOffset: { width: 0, height: 1 * u },
                 }}
               />
             </View>
@@ -163,38 +173,49 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
               left: avgX,
               borderLeftWidth: Math.max(1, u),
               borderStyle: 'dashed',
-              borderColor: 'rgba(255,255,255,0.8)',
+              borderColor: 'rgba(255,255,255,0.85)',
             }}
           />
         )}
       </View>
-      <Wordmark u={u} size={30} />
     </View>
   );
 });
 
 // ---------- Peças ----------
 
-function StatRow({ stats, u, centered, size = 34 }: { stats: Stat[]; u: number; centered?: boolean; size?: number }) {
+function Label({ text, u, size = 11 }: { text: string; u: number; size?: number }) {
+  return (
+    <Text style={[shadow(u), { fontFamily: MONO, fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary }]}>{text}</Text>
+  );
+}
+
+function Value({ stat, u, size }: { stat: Stat; u: number; size: number }) {
+  return (
+    <Text style={[shadow(u), { fontFamily: DISPLAY, fontSize: size * u, lineHeight: size * 1.05 * u, color: colors.text }]} numberOfLines={1}>
+      {stat.value}
+      {stat.unit && stat.value !== '—' ? <Text style={{ fontSize: size * 0.42 * u }}>{` ${stat.unit}`}</Text> : null}
+    </Text>
+  );
+}
+
+function StatRow({ stats, u }: { stats: Stat[]; u: number }) {
   return (
     <View style={{ flexDirection: 'row', alignSelf: 'stretch' }}>
       {stats.map((s) => (
-        <View key={s.label} style={{ flex: 1, alignItems: centered ? 'center' : 'flex-start' }}>
-          <Text style={[styles.label, { fontSize: 11 * u, letterSpacing: 1.5 * u, marginBottom: 2 * u }]}>{s.label}</Text>
-          <Text style={[styles.big, { fontSize: size * u, lineHeight: (size + 4) * u }]} numberOfLines={1}>
-            {s.value}
-            {s.unit && s.value !== '—' ? <Text style={[styles.unit, { fontSize: 12 * u }]}> {s.unit}</Text> : null}
-          </Text>
+        <View key={s.label} style={{ flex: 1, alignItems: 'center' }}>
+          <Label text={s.label} u={u} />
+          <Value stat={s} u={u} size={32} />
         </View>
       ))}
     </View>
   );
 }
 
-function Wordmark({ u, size }: { u: number; size: number }) {
-  const fs = size * u;
+function Wordmark({ u }: { u: number }) {
+  const fs = 34 * u;
   return (
-    <Text style={{ fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text }}>
+    <Text style={[shadow(u), { fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text }]}>
       GR<Text style={{ color: colors.primary }}>Y</Text>T
     </Text>
   );
@@ -206,32 +227,26 @@ function RoutePath({
   height,
   pad,
   stroke,
+  u,
 }: {
   route: [number, number][];
   width: number;
   height: number;
   pad: number;
   stroke: number;
+  u: number;
 }) {
   const proj = projectRoute(route, width, height, pad);
   if (!proj) return null;
+  const pts = toSvgPoints(proj.points);
+  const common = { points: pts, fill: 'none', strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   return (
     <Svg width={width} height={height}>
-      <SvgPolyline
-        points={toSvgPoints(proj.points)}
-        fill="none"
-        stroke={colors.primary}
-        strokeWidth={stroke}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <Circle cx={proj.start[0]} cy={proj.start[1]} r={stroke * 1.3} fill={colors.primary} />
+      {/* Sombra: a mesma linha, preta e mais grossa, levemente deslocada para baixo. */}
+      <G transform={`translate(0, ${1.5 * u})`} opacity={0.35}>
+        <SvgPolyline {...common} stroke="#000" strokeWidth={stroke + 4 * u} />
+      </G>
+      <SvgPolyline {...common} stroke={colors.primary} strokeWidth={stroke} />
     </Svg>
   );
 }
-
-const styles = StyleSheet.create({
-  label: { fontFamily: MONO, color: colors.textMuted },
-  big: { fontFamily: DISPLAY, color: colors.text },
-  unit: { fontFamily: MONO, color: colors.textMuted },
-});
