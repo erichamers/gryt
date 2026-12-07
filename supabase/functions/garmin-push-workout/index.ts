@@ -2,6 +2,7 @@
 // da Garmin nesse dia (o relógio baixa na próxima sincronização).
 // Corpo: { workout: ExportWorkout, date?: 'YYYY-MM-DD' }. Alvos já vêm resolvidos pelo app (bpm e s/km).
 // Se o mesmo treino (mesmo id do Gryt) já foi enviado, a versão antiga é apagada na Garmin e substituída.
+// Corpo { remove: '<id do Gryt>' }: apaga da Garmin o que foi enviado com esse id (treino excluído no Gryt).
 import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
 import { accessTokenFor, garminFetch } from '../_shared/garmin.ts';
 import { type ExportWorkout, toGarminWorkout, WorkoutError } from '../_shared/workout.ts';
@@ -34,9 +35,41 @@ async function deleteGarminWorkout(token: string, workoutId: number): Promise<bo
   return false;
 }
 
+/** Apaga na Garmin (agendamento e treino) tudo o que foi enviado com este id do Gryt. */
+async function removeExports(token: string, userId: string, grytId: string) {
+  const { data: previous } = await admin
+    .from('garmin_workout_exports')
+    .select('id, garmin_workout_id, garmin_schedule_id')
+    .eq('user_id', userId)
+    .eq('gryt_workout_id', grytId);
+  for (const p of previous ?? []) {
+    if (p.garmin_schedule_id) {
+      await garminFetch(token, `${SCHEDULE_URL}${p.garmin_schedule_id}`, { method: 'DELETE' }).catch(() => null);
+    }
+    await deleteGarminWorkout(token, p.garmin_workout_id);
+    // Mesmo se a exclusão falhar (treino já apagado no Garmin Connect), esquecemos o registro.
+    await admin.from('garmin_workout_exports').delete().eq('id', p.id);
+  }
+}
+
 Deno.serve(handler(async (req) => {
   const user = await requireUser(req);
-  const { workout, date } = (await req.json().catch(() => ({}))) as { workout?: ExportWorkout; date?: string };
+  const { workout, date, remove } = (await req.json().catch(() => ({}))) as {
+    workout?: ExportWorkout;
+    date?: string;
+    remove?: string;
+  };
+
+  if (remove) {
+    const { count } = await admin
+      .from('garmin_workout_exports')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('gryt_workout_id', remove);
+    if (count) await removeExports(await accessTokenFor(user.id), user.id, remove);
+    return json({ ok: true, removed: count ?? 0 });
+  }
+
   if (!workout?.id || !Array.isArray(workout.steps)) throw new HttpError(400, 'Treino inválido');
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, 'Data inválida');
 
@@ -60,20 +93,7 @@ Deno.serve(handler(async (req) => {
 
   const token = await accessTokenFor(user.id);
 
-  // Remove versões anteriores deste treino na Garmin (o agendamento cai junto com o treino).
-  const { data: previous } = await admin
-    .from('garmin_workout_exports')
-    .select('id, garmin_workout_id, garmin_schedule_id')
-    .eq('user_id', user.id)
-    .eq('gryt_workout_id', workout.id);
-  for (const p of previous ?? []) {
-    if (p.garmin_schedule_id) {
-      await garminFetch(token, `${SCHEDULE_URL}${p.garmin_schedule_id}`, { method: 'DELETE' }).catch(() => null);
-    }
-    await deleteGarminWorkout(token, p.garmin_workout_id);
-    // Mesmo se a exclusão falhar (treino já apagado no Garmin Connect), não reenviamos por cima dele.
-    await admin.from('garmin_workout_exports').delete().eq('id', p.id);
-  }
+  await removeExports(token, user.id, workout.id);
 
   const created = await call<{ workoutId: number }>(token, CREATE_URL, {
     method: 'POST',

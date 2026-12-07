@@ -1,6 +1,7 @@
 import { supabase } from '../../../core/supabase';
 import type { DayKey } from '../domain/calendar';
 import { parseBlocks, type Workout } from '../domain/workout';
+import { removePlannedFromGarmin, syncPlannedToGarmin } from './garminSync';
 
 // Biblioteca de treinos (tabela workouts) e treinos agendados no calendário (tabela planned_workouts).
 
@@ -86,11 +87,14 @@ export async function fetchPlanned(id: string): Promise<PlannedWorkout | null> {
 
 /** Edita só a cópia agendada; a biblioteca não muda. */
 export async function updatePlanned(id: string, w: { name: string; steps: Workout['steps'] }): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('planned_workouts')
     .update({ name: w.name, steps: w.steps, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select(PLANNED_COLUMNS)
+    .single();
   if (error) throw error;
+  void syncPlannedToGarmin([toPlanned(data)]);
 }
 
 /** Agenda uma cópia do treino em cada dia. templateId = treino da biblioteca de origem (null se não houver). */
@@ -100,11 +104,13 @@ export async function scheduleWorkoutOnDays(
 ): Promise<void> {
   if (!days.length) return;
   const rows = days.map((day) => ({ workout_id: w.templateId, day, name: w.name, steps: w.steps }));
-  const { error } = await supabase.from('planned_workouts').insert(rows);
+  const { data, error } = await supabase.from('planned_workouts').insert(rows).select(PLANNED_COLUMNS);
   if (error) throw error;
+  void syncPlannedToGarmin((data ?? []).map(toPlanned));
 }
 
 export async function unscheduleWorkout(id: string): Promise<void> {
   const { error } = await supabase.from('planned_workouts').delete().eq('id', id);
   if (error) throw error;
+  void removePlannedFromGarmin(id);
 }

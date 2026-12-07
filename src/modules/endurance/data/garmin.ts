@@ -77,15 +77,11 @@ export async function sendWorkoutToGarmin(workout: ExportWorkout, date?: string)
   return data?.sent_at ?? new Date().toISOString();
 }
 
-/** Quando o treino foi enviado à Garmin pela última vez, ou null. */
-export async function fetchLastSent(grytWorkoutId: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('garmin_workout_exports')
-    .select('created_at')
-    .eq('gryt_workout_id', grytWorkoutId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+/** Apaga da Garmin o que foi enviado com este id (sem efeito se nada foi enviado). */
+export async function removeWorkoutFromGarmin(grytWorkoutId: string): Promise<void> {
+  const { error } = await supabase.functions.invoke('garmin-push-workout', {
+    method: 'POST',
+    body: { remove: grytWorkoutId },
+  });
   if (error) throw error;
-  return data?.created_at ?? null;
 }
