@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeableRow } from '../../../core/components/SwipeableRow';
@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
+import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
@@ -44,7 +45,9 @@ export default function CalendarScreen() {
     const firstDay = weeks[0][0].key;
     const lastDay = weeks[weeks.length - 1][6].key;
     try {
-      const [acts, plans] = await Promise.all([fetchActivitiesBetween(from, to), fetchPlannedBetween(firstDay, lastDay).catch((e) => {
+      const [acts, plans] = await Promise.all([
+        fetchActivitiesBetween(from, to),
+        fetchPlannedBetween(firstDay, lastDay).catch((e) => {
           console.warn('fetchPlannedBetween falhou', e);
           return [] as PlannedWorkout[];
         }),
@@ -64,6 +67,8 @@ export default function CalendarScreen() {
       load();
     }, [load]),
   );
+
+  useEffect(() => onActivitiesChanged(() => void load()), [load]);
 
   // O app pode ficar aberto de um dia para o outro: atualiza "hoje" e, se a seleção estava nele, leva junto.
   useFocusEffect(

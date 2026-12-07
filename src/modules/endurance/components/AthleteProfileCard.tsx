@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: 'transparent', // sublinhado só aparece ao editar (verde)
     paddingBottom: 2,
   },
   inputRowFocused: { borderBottomColor: colors.primary },

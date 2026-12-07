@@ -16,7 +16,10 @@ export default function WorkoutChart({ steps, ctx, height }: Props) {
   const usable = width - GAP * Math.max(0, bars.length - 1);
 
   return (
-    <View style={{ height, flexDirection: 'row', alignItems: 'flex-end' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View
+      style={{ height, flexDirection: 'row', alignItems: 'flex-end' }}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
       {width > 0 &&
         total > 0 &&
         bars.map((b, i) => (

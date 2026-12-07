@@ -5,8 +5,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
 import { FEATURES } from '../core/config/features';
-import ProfileTab from './ProfileTab';
-import { EnduranceCalendarStack, EnduranceTodayStack, EnduranceWorkoutsStack } from '../modules/endurance';
+import ProfileStack from './ProfileStack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  EnduranceCalendarStack,
+  EnduranceTodayStack,
+  EnduranceWorkoutsStack,
+  UndoToastHost,
+} from '../modules/endurance';
 import { HomeStack, WorkoutsStack, HistoryStack, ActiveWorkoutBanner } from '../modules/strength';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -25,6 +31,7 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 
 export default function RootTabs() {
   const [currentScreen, setCurrentScreen] = useState('');
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={{ flex: 1 }}>
@@ -68,9 +75,10 @@ export default function RootTabs() {
             <Tab.Screen name="HistoryTab" component={HistoryStack} options={{ tabBarLabel: 'Histórico' }} />
           </>
         )}
-        <Tab.Screen name="ProfileTab" component={ProfileTab} options={{ tabBarLabel: 'Perfil' }} />
+        <Tab.Screen name="ProfileTab" component={ProfileStack} options={{ tabBarLabel: 'Perfil' }} />
       </Tab.Navigator>
       {FEATURES.strength && currentScreen !== 'Workout' && <ActiveWorkoutBanner />}
+      <UndoToastHost bottom={insets.bottom + 49 + 12} />
     </View>
   );
 }

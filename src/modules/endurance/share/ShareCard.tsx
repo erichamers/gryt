@@ -74,7 +74,11 @@ const shadow = (u: number, strong = false) => ({
 
 const RouteLayout = forwardRef<View, LayoutProps>(function RouteLayout({ a, u, width }, ref) {
   return (
-    <View ref={ref} collapsable={false} style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}
+    >
       <Wordmark u={u} />
       <View style={{ height: 14 * u }} />
       <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} />
@@ -124,7 +128,11 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
   const sh = shadow(u);
 
   return (
-    <View ref={ref} collapsable={false} style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={{ width, paddingVertical: 20 * u, paddingHorizontal: 24 * u, alignItems: 'center' }}
+    >
       <Wordmark u={u} />
       <View style={{ height: 14 * u }} />
       <StatRow stats={[distanceStat(a), paceStat(a), timeStat(a)]} u={u} />
@@ -143,7 +151,10 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
           const d = l.distance_m as number;
           return (
             <View key={l.index ?? i} style={{ flexDirection: 'row', alignItems: 'center', height: rowH }}>
-              <Text style={[sh, { width: numW, fontFamily: MONO, fontSize: fs * 0.92, color: colors.text }]} numberOfLines={1}>
+              <Text
+                style={[sh, { width: numW, fontFamily: MONO, fontSize: fs * 0.92, color: colors.text }]}
+                numberOfLines={1}
+              >
                 {d < 950 ? formatKm(d) : String(i + 1)}
               </Text>
               <Text style={[sh, { width: paceW, fontFamily: MONO, fontSize: fs, color: colors.text }]}>
@@ -186,7 +197,12 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
 
 function Label({ text, u, size = 11 }: { text: string; u: number; size?: number }) {
   return (
-    <Text style={[shadow(u, true), { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary }]}>
+    <Text
+      style={[
+        shadow(u, true),
+        { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary },
+      ]}
+    >
       {text}
     </Text>
   );
@@ -194,7 +210,10 @@ function Label({ text, u, size = 11 }: { text: string; u: number; size?: number 
 
 function Value({ stat, u, size }: { stat: Stat; u: number; size: number }) {
   return (
-    <Text style={[shadow(u), { fontFamily: DISPLAY, fontSize: size * u, lineHeight: size * 1.05 * u, color: colors.text }]} numberOfLines={1}>
+    <Text
+      style={[shadow(u), { fontFamily: DISPLAY, fontSize: size * u, lineHeight: size * 1.05 * u, color: colors.text }]}
+      numberOfLines={1}
+    >
       {stat.value}
       {stat.unit && stat.value !== '—' ? <Text style={{ fontSize: size * 0.42 * u }}>{` ${stat.unit}`}</Text> : null}
     </Text>
@@ -217,7 +236,12 @@ function StatRow({ stats, u }: { stats: Stat[]; u: number }) {
 function Wordmark({ u }: { u: number }) {
   const fs = 34 * u;
   return (
-    <Text style={[shadow(u), { fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text }]}>
+    <Text
+      style={[
+        shadow(u),
+        { fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text },
+      ]}
+    >
       GR<Text style={{ color: colors.primary }}>Y</Text>T
     </Text>
   );

@@ -33,6 +33,7 @@ export type ActivityDetail = ActivitySummary & {
   laps: Lap[];
   /** Trajeto GPS [[lat, lon], ...]; vazio sem GPS. */
   route: [number, number][];
+  fitPath: string | null;
 };
 
 const LIST_COLUMNS = 'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr';
@@ -62,6 +63,7 @@ export async function fetchActivities(): Promise<ActivitySummary[]> {
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .order('start_time', { ascending: false })
     .limit(200);
   if (error) throw error;
@@ -82,6 +84,7 @@ export async function fetchActivity(id: string): Promise<ActivityDetail> {
     deviceName: data.device_name,
     laps: Array.isArray(data.laps) ? data.laps : [],
     route: Array.isArray(data.route) ? data.route : [],
+    fitPath: data.fit_path ?? null,
   };
 }
 
@@ -90,6 +93,7 @@ export async function fetchActivitiesBetween(from: string, to: string): Promise<
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .gte('start_time', from)
     .lt('start_time', to)
     .order('start_time', { ascending: true });
@@ -102,9 +106,41 @@ export async function fetchLatestActivity(): Promise<ActivitySummary | null> {
   const { data, error } = await supabase
     .from('activities')
     .select(LIST_COLUMNS)
+    .is('deleted_at', null)
     .order('start_time', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
   return data ? toSummary(data) : null;
+}
+
+/** Exclui a corrida (marca deleted_at). Ela e o .FIT continuam guardados para restaurar. */
+export async function deleteActivity(id: string): Promise<void> {
+  const { error } = await supabase.rpc('set_activity_deleted', { activity_id: id, deleted: true });
+  if (error) throw error;
+}
+
+export async function restoreActivity(id: string): Promise<void> {
+  const { error } = await supabase.rpc('set_activity_deleted', { activity_id: id, deleted: false });
+  if (error) throw error;
+}
+
+/** Corridas excluídas, mais recentes primeiro. */
+export async function fetchDeletedActivities(): Promise<ActivitySummary[]> {
+  const { data, error } = await supabase
+    .from('activities')
+    .select(LIST_COLUMNS)
+    .not('deleted_at', 'is', null)
+    .order('start_time', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(toSummary);
+}
+
+export async function countDeletedActivities(): Promise<number> {
+  const { count, error } = await supabase
+    .from('activities')
+    .select('id', { count: 'exact', head: true })
+    .not('deleted_at', 'is', null);
+  if (error) throw error;
+  return count ?? 0;
 }

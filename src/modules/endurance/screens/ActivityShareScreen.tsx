@@ -33,7 +33,9 @@ export default function ActivityShareScreen() {
   const exportRef = useRef<View>(null);
 
   useEffect(() => {
-    fetchActivity(id).then(setActivity).catch((e) => console.warn('fetchActivity falhou', e));
+    fetchActivity(id)
+      .then(setActivity)
+      .catch((e) => console.warn('fetchActivity falhou', e));
   }, [id]);
 
   const layouts = activity ? availableLayouts(activity) : [];
@@ -81,12 +83,17 @@ export default function ActivityShareScreen() {
         </View>
       )}
 
-      <View style={[styles.container, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }]}>
+      <View
+        style={[styles.container, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }]}
+      >
         <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.close} accessibilityLabel="Fechar">
           <Ionicons name="close" size={28} color={colors.text} />
         </Pressable>
 
-        <View style={styles.area} onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        <View
+          style={styles.area}
+          onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        >
           {!activity || !area.w ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -128,10 +135,18 @@ export default function ActivityShareScreen() {
             {busy === 'copy' ? (
               <ActivityIndicator color={colors.text} />
             ) : (
-              <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={22} color={copied ? colors.primary : colors.text} />
+              <Ionicons
+                name={copied ? 'checkmark' : 'copy-outline'}
+                size={22}
+                color={copied ? colors.primary : colors.text}
+              />
             )}
           </Pressable>
-          <Pressable onPress={share} disabled={!current || !!busy} style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
+          <Pressable
+            onPress={share}
+            disabled={!current || !!busy}
+            style={({ pressed }) => [styles.share, pressed && styles.pressed]}
+          >
             {busy === 'share' ? (
               <ActivityIndicator color={colors.background} />
             ) : (

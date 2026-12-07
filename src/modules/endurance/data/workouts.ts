@@ -19,7 +19,11 @@ export async function fetchWorkouts(): Promise<Workout[]> {
 }
 
 export async function fetchWorkout(id: string): Promise<Workout | null> {
-  const { data, error } = await supabase.from('workouts').select('id, name, steps, updated_at').eq('id', id).maybeSingle();
+  const { data, error } = await supabase
+    .from('workouts')
+    .select('id, name, steps, updated_at')
+    .eq('id', id)
+    .maybeSingle();
   if (error) throw error;
   return data ? toWorkout(data) : null;
 }
@@ -52,7 +56,13 @@ function toPlanned(r: any): PlannedWorkout {
   return {
     id: r.id,
     day: r.day,
-    workout: { id: r.id, templateId: r.workout_id ?? null, name: r.name, steps: parseBlocks(r.steps), updatedAt: r.updated_at },
+    workout: {
+      id: r.id,
+      templateId: r.workout_id ?? null,
+      name: r.name,
+      steps: parseBlocks(r.steps),
+      updatedAt: r.updated_at,
+    },
   };
 }
 

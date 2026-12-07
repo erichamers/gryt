@@ -1,32 +1,25 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
+import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
-import {
-  activityDayKey,
-  daysRange,
-  formatDayTitle,
-  todayKey,
-  weekOf,
-  WEEKDAY_LABELS,
-  type DayKey,
-} from '../domain/calendar';
-import { formatDuration, formatKm } from '../domain/format';
+import { activityDayKey, daysRange, formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
+import WeekPanel from '../components/WeekPanel';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
-type Data = { week: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
+type Data = { todayRuns: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
 
-// Aba Home: métricas no topo, treino do dia e última corrida.
+// Aba Home: métricas no topo, semanas (deslizando), treino do dia e última corrida.
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
@@ -34,16 +27,16 @@ export default function TodayScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const ctx = useTrainingContext();
-
-  const days = useMemo(() => weekOf(today), [today]);
 
   const load = useCallback(async () => {
     const now = todayKey();
     if (now !== today) setToday(now);
-    const { from, to } = daysRange(weekOf(now));
+    setReloadKey((k) => k + 1);
+    const { from, to } = daysRange([now]);
     try {
-      const [week, latest, planned] = await Promise.all([
+      const [todayRuns, latest, planned] = await Promise.all([
         fetchActivitiesBetween(from, to),
         fetchLatestActivity(),
         fetchPlannedBetween(now, now).catch((e) => {
@@ -51,12 +44,12 @@ export default function TodayScreen() {
           return [] as PlannedWorkout[];
         }),
       ]);
-      setData({ week, latest, planned });
+      setData({ todayRuns, latest, planned });
       setFailed(false);
     } catch (e) {
       console.warn('TodayScreen load falhou', e);
       setFailed(true);
-      setData((prev) => prev ?? { week: [], latest: null, planned: [] });
+      setData((prev) => prev ?? { todayRuns: [], latest: null, planned: [] });
     }
   }, [today]);
 
@@ -66,24 +59,18 @@ export default function TodayScreen() {
     }, [load]),
   );
 
+  useEffect(() => onActivitiesChanged(() => void load()), [load]);
+
   async function refresh() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
   }
 
-  const byDay = useMemo(() => {
-    const map: Record<DayKey, ActivitySummary[]> = {};
-    for (const a of data?.week ?? []) (map[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
-    return map;
-  }, [data]);
-
-  const weekActivities = days.flatMap((d) => byDay[d] ?? []);
-  const weekMeters = weekActivities.reduce((s, a) => s + (a.distanceM ?? 0), 0);
-  const weekSeconds = weekActivities.reduce((s, a) => s + (a.durationS ?? 0), 0);
-  const dayMeters = days.map((d) => (byDay[d] ?? []).reduce((s, a) => s + (a.distanceM ?? 0), 0));
-  const maxDay = Math.max(...dayMeters, 1);
-  const todayActivities = byDay[today] ?? [];
+  const todayActivities = useMemo(
+    () => (data?.todayRuns ?? []).filter((a) => activityDayKey(a.startTime, a.utcOffsetS) === today),
+    [data, today],
+  );
   const latest = data?.latest && !todayActivities.some((a) => a.id === data.latest?.id) ? data.latest : null;
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
@@ -113,34 +100,7 @@ export default function TodayScreen() {
               </View>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardLabel}>SEMANA</Text>
-              <View style={styles.statsRow}>
-                <Stat label="KM" value={formatKm(weekMeters || null)} />
-                <Stat label="TEMPO" value={formatDuration(weekSeconds || null)} />
-                <Stat label="CORRIDAS" value={String(weekActivities.length)} />
-              </View>
-              <View style={styles.bars}>
-                {days.map((d, i) => {
-                  const h = dayMeters[i] > 0 ? Math.max(4, (dayMeters[i] / maxDay) * BAR_MAX) : 0;
-                  const ran = (byDay[d] ?? []).length > 0;
-                  return (
-                    <View key={d} style={styles.barCol}>
-                      <View style={styles.barTrack}>
-                        {h > 0 ? (
-                          <View style={[styles.bar, { height: h }]} />
-                        ) : ran ? (
-                          <View style={styles.barDot} />
-                        ) : (
-                          <View style={styles.barEmpty} />
-                        )}
-                      </View>
-                      <Text style={[styles.barLabel, d === today && styles.barLabelToday]}>{WEEKDAY_LABELS[i]}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
+            <WeekPanel today={today} ctx={ctx} reloadKey={reloadKey} />
 
             <Text style={styles.sectionLabel}>TREINO DO DIA</Text>
             {(data.planned ?? []).map((p) => (
@@ -192,7 +152,6 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const mono = 'DMMono_400Regular';
-const BAR_MAX = 56;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
@@ -218,14 +177,6 @@ const styles = StyleSheet.create({
   statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
   statEmpty: { color: colors.textSubtle },
   statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
-  bars: { flexDirection: 'row', marginTop: spacing.lg },
-  barCol: { flex: 1, alignItems: 'center' },
-  barTrack: { height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
-  bar: { width: 14, borderRadius: 3, backgroundColor: colors.primary },
-  barDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  barEmpty: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.border },
-  barLabel: { fontFamily: mono, fontSize: 11, color: colors.textSubtle, marginTop: spacing.xs },
-  barLabelToday: { color: colors.primary },
   emptyCard: { paddingVertical: spacing.xl },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center' },
 });

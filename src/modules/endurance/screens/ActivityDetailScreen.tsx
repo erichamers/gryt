@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, typography } from '../../../core/theme';
+import { notifyActivitiesChanged, showUndoToast } from '../data/activityEvents';
 import RouteMap from '../components/RouteMap';
-import { fetchActivity, type ActivityDetail } from '../data/activities';
+import { deleteActivity, fetchActivity, restoreActivity, type ActivityDetail } from '../data/activities';
 import {
   formatActivityDay,
   formatActivityTime,
@@ -33,6 +34,36 @@ export default function ActivityDetailScreen() {
         setFailed(true);
       });
   }, [id]);
+
+  function remove() {
+    if (!activity) return;
+    Alert.alert('Excluir corrida?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteActivity(activity.id);
+            notifyActivitiesChanged();
+            showUndoToast('Corrida excluída', async () => {
+              try {
+                await restoreActivity(activity.id);
+                notifyActivitiesChanged();
+              } catch (e) {
+                console.warn('restoreActivity falhou', e);
+                Alert.alert('Não foi possível restaurar a corrida.');
+              }
+            });
+            navigation.goBack();
+          } catch (e) {
+            console.warn('deleteActivity falhou', e);
+            Alert.alert('Não foi possível excluir a corrida.');
+          }
+        },
+      },
+    ]);
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
@@ -105,6 +136,10 @@ export default function ActivityDetailScreen() {
           )}
 
           {activity.deviceName && <Text style={styles.device}>{activity.deviceName}</Text>}
+
+          <Pressable style={styles.deleteBtn} onPress={remove}>
+            <Text style={styles.deleteText}>Excluir</Text>
+          </Pressable>
         </ScrollView>
       )}
     </View>
@@ -167,5 +202,14 @@ const styles = StyleSheet.create({
   lapHeadText: { color: colors.textSubtle, fontSize: 12, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
+  deleteBtn: {
+    marginTop: spacing.xxxl,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
 });
