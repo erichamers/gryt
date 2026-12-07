@@ -141,6 +141,11 @@ export function formatPaceS(s: number): string {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
 
+/** Distância total do treino, sempre com 1 casa: 10400 → "10,4 km". */
+export function formatTotalKm(m: number): string {
+  return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
 /** 400 → "400 m"; 5000 → "5 km"; 1500 → "1,5 km". */
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.round(m)} m`;
@@ -211,7 +216,7 @@ export function targetIntensity(step: WorkoutStep, ctx: Context): number | null 
   return 0.85;
 }
 
-const DEFAULT_INTENSITY: Record<StepKind, number> = { warmup: 0.78, active: 0.9, recovery: 0.65, cooldown: 0.78 };
+const DEFAULT_INTENSITY: Record<StepKind, number> = { warmup: 0.68, active: 0.85, recovery: 0.6, cooldown: 0.68 };
 
 /**
  * Intensidade de cada etapa (por id), deduzida: com mais de um bloco, a primeira etapa solta é aquecimento

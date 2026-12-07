@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
-import { formatClock, formatDistance, totals, type Context, type Workout } from '../domain/workout';
+import { formatClock, formatTotalKm, totals, type Context, type Workout } from '../domain/workout';
 import WorkoutChart from './WorkoutChart';
 
 type Props = { workout: Workout; ctx: Context; label?: string; onPress?: () => void; style?: StyleProp<ViewStyle> };
@@ -9,7 +9,7 @@ type Props = { workout: Workout; ctx: Context; label?: string; onPress?: () => v
 export default function WorkoutCard({ workout, ctx, label, onPress, style }: Props) {
   const t = totals(workout.steps, ctx);
   const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
-  const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatDistance(t.meters)}` : '';
+  const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '';
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
       <View style={styles.row}>

@@ -213,6 +213,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                 onChangeText={(t) => set({ name: t })}
                 maxLength={STEP_NAME_MAX}
                 autoCapitalize="sentences"
+                autoCorrect={false}
                 returnKeyType="done"
                 selectionColor={colors.primary}
               />

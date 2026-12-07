@@ -13,7 +13,7 @@ import {
   defaultStep,
   durationLabel,
   formatClock,
-  formatDistance,
+  formatTotalKm,
   isRepeat,
   resolvedLabel,
   inferKinds,
@@ -255,7 +255,7 @@ export default function WorkoutBuilderScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           showsVerticalScrollIndicator={false}
         >
           <TextInput
@@ -270,13 +270,15 @@ export default function WorkoutBuilderScreen() {
             placeholderTextColor={colors.textHint}
             selectionColor={colors.primary}
             maxLength={80}
+            autoCorrect={false}
+            autoCapitalize="sentences"
           />
 
           <View style={styles.totals}>
             <Total label="TEMPO" value={t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '—'} />
             <Total
               label="DISTÂNCIA"
-              value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatDistance(t.meters)}` : '—'}
+              value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '—'}
             />
           </View>
 
