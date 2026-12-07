@@ -10,7 +10,6 @@ import { colors, spacing, typography } from '../../../core/theme';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
-import TodayPill from '../components/TodayPill';
 import WorkoutCard from '../components/WorkoutCard';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
@@ -167,7 +166,6 @@ export default function CalendarScreen() {
       >
         <View style={styles.header}>
           <Logo />
-          {selected !== today && <TodayPill onPress={() => selectDay(today)} />}
         </View>
         <View style={styles.calendarCard}>
           <MonthCalendar
@@ -232,7 +230,7 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  header: { marginBottom: spacing.lg, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  header: { marginBottom: spacing.lg },
   calendarCard: {
     backgroundColor: colors.surface,
     borderRadius: 12,
