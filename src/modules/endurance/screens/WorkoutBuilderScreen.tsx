@@ -386,7 +386,8 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           </View>
 
-          {blocks.length > 0 && (
+          {/* Agendar em vários dias só na biblioteca; vindo de um dia do calendário, salvar já agenda nele. */}
+          {blocks.length > 0 && !plannedId && !params?.day && (
             <Pressable style={[styles.scheduleBtn, saving && { opacity: 0.35 }]} disabled={saving} onPress={schedule}>
               <Text style={styles.scheduleText}>{justScheduled ? 'Agendado' : 'Agendar'}</Text>
             </Pressable>
