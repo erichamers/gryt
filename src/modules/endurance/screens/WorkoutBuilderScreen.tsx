@@ -4,7 +4,6 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
-import ScheduleSheet from '../components/ScheduleSheet';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
@@ -30,7 +29,6 @@ import {
   totals,
   type Context,
   type StepKind,
-  type Workout,
   type RepeatBlock,
   type WorkoutBlock,
   type WorkoutStep,
@@ -61,8 +59,6 @@ export default function WorkoutBuilderScreen() {
   const [loading, setLoading] = useState(!!params?.id || !!plannedId);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [scheduling, setScheduling] = useState<Workout | null>(null);
-  const [justScheduled, setJustScheduled] = useState(false);
   const [countFor, setCountFor] = useState<number | null>(null);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
@@ -211,26 +207,6 @@ export default function WorkoutBuilderScreen() {
       leaving.current = true;
       navigation.goBack();
     }
-  }
-
-  async function schedule() {
-    nameRef.current?.blur();
-    const current = plannedId ?? id;
-    const savedId = dirty.current || !current ? await persist() : current;
-    if (!savedId) return;
-    // Agenda cópias desta versão; a origem continua sendo o treino da biblioteca.
-    setScheduling({
-      id: savedId,
-      templateId: plannedId ? templateId : savedId,
-      name: name.trim() || 'Novo treino',
-      steps: blocks,
-    });
-  }
-
-  function scheduled() {
-    setScheduling(null);
-    setJustScheduled(true);
-    setTimeout(() => setJustScheduled(false), 2000);
   }
 
   // Exclui só a cópia agendada; o treino da biblioteca continua.
@@ -386,13 +362,6 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           </View>
 
-          {/* Agendar em vários dias só na biblioteca; vindo de um dia do calendário, salvar já agenda nele. */}
-          {blocks.length > 0 && !plannedId && !params?.day && (
-            <Pressable style={[styles.scheduleBtn, saving && { opacity: 0.35 }]} disabled={saving} onPress={schedule}>
-              <Text style={styles.scheduleText}>{justScheduled ? 'Agendado' : 'Agendar'}</Text>
-            </Pressable>
-          )}
-
           {plannedId ? (
             <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
               <Text style={styles.deleteText}>Excluir</Text>
@@ -425,7 +394,6 @@ export default function WorkoutBuilderScreen() {
           />
         )}
       </WheelPanel>
-      <ScheduleSheet workout={scheduling} onDone={scheduled} onClose={() => setScheduling(null)} />
     </View>
   );
 }
@@ -538,14 +506,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  scheduleBtn: {
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  scheduleText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   deleteBtn: {
     marginTop: spacing.xxxl,
     borderWidth: 1,
