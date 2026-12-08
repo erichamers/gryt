@@ -54,7 +54,7 @@ export default function LoginScreen() {
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
       </Svg>
       <View style={styles.header}>
-        <Logo size={64} />
+        <Logo size={120} />
         <Text style={styles.tagline}>Treine com propósito</Text>
       </View>
 
@@ -99,13 +99,17 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   header: {
-    alignItems: 'flex-start',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tagline: {
-    ...typography.small,
-    color: colors.textSubtle,
-    marginTop: spacing.sm,
-    letterSpacing: 0.5,
+    fontFamily: 'DMMono_400Regular',
+    fontSize: 12,
+    color: '#cccccc',
+    marginTop: spacing.md,
+    letterSpacing: 3,
+    textTransform: 'uppercase',
   },
   footer: {
     gap: spacing.md,
