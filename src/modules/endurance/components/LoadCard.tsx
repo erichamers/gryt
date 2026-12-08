@@ -15,7 +15,7 @@ export default function LoadCard({ load }: { load: LoadSummary | null }) {
   const fmt = (n: number | undefined) => (n === undefined ? '—' : String(Math.round(n) || 0));
   const dim = !load || load.calibrating;
   const calibrationSegments = CALIBRATION_DAYS / 7;
-  const filled = load ? Math.min(calibrationSegments, Math.floor(load.historyDays / 7)) : 0;
+  const filled = load ? Math.min(calibrationSegments, Math.ceil(load.historyDays / 7)) : 0;
 
   return (
     <View style={styles.card}>
@@ -58,7 +58,12 @@ export default function LoadCard({ load }: { load: LoadSummary | null }) {
         </View>
       )}
 
-      <InfoSheet visible={info} current={load && !load.calibrating ? load.status : null} onClose={() => setInfo(false)} />
+      <InfoSheet
+        visible={info}
+        current={load && !load.calibrating ? load.status : null}
+        calibrating={!!load?.calibrating}
+        onClose={() => setInfo(false)}
+      />
     </View>
   );
 }
@@ -77,10 +82,12 @@ function Stat({ label, value, dim }: { label: string; value: string; dim: boolea
 function InfoSheet({
   visible,
   current,
+  calibrating,
   onClose,
 }: {
   visible: boolean;
   current: LoadSummary['status'] | null;
+  calibrating: boolean;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -97,6 +104,18 @@ function InfoSheet({
               <Text style={styles.strong}>Fadiga</Text>, da última semana. <Text style={styles.strong}>Forma</Text> é
               fitness menos fadiga.
             </Text>
+            {calibrating && (
+              <View style={styles.item}>
+                <View style={[styles.itemDot, styles.segOn]} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.itemName, { color: colors.primary }]}>
+                    CALIBRANDO
+                    <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
+                  </Text>
+                  <Text style={styles.itemText}>Ainda há pouco histórico. Os números se ajustam a cada corrida.</Text>
+                </View>
+              </View>
+            )}
             {STATUS_ORDER.map((s) => {
               const on = s === current;
               return (
