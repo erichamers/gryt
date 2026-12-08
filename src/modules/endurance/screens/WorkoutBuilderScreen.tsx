@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteAfterDone: { marginTop: 10 },
-  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.primary, marginBottom: spacing.xs },
+  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle, marginBottom: spacing.xs },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
   doneBtnOn: { borderColor: colors.primary },
