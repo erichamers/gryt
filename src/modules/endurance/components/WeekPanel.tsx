@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View, type ViewToken } from 'rea
 import { colors, spacing, typography } from '../../../core/theme';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
+import { withManualDone } from '../domain/done';
 import { activityDayKey, daysRange, keyOf, MONTH_NAMES, weekOf, WEEKDAY_LABELS, type DayKey } from '../domain/calendar';
 import { formatDuration, formatKm } from '../domain/format';
 import { totals, type Context } from '../domain/workout';
@@ -148,7 +149,7 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
 
   const view = useMemo(() => {
     const runs: Record<DayKey, ActivitySummary[]> = {};
-    for (const a of data?.activities ?? []) (runs[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
+    for (const a of withManualDone(data?.activities ?? [], data?.planned ?? [], ctx)) (runs[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
     const weekRuns = days.flatMap((d) => runs[d] ?? []);
 
     const plannedMeters: Record<DayKey, number> = {};

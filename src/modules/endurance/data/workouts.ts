@@ -49,15 +49,17 @@ export async function deleteWorkout(id: string): Promise<void> {
 }
 
 /** Treino agendado: cópia independente (nome e etapas próprios) do treino da biblioteca de onde veio. */
-export type PlannedWorkout = { id: string; day: DayKey; workout: Workout };
+/** doneAt: marcado como feito à mão (quando o relógio não registrou a corrida). */
+export type PlannedWorkout = { id: string; day: DayKey; workout: Workout; doneAt: string | null };
 
-const PLANNED_COLUMNS = 'id, day, name, steps, workout_id, updated_at';
+const PLANNED_COLUMNS = 'id, day, name, steps, workout_id, updated_at, done_at';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toPlanned(r: any): PlannedWorkout {
   return {
     id: r.id,
     day: r.day,
+    doneAt: r.done_at ?? null,
     workout: {
       id: r.id,
       templateId: r.workout_id ?? null,
@@ -96,6 +98,15 @@ export async function updatePlanned(id: string, w: { name: string; steps: Workou
     .single();
   if (error) throw error;
   void syncPlannedToGarmin([toPlanned(data)]);
+}
+
+/** Marca (ou desmarca) o treino agendado como feito, sem corrida do relógio. */
+export async function setPlannedDone(id: string, done: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('planned_workouts')
+    .update({ done_at: done ? new Date().toISOString() : null })
+    .eq('id', id);
+  if (error) throw error;
 }
 
 /**

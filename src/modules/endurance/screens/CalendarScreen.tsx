@@ -11,7 +11,7 @@ import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
-import { pairDone } from '../domain/done';
+import { pairDone, withManualDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
 import type { Workout } from '../domain/workout';
@@ -95,13 +95,17 @@ export default function CalendarScreen() {
 
   const marks = useMemo(() => {
     const out: Record<DayKey, DayMark> = {};
-    for (const [key, list] of Object.entries(byDay)) {
+    // Treinos marcados como feitos à mão contam no dia como corrida estimada pelo planejado.
+    const withManual: Record<DayKey, ActivitySummary[]> = {};
+    for (const a of withManualDone(activities ?? [], planned, ctx))
+      (withManual[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
+    for (const [key, list] of Object.entries(withManual)) {
       const meters = list.reduce((sum, a) => sum + (a.distanceM ?? 0), 0);
       out[key] = { distanceKm: meters > 0 ? meters / 1000 : null, count: list.length };
     }
     for (const p of planned) out[p.day] = { ...(out[p.day] ?? { distanceKm: null, count: 0 }), planned: true };
     return out;
-  }, [byDay, planned]);
+  }, [activities, planned, ctx]);
 
   function showMonth(year: number, month: number, select?: DayKey) {
     const d = new Date(year, month, 1);
@@ -201,7 +205,7 @@ export default function CalendarScreen() {
                 workout={p.workout}
                 ctx={ctx}
                 label="PLANEJADO"
-                done={!!doneBy[p.id]}
+                done={!!doneBy[p.id] || !!p.doneAt}
                 onPress={() =>
                   doneBy[p.id]
                     ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })

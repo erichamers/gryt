@@ -8,7 +8,7 @@ import { colors, spacing, typography } from '../../../core/theme';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
-import { pairDone } from '../domain/done';
+import { pairDone, withManualDone } from '../domain/done';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
@@ -22,7 +22,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
 type Data = { todayRuns: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
-type LoadData = { history: ActivitySummary[]; connectedAt: string | null };
+type LoadData = { history: ActivitySummary[]; planned: PlannedWorkout[]; connectedAt: string | null };
 
 // Aba Home: métricas no topo, semanas (deslizando), treino do dia e última corrida.
 export default function TodayScreen() {
@@ -45,8 +45,9 @@ export default function TodayScreen() {
     Promise.all([
       fetchActivitiesBetween(daysRange([loadWindowStart(now)]).from, to),
       fetchGarminConnection().catch(() => null),
+      fetchPlannedBetween(loadWindowStart(now), now).catch(() => [] as PlannedWorkout[]),
     ])
-      .then(([history, conn]) => setLoadData({ history, connectedAt: conn?.connectedAt ?? null }))
+      .then(([history, conn, planned]) => setLoadData({ history, planned, connectedAt: conn?.connectedAt ?? null }))
       .catch((e) => console.warn('histórico de carga falhou', e));
     try {
       const [todayRuns, latest, planned] = await Promise.all([
@@ -88,8 +89,12 @@ export default function TodayScreen() {
   const latest = data?.latest && !todayActivities.some((a) => a.id === data.latest?.id) ? data.latest : null;
 
   const loadSummary = useMemo(
-    () => (loadData ? computeLoad(loadData.history, ctx.profile, today, loadData.connectedAt) : null),
-    [loadData, ctx.profile, today],
+    () =>
+      loadData
+        ? // Treinos marcados como feitos à mão entram na carga estimados pelo planejado.
+          computeLoad(withManualDone(loadData.history, loadData.planned, ctx), ctx.profile, today, loadData.connectedAt)
+        : null,
+    [loadData, ctx, today],
   );
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
@@ -129,7 +134,7 @@ export default function TodayScreen() {
                   workout={p.workout}
                   ctx={ctx}
                   label="PLANEJADO"
-                  done={!!doneBy[p.id]}
+                  done={!!doneBy[p.id] || !!p.doneAt}
                   onPress={() =>
                     doneBy[p.id] ? open(doneBy[p.id].id) : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
                   }

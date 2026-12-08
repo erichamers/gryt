@@ -7,12 +7,14 @@ import { colors, spacing } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
+import { todayKey, type DayKey } from '../domain/calendar';
 import {
   deleteWorkout,
   fetchPlanned,
   fetchWorkout,
   saveWorkout,
   scheduleWorkoutOnDays,
+  setPlannedDone,
   unscheduleWorkout,
   updatePlanned,
 } from '../data/workouts';
@@ -60,13 +62,24 @@ export default function WorkoutBuilderScreen() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [countFor, setCountFor] = useState<number | null>(null);
+  // Só na cópia agendada: dia e se foi marcado como feito à mão.
+  const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
+  const [done, setDone] = useState(false);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
 
   useEffect(() => {
     if (!params?.id && !plannedId) return;
-    const load = plannedId ? fetchPlanned(plannedId).then((p) => p?.workout ?? null) : fetchWorkout(params!.id!);
+    const load = plannedId
+      ? fetchPlanned(plannedId).then((p) => {
+          if (p) {
+            setPlannedDay(p.day);
+            setDone(!!p.doneAt);
+          }
+          return p?.workout ?? null;
+        })
+      : fetchWorkout(params!.id!);
     load
       .then((w) => {
         if (w) {
@@ -252,6 +265,19 @@ export default function WorkoutBuilderScreen() {
     ]);
   }
 
+  async function toggleDone() {
+    if (!plannedId) return;
+    const next = !done;
+    setDone(next);
+    try {
+      await setPlannedDone(plannedId, next);
+    } catch (e) {
+      console.warn('setPlannedDone falhou', e);
+      setDone(!next);
+      Alert.alert('Não foi possível salvar.');
+    }
+  }
+
   const t = totals(blocks, ctx);
   const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
@@ -362,8 +388,16 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           </View>
 
+          {plannedId && plannedDay && plannedDay <= todayKey() ? (
+            <Pressable
+              style={({ pressed }) => [styles.doneBtn, done ? styles.doneBtnOn : styles.doneBtnOff, pressed && { opacity: 0.7 }]}
+              onPress={toggleDone}
+            >
+              <Text style={[styles.doneText, done && styles.doneTextOn]}>{done ? '✓ Feito' : 'Marcar como feito'}</Text>
+            </Pressable>
+          ) : null}
           {plannedId ? (
-            <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
+            <Pressable style={[styles.deleteBtn, plannedDay && plannedDay <= todayKey() && styles.deleteAfterDone]} onPress={removeFromDay}>
               <Text style={styles.deleteText}>Excluir</Text>
             </Pressable>
           ) : (
@@ -514,5 +548,11 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
   },
+  deleteAfterDone: { marginTop: 10 },
+  doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
+  doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
+  doneBtnOn: { borderColor: colors.primary },
+  doneText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.background },
+  doneTextOn: { color: colors.primary },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 });
