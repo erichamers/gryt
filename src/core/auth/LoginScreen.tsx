@@ -41,18 +41,20 @@ export default function LoginScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
-      <Image source={require('../../../assets/login-bg.jpg')} style={styles.background} resizeMode="cover" />
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000" stopOpacity={1} />
-            <Stop offset="0.35" stopColor="#000" stopOpacity={0.2} />
-            <Stop offset="0.6" stopColor="#000" stopOpacity={0.35} />
-            <Stop offset="0.88" stopColor="#000" stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
-      </Svg>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Image source={require('../../../assets/login-bg.jpg')} style={styles.background} resizeMode="cover" />
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#000" stopOpacity={1} />
+              <Stop offset="0.35" stopColor="#000" stopOpacity={0.2} />
+              <Stop offset="0.6" stopColor="#000" stopOpacity={0.35} />
+              <Stop offset="0.88" stopColor="#000" stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
+        </Svg>
+      </View>
       <View style={styles.header}>
         <Logo size={120} />
         <Text style={styles.tagline}>Treine com propósito</Text>
@@ -100,8 +102,6 @@ const styles = StyleSheet.create({
   },
   background: {
     ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
     opacity: 0.45,
   },
   header: {
