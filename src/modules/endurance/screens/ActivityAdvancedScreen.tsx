@@ -86,7 +86,7 @@ function Content({ data, zones, bottom }: { data: AdvancedData; zones: Zone[] | 
   );
   const balance =
     s.groundContactBalanceLeftPct !== null
-      ? `${dec(s.groundContactBalanceLeftPct, 1)} E · ${dec(100 - s.groundContactBalanceLeftPct, 1)} D`
+      ? `${dec(s.groundContactBalanceLeftPct, 1)}/${dec(100 - s.groundContactBalanceLeftPct, 1)}`
       : null;
   const movingSpeed = s.distanceM && s.movingS ? s.distanceM / s.movingS : null;
 
@@ -133,7 +133,7 @@ function Content({ data, zones, bottom }: { data: AdvancedData; zones: Zone[] | 
         { label: 'OSCIL. VERTICAL', value: dec(s.verticalOscillationCm, 1), unit: 'cm' },
         { label: 'RAZÃO VERTICAL', value: dec(s.verticalRatioPct, 1), unit: '%' },
         { label: 'CONTATO SOLO', value: int(s.groundContactMs), unit: 'ms' },
-        { label: 'EQUILÍBRIO', value: balance },
+        { label: 'EQUILÍBRIO E/D', value: balance },
         { label: 'PASSOS', value: thousands(s.steps) },
       ]} />
 

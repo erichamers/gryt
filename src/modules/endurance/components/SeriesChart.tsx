@@ -26,8 +26,23 @@ export default function SeriesChart({ id, points, height = 70 }: Props) {
     const pad = (hi - lo) * 0.1 || 1;
     const px = (x: number) => ((x - x0) / (x1 - x0 || 1)) * width;
     const py = (y: number) => height - ((y - (lo - pad)) / (hi + pad - (lo - pad))) * height;
-    const line = valid.map((p, i) => `${i ? 'L' : 'M'}${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join(' ');
-    paths = { line, area: `${line} L${px(x1).toFixed(1)} ${height} L${px(x0).toFixed(1)} ${height} Z` };
+    // Pausas (vão grande no tempo) quebram a linha em vez de ligar os dois lados.
+    const gaps = xs.slice(1).map((x, i) => x - xs[i]).sort((a, b) => a - b);
+    const maxGap = Math.max(30, 4 * (gaps[Math.floor(gaps.length / 2)] ?? 0));
+    const segments: [number, number][][] = [];
+    valid.forEach((p, i) => {
+      if (i === 0 || p[0] - valid[i - 1][0] > maxGap) segments.push([]);
+      segments[segments.length - 1].push(p);
+    });
+    const toLine = (seg: [number, number][]) =>
+      seg.map((p, i) => `${i ? 'L' : 'M'}${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join(' ');
+    paths = {
+      line: segments.map(toLine).join(' '),
+      area: segments
+        .filter((seg) => seg.length > 1)
+        .map((seg) => `${toLine(seg)} L${px(seg[seg.length - 1][0]).toFixed(1)} ${height} L${px(seg[0][0]).toFixed(1)} ${height} Z`)
+        .join(' '),
+    };
   }
 
   return (
