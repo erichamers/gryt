@@ -23,6 +23,8 @@ const PACE_TARGET = 'PACE'; // valores em m/s
 const MAX_STEPS = 100; // limite de etapas por treino na Garmin
 const NOTE_MAX = 512;
 
+// No app, título e nome das etapas aparecem sempre em maiúsculas; na Garmin fica igual.
+const upper = (s: string) => s.toLocaleUpperCase('pt-BR');
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 const speed = (sPerKm: number) => round(1000 / sPerKm, 3);
 
@@ -78,7 +80,7 @@ export function toGarminWorkout(w: ExportWorkout) {
       type: 'WorkoutStep',
       stepOrder: ++order,
       intensity: intensity(s.kind, inRepeat),
-      description: s.name?.trim() ? s.name.trim().slice(0, NOTE_MAX) : null,
+      description: s.name?.trim() ? upper(s.name.trim()).slice(0, NOTE_MAX) : null,
       durationType: d.type === 'time' ? 'TIME' : d.type === 'distance' ? 'DISTANCE' : 'OPEN',
       durationValue: d.type === 'time' ? Math.round(d.seconds) : d.type === 'distance' ? Math.round(d.meters) : null,
       durationValueType: d.type === 'distance' ? 'METER' : null,
@@ -106,7 +108,7 @@ export function toGarminWorkout(w: ExportWorkout) {
 
   const steps = w.steps.map(block);
   return {
-    workoutName: (w.name?.trim() || 'Treino Gryt').slice(0, 100),
+    workoutName: upper(w.name?.trim() || 'Treino Gryt').slice(0, 100),
     description: null,
     sport: 'RUNNING',
     workoutProvider: 'Gryt',
