@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
@@ -23,9 +23,12 @@ export default function ScheduleSheet({ workout, initialDay, onDone, onClose }: 
   const [planned, setPlanned] = useState<Set<DayKey>>(new Set());
   const [saving, setSaving] = useState(false);
   const [width, setWidth] = useState(0);
+  // Ids dos agendamentos desta abertura: uma nova tentativa depois de erro não duplica.
+  const ids = useRef<Record<DayKey, string>>({});
 
   useEffect(() => {
     if (!workout) return;
+    ids.current = {};
     setSelected(initialDay && initialDay >= today ? [initialDay] : []);
     setView(monthOf(initialDay ?? today));
   }, [workout, initialDay, today]);
@@ -52,7 +55,7 @@ export default function ScheduleSheet({ workout, initialDay, onDone, onClose }: 
     setSaving(true);
     try {
       const templateId = workout.templateId !== undefined ? workout.templateId : workout.id;
-      await scheduleWorkoutOnDays({ templateId, name: workout.name, steps: workout.steps }, [...selected].sort());
+      await scheduleWorkoutOnDays({ templateId, name: workout.name, steps: workout.steps }, [...selected].sort(), ids.current);
       onDone();
     } catch (e) {
       console.warn('scheduleWorkoutOnDays falhou', e);

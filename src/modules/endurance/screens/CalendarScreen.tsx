@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeableRow } from '../../../core/components/SwipeableRow';
@@ -37,6 +37,7 @@ export default function CalendarScreen() {
   const [failed, setFailed] = useState(false);
   const [planned, setPlanned] = useState<PlannedWorkout[]>([]);
   const [picking, setPicking] = useState(false);
+  const pendingIds = useRef<Record<string, Record<DayKey, string>>>({});
   const ctx = useTrainingContext();
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
@@ -138,7 +139,11 @@ export default function CalendarScreen() {
   async function pick(w: Workout) {
     setPicking(false);
     try {
-      await scheduleWorkoutOnDays({ templateId: w.id, name: w.name, steps: w.steps }, [selected]);
+      // Mesmo treino no mesmo dia reaproveita o id: tentar de novo depois de erro não duplica.
+      const key = `${w.id}|${selected}`;
+      pendingIds.current[key] ??= {};
+      await scheduleWorkoutOnDays({ templateId: w.id, name: w.name, steps: w.steps }, [selected], pendingIds.current[key]);
+      delete pendingIds.current[key];
       await load();
     } catch (e) {
       console.warn('scheduleWorkoutOnDays falhou', e);

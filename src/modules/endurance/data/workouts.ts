@@ -1,6 +1,7 @@
 import { supabase } from '../../../core/supabase';
 import type { DayKey } from '../domain/calendar';
 import { parseBlocks, type Workout } from '../domain/workout';
+import * as Crypto from 'expo-crypto';
 import { removePlannedFromGarmin, syncPlannedToGarmin } from './garminSync';
 
 // Biblioteca de treinos (tabela workouts) e treinos agendados no calendário (tabela planned_workouts).
@@ -97,14 +98,28 @@ export async function updatePlanned(id: string, w: { name: string; steps: Workou
   void syncPlannedToGarmin([toPlanned(data)]);
 }
 
-/** Agenda uma cópia do treino em cada dia. templateId = treino da biblioteca de origem (null se não houver). */
+/**
+ * Agenda uma cópia do treino em cada dia. templateId = treino da biblioteca de origem (null se não houver).
+ * ids: id de cada agendamento, gerado no app e reaproveitado ao tentar de novo. Se a resposta de uma
+ * tentativa se perder depois de gravar, a nova tentativa grava por cima em vez de duplicar.
+ */
 export async function scheduleWorkoutOnDays(
   w: { templateId: string | null; name: string; steps: Workout['steps'] },
   days: DayKey[],
+  ids: Record<DayKey, string> = {},
 ): Promise<void> {
   if (!days.length) return;
-  const rows = days.map((day) => ({ workout_id: w.templateId, day, name: w.name, steps: w.steps }));
-  const { data, error } = await supabase.from('planned_workouts').insert(rows).select(PLANNED_COLUMNS);
+  const rows = days.map((day) => ({
+    id: (ids[day] ??= Crypto.randomUUID()),
+    workout_id: w.templateId,
+    day,
+    name: w.name,
+    steps: w.steps,
+  }));
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .upsert(rows, { onConflict: 'id' })
+    .select(PLANNED_COLUMNS);
   if (error) throw error;
   void syncPlannedToGarmin((data ?? []).map(toPlanned));
 }
