@@ -14,11 +14,15 @@ import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
 import { activityDayKey, daysRange, formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
 import WeekPanel from '../components/WeekPanel';
+import LoadCard from '../components/LoadCard';
+import { fetchGarminConnection } from '../data/garmin';
+import { computeLoad, loadWindowStart } from '../domain/load';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
 type Data = { todayRuns: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
+type LoadData = { history: ActivitySummary[]; connectedAt: string | null };
 
 // Aba Home: métricas no topo, semanas (deslizando), treino do dia e última corrida.
 export default function TodayScreen() {
@@ -29,6 +33,7 @@ export default function TodayScreen() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [loadData, setLoadData] = useState<LoadData | null>(null);
   const ctx = useTrainingContext();
 
   const load = useCallback(async () => {
@@ -36,6 +41,13 @@ export default function TodayScreen() {
     if (now !== today) setToday(now);
     setReloadKey((k) => k + 1);
     const { from, to } = daysRange([now]);
+    // Histórico para fitness/fadiga: falha aqui não derruba o resto da Home.
+    Promise.all([
+      fetchActivitiesBetween(daysRange([loadWindowStart(now)]).from, to),
+      fetchGarminConnection().catch(() => null),
+    ])
+      .then(([history, conn]) => setLoadData({ history, connectedAt: conn?.connectedAt ?? null }))
+      .catch((e) => console.warn('histórico de carga falhou', e));
     try {
       const [todayRuns, latest, planned] = await Promise.all([
         fetchActivitiesBetween(from, to),
@@ -75,6 +87,11 @@ export default function TodayScreen() {
   const { doneBy, loose } = pairDone(data?.planned ?? [], todayActivities);
   const latest = data?.latest && !todayActivities.some((a) => a.id === data.latest?.id) ? data.latest : null;
 
+  const loadSummary = useMemo(
+    () => (loadData ? computeLoad(loadData.history, ctx.profile, today, loadData.connectedAt) : null),
+    [loadData, ctx.profile, today],
+  );
+
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
 
   return (
@@ -93,14 +110,7 @@ export default function TodayScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
-            <View style={styles.card}>
-              <Text style={styles.cardLabel}>CARGA</Text>
-              <View style={styles.statsRow}>
-                <Stat label="FITNESS" value="—" />
-                <Stat label="FADIGA" value="—" />
-                <Stat label="FORMA" value="—" />
-              </View>
-            </View>
+            <LoadCard load={loadSummary} />
 
             <WeekPanel
               today={today}
@@ -153,17 +163,6 @@ export default function TodayScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ flex: 1 }}>
-      <Text style={[styles.statValue, value === '—' && styles.statEmpty]} numberOfLines={1}>
-        {value}
-      </Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
@@ -171,13 +170,6 @@ const styles = StyleSheet.create({
   header: { marginBottom: spacing.md },
   date: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.textMuted, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
-  cardLabel: {
-    ...typography.tiny,
-    fontFamily: mono,
-    letterSpacing: 2,
-    color: colors.primary,
-    marginBottom: spacing.md,
-  },
   sectionLabel: {
     ...typography.tiny,
     fontFamily: mono,
@@ -186,10 +178,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.md,
   },
-  statsRow: { flexDirection: 'row' },
-  statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
-  statEmpty: { color: colors.textSubtle },
-  statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
   emptyCard: { paddingVertical: spacing.xl },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center' },
 });
