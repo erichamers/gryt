@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import ScheduleSheet from '../components/ScheduleSheet';
 import StepEditorSheet from '../components/StepEditorSheet';
+import { WheelColumn, WheelPanel } from '../components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
 import {
   deleteWorkout,
@@ -30,11 +31,14 @@ import {
   type Context,
   type StepKind,
   type Workout,
+  type RepeatBlock,
   type WorkoutBlock,
   type WorkoutStep,
 } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
+
+const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutBuilder'>;
 type Route = RouteProp<EnduranceStackParamList, 'WorkoutBuilder'>;
@@ -59,6 +63,7 @@ export default function WorkoutBuilderScreen() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [scheduling, setScheduling] = useState<Workout | null>(null);
   const [justScheduled, setJustScheduled] = useState(false);
+  const [countFor, setCountFor] = useState<number | null>(null);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
@@ -151,22 +156,12 @@ export default function WorkoutBuilderScreen() {
     update([...blocks, defaultRepeat()]);
   }
 
-  function setCount(i: number, text: string) {
+  function setCount(i: number, n: number) {
     const r = blocks[i];
     if (!isRepeat(r)) return;
-    const n = Number(text.replace(/\D/g, '').slice(0, 2));
     const next = blocks.slice();
     next[i] = { ...r, count: n };
     update(next);
-  }
-
-  function fixCount(i: number) {
-    const r = blocks[i];
-    if (isRepeat(r) && r.count < 1) {
-      const next = blocks.slice();
-      next[i] = { ...r, count: 1 };
-      update(next);
-    }
   }
 
   function repeatMenu(i: number) {
@@ -306,6 +301,7 @@ export default function WorkoutBuilderScreen() {
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
           keyboardShouldPersistTaps="always"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <TextInput
@@ -345,18 +341,17 @@ export default function WorkoutBuilderScreen() {
             isRepeat(b) ? (
               <View key={b.id} style={styles.repeat}>
                 <View style={styles.repeatHeader}>
-                  <View style={styles.countRow}>
-                    <TextInput
-                      style={styles.count}
-                      value={b.count ? String(b.count) : ''}
-                      onChangeText={(v) => setCount(i, v)}
-                      onBlur={() => fixCount(i)}
-                      keyboardType="number-pad"
-                      maxLength={2}
-                      selectionColor={colors.primary}
-                    />
+                  <Pressable
+                    style={styles.countRow}
+                    hitSlop={10}
+                    onPress={() => {
+                      nameRef.current?.blur();
+                      setCountFor(i);
+                    }}
+                  >
+                    <Text style={styles.count}>{b.count}</Text>
                     <Text style={styles.countX}>×</Text>
-                  </View>
+                  </Pressable>
                   <Pressable onPress={() => repeatMenu(i)} hitSlop={12}>
                     <Text style={styles.more}>···</Text>
                   </Pressable>
@@ -419,6 +414,16 @@ export default function WorkoutBuilderScreen() {
         onDelete={deleteStep}
         onClose={() => setEditing(null)}
       />
+      <WheelPanel visible={countFor !== null} onClose={() => setCountFor(null)}>
+        {countFor !== null && isRepeat(blocks[countFor]) && (
+          <WheelColumn
+            value={(blocks[countFor] as RepeatBlock).count}
+            values={REPEAT_COUNTS}
+            unit="×"
+            onChange={(n) => setCount(countFor, n)}
+          />
+        )}
+      </WheelPanel>
       <ScheduleSheet workout={scheduling} onDone={scheduled} onClose={() => setScheduling(null)} />
     </View>
   );
