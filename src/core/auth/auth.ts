@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -46,6 +47,41 @@ export async function signInWithGoogle() {
 }
 
   return result;
+}
+
+// Sign in with Apple nativo (só iPhone). A Apple só manda o nome no primeiro login: guardamos no perfil.
+export async function signInWithApple() {
+  const credential = await AppleAuthentication.signInAsync({
+    requestedScopes: [
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ],
+  });
+  if (!credential.identityToken) throw new Error('Apple sem identityToken');
+  const { error } = await supabase.auth.signInWithIdToken({
+    provider: 'apple',
+    token: credential.identityToken,
+  });
+  if (error) throw error;
+  const name = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ');
+  if (name) await supabase.auth.updateUser({ data: { full_name: name } });
+}
+
+export function isAppleCanceled(e: unknown): boolean {
+  return (e as { code?: string })?.code === 'ERR_REQUEST_CANCELED';
+}
+
+// Exclui a conta: revoga a Garmin e apaga os arquivos dela, depois apaga o usuário (cascade no banco)
+// e limpa os dados locais.
+export async function deleteAccount() {
+  const { error: garminError } = await supabase.functions.invoke('garmin-disconnect', {
+    body: { delete_data: true },
+  });
+  if (garminError) console.warn('garmin-disconnect', garminError);
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw error;
+  await supabase.auth.signOut({ scope: 'local' });
+  await AsyncStorage.clear();
 }
 
 export async function signOut() {

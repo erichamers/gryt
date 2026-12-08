@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
-import { signOut } from '../auth/auth';
+import { deleteAccount, signOut } from '../auth/auth';
 import { colors, spacing, typography } from '../theme';
 
 // Perfil comum a todos os módulos: conta e botão de sair.
@@ -48,9 +48,30 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
         <Text style={styles.signOutText}>Sair</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity style={styles.deleteButton} onPress={confirmDeleteAccount} hitSlop={8}>
+        <Text style={styles.deleteText}>Excluir conta</Text>
+      </TouchableOpacity>
+
       <Text style={styles.version}>{versionLabel()}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function confirmDeleteAccount() {
+  Alert.alert(
+    'Excluir conta?',
+    'Suas corridas, treinos e perfil serão apagados e a Garmin será desconectada. Não dá para desfazer.',
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: () => {
+          deleteAccount().catch(() => Alert.alert('Não foi possível excluir a conta.'));
+        },
+      },
+    ],
   );
 }
 
@@ -112,6 +133,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signOutText: { ...typography.label, color: colors.danger },
+  deleteButton: { alignSelf: 'center', marginTop: spacing.xl },
+  deleteText: { ...typography.small, color: colors.textSubtle },
   version: {
     fontFamily: 'DMMono_400Regular',
     fontSize: 11,

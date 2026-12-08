@@ -1,13 +1,31 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { signInWithGoogle } from './auth';
+import { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { isAppleCanceled, signInWithApple, signInWithGoogle } from './auth';
 import { colors, spacing, typography } from '../theme';
 import { Logo } from '../components/Logo';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
+  }, []);
+
+  async function handleAppleSignIn() {
+    try {
+      setLoading(true);
+      await signInWithApple();
+    } catch (e) {
+      if (!isAppleCanceled(e)) Alert.alert('Erro', 'Não foi possível fazer login. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleGoogleSignIn() {
     try {
@@ -28,6 +46,15 @@ export default function LoginScreen() {
       </View>
 
       <View style={styles.footer}>
+        {appleAvailable && (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={12}
+            style={styles.appleButton}
+            onPress={handleAppleSignIn}
+          />
+        )}
         <TouchableOpacity
           style={styles.googleButton}
           onPress={handleGoogleSignIn}
@@ -64,11 +91,15 @@ const styles = StyleSheet.create({
   footer: {
     gap: spacing.md,
   },
+  appleButton: {
+    height: 54,
+  },
   googleButton: {
     backgroundColor: colors.primary,
     borderRadius: 12,
-    paddingVertical: spacing.lg,
+    height: 54,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   googleButtonText: {
     ...typography.label,
