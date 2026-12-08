@@ -31,7 +31,6 @@
     var now = Date.now(), today = new Date(); today.setHours(0, 0, 0, 0);
     $('kTotal').textContent = all.length;
     $('kGarmin').textContent = all.filter(function (r) { return r.watch === 'garmin'; }).length;
-    $('kAndroid').textContent = all.filter(function (r) { return r.phone === 'android'; }).length;
     $('k7').textContent = all.filter(function (r) { return now - new Date(r.created_at) < 7 * 864e5; }).length;
     $('kToday').textContent = all.filter(function (r) { return new Date(r.created_at) >= today; }).length;
     var counts = {};
