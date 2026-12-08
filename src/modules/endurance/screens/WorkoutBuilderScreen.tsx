@@ -7,7 +7,7 @@ import { colors, spacing } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
-import { todayKey, type DayKey } from '../domain/calendar';
+import { formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
 import {
   deleteWorkout,
   fetchPlanned,
@@ -306,6 +306,9 @@ export default function WorkoutBuilderScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          {plannedDay ?? params?.day ? (
+            <Text style={styles.day}>{formatDayTitle((plannedDay ?? params?.day)!).toUpperCase()}</Text>
+          ) : null}
           <TextInput
             ref={nameRef}
             style={styles.name}
@@ -549,6 +552,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteAfterDone: { marginTop: 10 },
+  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.primary, marginBottom: spacing.xs },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
   doneBtnOn: { borderColor: colors.primary },
