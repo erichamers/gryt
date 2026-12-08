@@ -57,6 +57,14 @@
     });
   });
 
+  // Botões que levam ao formulário: rola até ele e já deixa o e-mail pronto pra digitar.
+  document.querySelectorAll('a[href="#beta"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var email = document.querySelector('#beta input[name=email]');
+      if (email) setTimeout(function () { email.focus({ preventScroll: true }); }, 600);
+    });
+  });
+
   // Topo fica sólido ao rolar
   var top = document.getElementById('top');
   function onScroll() { top.classList.toggle('solid', window.scrollY > 40); }
