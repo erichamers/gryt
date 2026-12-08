@@ -3,6 +3,8 @@
 // Envia um e-mail de aviso para contato@gryt.com.br via Resend.
 // Secret necessário: RESEND_API_KEY (Edge Functions > Secrets).
 
+const PHONE: Record<string, string> = { iphone: 'iPhone', android: 'Android' };
+
 const WATCH: Record<string, string> = {
   garmin: 'Garmin', apple: 'Apple Watch', coros: 'Coros', polar: 'Polar',
   samsung: 'Samsung', outro: 'Outro', nenhum: 'Não usa relógio',
@@ -29,6 +31,7 @@ Deno.serve(async (req) => {
   const linhas = [
     `E-mail: ${r.email}`,
     `Relógio: ${WATCH[r.watch] ?? '—'}`,
+    `Celular: ${PHONE[r.phone] ?? '—'}`,
     `Origem: ${r.source ?? '—'}`,
     `Quando: ${quando}`,
     ...(total ? [`Total na lista: ${total}`] : []),
