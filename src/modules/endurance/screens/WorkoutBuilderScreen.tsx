@@ -506,12 +506,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
   deleteBtn: {
     marginTop: spacing.xxxl,
     borderWidth: 1,
