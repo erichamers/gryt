@@ -1,6 +1,7 @@
 (function () {
   var SUPABASE_URL = 'https://vueoehpextmueaxzeznh.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1ZW9laHBleHRtdWVheHplem5oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5MjkxOTEsImV4cCI6MjA5NTUwNTE5MX0.0Zl8Drd5sPrdJGwrQNST8AU6V0WRScCgB1NqFaME9CI';
+  var PHONE = { iphone: 'iPhone', android: 'Android' };
   var WATCH = { garmin: 'Garmin', apple: 'Apple Watch', coros: 'Coros', polar: 'Polar', samsung: 'Samsung', outro: 'Outro', nenhum: 'Sem relógio' };
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -21,7 +22,7 @@
       return (!q || r.email.toLowerCase().indexOf(q) >= 0) && (!w || (r.watch || '') === w);
     });
     $('rows').innerHTML = list.map(function (r) {
-      return '<tr><td>' + esc(r.email) + '</td><td>' + esc(WATCH[r.watch] || '—') + '</td><td class="mono">' + esc(r.source || '—') + '</td><td class="mono">' + fmt(r.created_at) + '</td></tr>';
+      return '<tr><td>' + esc(r.email) + '</td><td>' + esc(WATCH[r.watch] || '—') + '</td><td>' + esc(PHONE[r.phone] || '—') + '</td><td class="mono">' + esc(r.source || '—') + '</td><td class="mono">' + fmt(r.created_at) + '</td></tr>';
     }).join('');
     $('empty').hidden = list.length > 0;
   }
@@ -30,6 +31,7 @@
     var now = Date.now(), today = new Date(); today.setHours(0, 0, 0, 0);
     $('kTotal').textContent = all.length;
     $('kGarmin').textContent = all.filter(function (r) { return r.watch === 'garmin'; }).length;
+    $('kAndroid').textContent = all.filter(function (r) { return r.phone === 'android'; }).length;
     $('k7').textContent = all.filter(function (r) { return now - new Date(r.created_at) < 7 * 864e5; }).length;
     $('kToday').textContent = all.filter(function (r) { return new Date(r.created_at) >= today; }).length;
     var counts = {};
@@ -42,7 +44,7 @@
 
   async function load() {
     $('appErr').hidden = true;
-    var res = await sb.from('waitlist').select('email,watch,source,created_at').order('created_at', { ascending: false });
+    var res = await sb.from('waitlist').select('email,watch,phone,source,created_at').order('created_at', { ascending: false });
     if (res.error) {
       $('appErr').textContent = 'Erro ao ler a lista: ' + res.error.message;
       $('appErr').hidden = false;
@@ -53,8 +55,8 @@
   }
 
   function csv() {
-    var lines = [['email', 'relogio', 'origem', 'data']].concat(all.map(function (r) {
-      return [r.email, r.watch || '', r.source || '', r.created_at];
+    var lines = [['email', 'relogio', 'celular', 'origem', 'data']].concat(all.map(function (r) {
+      return [r.email, r.watch || '', r.phone || '', r.source || '', r.created_at];
     })).map(function (row) { return row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); });
     var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');

@@ -65,6 +65,12 @@ body.landing{margin:0;background:var(--black);color:var(--white);font-family:'DM
 .wl select{flex:0 1 200px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#888 50%),linear-gradient(135deg,#888 50%,transparent 50%);background-position:calc(100% - 22px) 52%,calc(100% - 16px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px;color:#ccc}
 .wl input:focus,.wl select:focus{border-color:var(--green)}
 .wl input::placeholder{color:#777}
+.wl .os{flex:1 1 220px;display:flex;gap:4px;padding:4px;background:rgba(17,17,17,.9);border:1px solid var(--border);border-radius:999px}
+.wl .os label{flex:1;position:relative;cursor:pointer}
+.wl .os input{position:absolute;opacity:0;width:1px;height:1px;flex:none;padding:0;border:0}
+.wl .os span{display:block;text-align:center;font-family:'DM Sans',sans-serif;font-size:16px;color:#ccc;border-radius:999px;padding:7px 12px;border:1px solid transparent;transition:border-color .15s,color .15s}
+.wl .os input:checked+span{border-color:var(--green);color:var(--green)}
+.wl .os input:focus-visible+span{outline:1px solid var(--green);outline-offset:2px}
 .wl .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .wl-note{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;color:#888;margin-top:14px}
 .wl-note a{color:#bbb}
@@ -121,7 +127,8 @@ section.block{padding:120px 0}
 .beta{padding:120px 0}
 .beta h2{font-size:clamp(56px,8vw,112px);margin:14px 0 18px}
 .beta p.sub{color:#bdbdbd;font-size:19px;max-width:560px;margin:0 0 36px}
-.beta .wl{max-width:760px}
+.beta .wl{max-width:640px}
+@media (min-width:521px){.beta .wl>input[type=email],.beta .wl>select,.beta .wl>.os,.beta .wl>.btn{flex:1 1 calc(50% - 5px)}}
 .perks{display:flex;flex-wrap:wrap;gap:12px 36px;margin:44px 0 0;padding:0;list-style:none}
 .perks li{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#aaa}
 .perks li::before{content:"■ ";color:var(--green);font-size:9px;vertical-align:2px}
@@ -173,7 +180,7 @@ section.block{padding:120px 0}
 }
 @media (max-width:520px){
   .top nav{gap:14px}
-  .wl select,.wl input,.wl .btn{flex:1 1 100%}
+  .wl select,.wl input,.wl .os,.wl .btn{flex:1 1 100%}
   .cal{gap:4px}
   .cal{min-width:600px}
   .cal .c{min-height:80px}

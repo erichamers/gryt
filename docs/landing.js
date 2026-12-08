@@ -36,6 +36,7 @@
         body: JSON.stringify({
           email: email,
           watch: form.watch ? form.watch.value || null : null,
+          phone: (form.querySelector('input[name=phone]:checked') || {}).value || null,
           source: form.dataset.source + (utm() ? ':' + utm() : '')
         })
       }).then(function (r) {
