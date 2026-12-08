@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, Image, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { isAppleCanceled, signInWithApple, signInWithGoogle } from './auth';
@@ -9,6 +9,8 @@ import { Logo } from '../components/Logo';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
+  // Tamanho explícito da tela: com % ou só insets o iOS desenhava a foto estreita ou no tamanho natural.
+  const { width, height } = useWindowDimensions();
   const [loading, setLoading] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -41,9 +43,9 @@ export default function LoginScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Image source={require('../../../assets/login-bg.jpg')} style={styles.background} resizeMode="cover" />
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <View style={[styles.backdrop, { width, height }]} pointerEvents="none">
+        <Image source={require('../../../assets/login-bg.jpg')} style={[styles.background, { width, height }]} resizeMode="cover" />
+        <Svg style={styles.backdrop} width={width} height={height}>
           <Defs>
             <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor="#000" stopOpacity={1} />
@@ -52,7 +54,7 @@ export default function LoginScreen() {
               <Stop offset="0.88" stopColor="#000" stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
+          <Rect x={0} y={0} width={width} height={height} fill="url(#fade)" />
         </Svg>
       </View>
       <View style={styles.header}>
@@ -100,8 +102,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 60,
   },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
   background: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
     opacity: 0.45,
   },
   header: {
