@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, Image } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { isAppleCanceled, signInWithApple, signInWithGoogle } from './auth';
 import { colors, spacing, typography } from '../theme';
@@ -40,6 +41,18 @@ export default function LoginScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.lg }]}>
+      <Image source={require('../../../assets/login-bg.jpg')} style={styles.background} resizeMode="cover" />
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#000" stopOpacity={1} />
+            <Stop offset="0.35" stopColor="#000" stopOpacity={0.2} />
+            <Stop offset="0.6" stopColor="#000" stopOpacity={0.35} />
+            <Stop offset="0.88" stopColor="#000" stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
+      </Svg>
       <View style={styles.header}>
         <Logo size={64} />
         <Text style={styles.tagline}>Treine com propósito</Text>
@@ -78,6 +91,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenHorizontal,
     justifyContent: 'space-between',
     paddingBottom: 60,
+  },
+  background: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    opacity: 0.45,
   },
   header: {
     alignItems: 'flex-start',
