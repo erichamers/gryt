@@ -113,6 +113,13 @@ export default function ActivityDetailScreen() {
             <Stat label="CADÊNCIA" value={formatInt(activity.avgCadenceSpm)} unit="spm" />
           </View>
 
+          {activity.fitPath && (
+            <Pressable style={styles.linkRow} onPress={() => navigation.navigate('ActivityAdvanced', { id })}>
+              <Text style={styles.linkText}>DADOS AVANÇADOS</Text>
+              <Text style={styles.linkChevron}>›</Text>
+            </Pressable>
+          )}
+
           {activity.laps.length > 0 && (
             <View style={styles.card}>
               <Text style={styles.cardLabel}>LAPS</Text>
@@ -184,6 +191,18 @@ const styles = StyleSheet.create({
   statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1.5, color: colors.textSubtle, marginBottom: 4 },
   statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
   statUnit: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: spacing.lg,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  linkText: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary },
+  linkChevron: { fontSize: 22, lineHeight: 24, color: colors.textMuted },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
   cardLabel: {
     ...typography.tiny,

@@ -1,4 +1,5 @@
 import { supabase } from '../../../core/supabase';
+import { parseAdvancedData, type AdvancedData } from '../domain/advancedData';
 
 // Atividades recebidas da Garmin (tabela activities, preenchida pela Edge Function garmin-webhook).
 export type Lap = {
@@ -143,4 +144,23 @@ export async function countDeletedActivities(): Promise<number> {
     .not('deleted_at', 'is', null);
   if (error) throw error;
   return count ?? 0;
+}
+
+const advancedCache = new Map<string, Promise<AdvancedData>>();
+
+/** Baixa o .FIT original da corrida e extrai os dados avançados (guardado em memória por arquivo). */
+export function fetchAdvancedData(fitPath: string): Promise<AdvancedData> {
+  let p = advancedCache.get(fitPath);
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await supabase.storage.from('activity-files').createSignedUrl(fitPath, 60);
+      if (error) throw error;
+      const res = await fetch(data.signedUrl);
+      if (!res.ok) throw new Error(`download FIT ${res.status}`);
+      return parseAdvancedData(new Uint8Array(await res.arrayBuffer()));
+    })();
+    p.catch(() => advancedCache.delete(fitPath));
+    advancedCache.set(fitPath, p);
+  }
+  return p;
 }

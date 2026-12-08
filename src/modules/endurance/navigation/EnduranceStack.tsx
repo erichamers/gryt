@@ -4,6 +4,7 @@ import TodayScreen from '../screens/TodayScreen';
 import CalendarScreen from '../screens/CalendarScreen';
 import ActivityDetailScreen from '../screens/ActivityDetailScreen';
 import ActivityShareScreen from '../screens/ActivityShareScreen';
+import ActivityAdvancedScreen from '../screens/ActivityAdvancedScreen';
 import WorkoutBuilderScreen from '../screens/WorkoutBuilderScreen';
 import WorkoutLibraryScreen from '../screens/WorkoutLibraryScreen';
 
@@ -16,6 +17,7 @@ export function EnduranceTodayStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Today" component={TodayScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
+      <Stack.Screen name="ActivityAdvanced" component={ActivityAdvancedScreen} />
       <Stack.Screen
         name="ActivityShare"
         component={ActivityShareScreen}
@@ -32,6 +34,7 @@ export function EnduranceCalendarStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="Calendar" component={CalendarScreen} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
+      <Stack.Screen name="ActivityAdvanced" component={ActivityAdvancedScreen} />
       <Stack.Screen
         name="ActivityShare"
         component={ActivityShareScreen}
