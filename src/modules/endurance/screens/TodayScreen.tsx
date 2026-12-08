@@ -8,6 +8,7 @@ import { colors, spacing, typography } from '../../../core/theme';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
+import { pairDone } from '../domain/done';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
@@ -71,6 +72,7 @@ export default function TodayScreen() {
     () => (data?.todayRuns ?? []).filter((a) => activityDayKey(a.startTime, a.utcOffsetS) === today),
     [data, today],
   );
+  const { doneBy, loose } = pairDone(data?.planned ?? [], todayActivities);
   const latest = data?.latest && !todayActivities.some((a) => a.id === data.latest?.id) ? data.latest : null;
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
@@ -117,18 +119,21 @@ export default function TodayScreen() {
                   workout={p.workout}
                   ctx={ctx}
                   label="PLANEJADO"
-                  onPress={() => navigation.navigate('WorkoutBuilder', { plannedId: p.id })}
+                  done={!!doneBy[p.id]}
+                  onPress={() =>
+                    doneBy[p.id] ? open(doneBy[p.id].id) : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
+                  }
                 />
               </View>
             ))}
-            {todayActivities.length === 0 ? (
+            {loose.length === 0 ? (
               data.planned.length ? null : (
                 <View style={[styles.card, styles.emptyCard]}>
                   <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino para hoje.'}</Text>
                 </View>
               )
             ) : (
-              todayActivities.map((a) => (
+              loose.map((a) => (
                 <View key={a.id} style={{ marginBottom: spacing.md }}>
                   <ActivityRow activity={a} onPress={() => open(a.id)} />
                 </View>

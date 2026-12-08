@@ -11,6 +11,7 @@ import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
+import { pairDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
 import type { Workout } from '../domain/workout';
@@ -134,6 +135,7 @@ export default function CalendarScreen() {
 
   const dayActivities = byDay[selected] ?? [];
   const dayPlanned = planned.filter((p) => p.day === selected);
+  const { doneBy, loose } = pairDone(dayPlanned, dayActivities);
 
   // Pelo + do dia o treino já vai direto para o dia selecionado (cópia independente do da biblioteca).
   async function pick(w: Workout) {
@@ -199,19 +201,24 @@ export default function CalendarScreen() {
                 workout={p.workout}
                 ctx={ctx}
                 label="PLANEJADO"
-                onPress={() => navigation.navigate('WorkoutBuilder', { plannedId: p.id })}
+                done={!!doneBy[p.id]}
+                onPress={() =>
+                  doneBy[p.id]
+                    ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })
+                    : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
+                }
               />
             </SwipeableRow>
           </View>
         ))}
         {activities === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
-        ) : dayActivities.length === 0 ? (
+        ) : loose.length === 0 ? (
           dayPlanned.length ? null : (
             <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
           )
         ) : (
-          dayActivities.map((a) => (
+          loose.map((a) => (
             <View key={a.id} style={{ marginBottom: spacing.md }}>
               <ActivityRow activity={a} onPress={() => navigation.navigate('ActivityDetail', { id: a.id })} />
             </View>
