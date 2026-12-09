@@ -352,7 +352,7 @@ export default function WorkoutBuilderScreen() {
 
           {draft?.imageUri ? (
             <Pressable onPress={() => setShowOriginal(true)} style={styles.original}>
-              <Image source={{ uri: draft.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <OriginalThumb uri={draft.imageUri} />
               <Text style={styles.originalLabel}>ORIGINAL</Text>
             </Pressable>
           ) : null}
@@ -501,6 +501,24 @@ function StepRow({
 }
 
 const mono = 'DMMono_400Regular';
+
+/** Miniatura da imagem importada mostrando o topo (onde costuma estar o título do treino). */
+function OriginalThumb({ uri }: { uri: string }) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    Image.getSize(uri, (w, h) => setRatio(h / w), () => setRatio(null));
+  }, [uri]);
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {ratio && width ? (
+        <Image source={{ uri }} style={{ width, height: width * ratio }} />
+      ) : (
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      )}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },

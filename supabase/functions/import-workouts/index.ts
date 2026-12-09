@@ -196,18 +196,35 @@ const keyOf = (d: Date) => d.toISOString().slice(0, 10);
  * de segunda a domingo colada no meio da semana), vai tudo para a semana que vem.
  * Data explícita no texto vale mais que o dia da semana. O atleta ajusta na revisão (‹ ›).
  */
+/**
+ * A data do texto vale quando bate com o dia da semana (ou não há dia da semana).
+ * Se não bate ("SEG 15/12" sendo 15/12 uma terça: planilha copiada de outro ano), vale o dia da semana.
+ */
+function dateOk(w: AiWorkout): boolean {
+  if (!w.date || !/^\d{4}-\d{2}-\d{2}$/.test(w.date)) return false;
+  if (!w.weekday) return true;
+  return ((parseDay(w.date).getUTCDay() + 6) % 7) + 1 === w.weekday;
+}
+
 function datesFor(list: AiWorkout[], today: string): (string | null)[] {
   const t = parseDay(today);
   const dow = ((t.getUTCDay() + 6) % 7) + 1; // 1 = segunda
   const valid = (w: AiWorkout) => !!w.weekday && w.weekday >= 1 && w.weekday <= 7;
-  const earliest = Math.min(...list.filter((w) => valid(w) && !w.date).map((w) => w.weekday!));
+  const earliest = Math.min(...list.filter((w) => valid(w) && !dateOk(w)).map((w) => w.weekday!));
   const nextWeek = earliest < dow;
   const monday = new Date(t.getTime() - (dow - 1) * DAY_MS + (nextWeek ? 7 * DAY_MS : 0));
   return list.map((w) => {
-    if (w.date && /^\d{4}-\d{2}-\d{2}$/.test(w.date)) return w.date;
+    if (dateOk(w)) return w.date!;
     if (!valid(w)) return null;
     return keyOf(new Date(monday.getTime() + (w.weekday! - 1) * DAY_MS));
   });
+}
+
+function sniffImage(b64: string): (typeof IMAGE_TYPES)[number] | null {
+  if (b64.startsWith('iVBOR')) return 'image/png';
+  if (b64.startsWith('/9j/')) return 'image/jpeg';
+  if (b64.startsWith('UklGR')) return 'image/webp';
+  return null;
 }
 
 // ---------- Handler ----------
@@ -228,7 +245,8 @@ Deno.serve(handler(async (req) => {
   const content: Anthropic.ContentBlockParam[] = [];
   let source = 'text';
   if (body.image?.data) {
-    const mediaType = IMAGE_TYPES.find((t) => t === body.image!.mediaType) ?? 'image/jpeg';
+    // O tipo vem do conteúdo (print de iPhone é PNG); o que o app diz é só o plano B.
+    const mediaType = sniffImage(body.image.data) ?? IMAGE_TYPES.find((t) => t === body.image!.mediaType) ?? 'image/jpeg';
     if (body.image.data.length > MAX_FILE_B64) throw new HttpError(413, 'Imagem grande demais.');
     content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: body.image.data } });
     source = 'image';
@@ -247,7 +265,9 @@ Deno.serve(handler(async (req) => {
   if ((count ?? 0) >= DAILY_LIMIT) throw new HttpError(429, 'Limite de importações de hoje atingido.');
 
   const weekday = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][parseDay(today).getUTCDay()];
-  const response = await anthropic.messages.create({
+  let response: Anthropic.Message;
+  try {
+    response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
@@ -267,6 +287,11 @@ Deno.serve(handler(async (req) => {
       },
     ],
   });
+  } catch (e) {
+    console.error('import-workouts: erro da Anthropic', e);
+    await admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok: false, workouts: 0 });
+    throw new HttpError(502, 'Não foi possível ler o treino. Tente de novo.');
+  }
 
   const usage = { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens };
   const log = (ok: boolean, workouts: number) =>

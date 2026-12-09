@@ -77,8 +77,8 @@ export default function ImportScreen() {
     const asset = result.canceled ? null : result.assets[0];
     if (!asset?.base64) return;
     setPreview({ kind: 'image', uri: asset.uri });
-    // Com base64, o seletor entrega JPEG.
-    await read({ kind: 'image', data: asset.base64, mediaType: 'image/jpeg', uri: asset.uri });
+    // Print de iPhone vem em PNG; a função também confere o tipo pelo conteúdo.
+    await read({ kind: 'image', data: asset.base64, mediaType: asset.mimeType ?? 'image/jpeg', uri: asset.uri });
   }
 
   async function camera() {
@@ -90,11 +90,21 @@ export default function ImportScreen() {
       ]);
       return;
     }
-    await readImage(await ImagePicker.launchCameraAsync(IMAGE_OPTIONS));
+    try {
+      await readImage(await ImagePicker.launchCameraAsync(IMAGE_OPTIONS));
+    } catch (e) {
+      console.warn('launchCameraAsync falhou', e);
+      Alert.alert('Não foi possível abrir a câmera.');
+    }
   }
 
   async function photo() {
-    await readImage(await ImagePicker.launchImageLibraryAsync(IMAGE_OPTIONS));
+    try {
+      await readImage(await ImagePicker.launchImageLibraryAsync(IMAGE_OPTIONS));
+    } catch (e) {
+      console.warn('launchImageLibraryAsync falhou', e);
+      Alert.alert('Não foi possível abrir as fotos.');
+    }
   }
 
   async function pdf() {
