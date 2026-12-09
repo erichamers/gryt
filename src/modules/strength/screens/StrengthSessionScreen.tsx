@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { animateLayout } from '../../../core/animateLayout';
+import { listItemLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -118,7 +118,6 @@ export default function StrengthSessionScreen() {
       const list = cur.exercises;
       const i = list.findIndex((x) => x.key === it.key);
       const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) => x.sets.some((y) => !y.done));
-      animateLayout();
       setExpanded(next?.key ?? null);
     }
   }
@@ -227,6 +226,7 @@ export default function StrengthSessionScreen() {
       </View>
 
       <ReorderableList
+        itemLayoutAnimation={listItemLayout}
         data={s.exercises}
         keyExtractor={(it) => it.key}
         onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
@@ -246,7 +246,7 @@ export default function StrengthSessionScreen() {
             item={item}
             mode="live"
             expanded={expanded === item.key}
-            onToggle={() => (animateLayout(), setExpanded(expanded === item.key ? null : item.key))}
+            onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
             onChange={changeItem}
             onRemove={() => removeExercise(item)}
             onThumb={() => setViewing(item.exerciseId)}

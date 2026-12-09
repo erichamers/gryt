@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { animateLayout } from '../../../core/animateLayout';
+import Animated from 'react-native-reanimated';
+import { expandIn, expandOut, listItemLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,6 +100,7 @@ export default function StrengthSummaryScreen() {
         <BackButton onPress={() => navigation.goBack()} />
       </View>
       <ReorderableList
+        itemLayoutAnimation={listItemLayout}
         data={s.exercises}
         keyExtractor={(e) => e.key}
         onReorder={({ from, to }) => reorder(from, to)}
@@ -130,7 +132,7 @@ export default function StrengthSummaryScreen() {
             item={item}
             record={recs.has(item.exerciseId)}
             open={open === item.key}
-            onPress={() => (animateLayout(), setOpen(open === item.key ? null : item.key))}
+            onPress={() => setOpen(open === item.key ? null : item.key)}
           />
         )}
       />
@@ -142,7 +144,9 @@ export default function StrengthSummaryScreen() {
 function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   return (
     <Pressable style={styles.stat} onPress={onPress} disabled={!onPress}>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Text>
       <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
@@ -164,33 +168,38 @@ function SummaryRow({
   const drag = useReorderableDrag();
   const ex = exerciseById(item.exerciseId);
   return (
-    <Pressable onPress={onPress} onLongPress={drag} delayLongPress={250} style={styles.row}>
-      <View style={styles.rowHead}>
-        <Text style={styles.rowName} numberOfLines={1}>
-          {ex.name}
-        </Text>
-        <Text style={[styles.rowRight, record && { color: colors.highlight }]}>
-          {record ? 'RECORDE' : `${item.sets.length} ${item.sets.length === 1 ? 'SÉRIE' : 'SÉRIES'}`}
-        </Text>
-      </View>
-      {open
-        ? item.sets.map((set, i) => (
-            <View key={i} style={styles.setRow}>
-              <Text style={styles.setN}>{i + 1}</Text>
-              <Text style={styles.setVal}>
-                {set.kg !== null ? `${formatKg(set.kg)} kg × ` : ''}
-                {set.reps ?? '—'}
-              </Text>
-            </View>
-          ))
-        : null}
-    </Pressable>
+    <Animated.View layout={listItemLayout} style={styles.clip}>
+      <Pressable onPress={onPress} onLongPress={drag} delayLongPress={250} style={styles.row}>
+        <View style={styles.rowHead}>
+          <Text style={styles.rowName} numberOfLines={1}>
+            {ex.name}
+          </Text>
+          <Text style={[styles.rowRight, record && { color: colors.highlight }]}>
+            {record ? 'RECORDE' : `${item.sets.length} ${item.sets.length === 1 ? 'SÉRIE' : 'SÉRIES'}`}
+          </Text>
+        </View>
+        {open ? (
+          <Animated.View entering={expandIn} exiting={expandOut}>
+            {item.sets.map((set, i) => (
+              <View key={i} style={styles.setRow}>
+                <Text style={styles.setN}>{i + 1}</Text>
+                <Text style={styles.setVal}>
+                  {set.kg !== null ? `${formatKg(set.kg)} kg × ` : ''}
+                  {set.reps ?? '—'}
+                </Text>
+              </View>
+            ))}
+          </Animated.View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
+  clip: { overflow: 'hidden' },
   day: {
     fontFamily: mono,
     fontSize: 12,
@@ -208,7 +217,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontFamily: mono,
     fontSize: 10,
-    letterSpacing: 2,
+    letterSpacing: 1,
     color: colors.primary,
   },
   statValue: {

@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useReorderableDrag } from 'react-native-reorderable-list';
+import Animated from 'react-native-reanimated';
+import { expandIn, expandOut, listItemLayout } from '../../../core/animateLayout';
 import { colors, spacing } from '../../../core/theme';
 import { exerciseById, MUSCLE_LABEL } from '../domain/catalog';
 import { formatClock, formatKg } from '../domain/stats';
@@ -47,7 +49,7 @@ export default function ExerciseCard(p: Props) {
   };
 
   return (
-    <View style={[styles.card, p.expanded && styles.cardOpen]}>
+    <Animated.View layout={listItemLayout} style={[styles.card, p.expanded && styles.cardOpen]}>
       <Pressable onPress={p.onToggle} onLongPress={drag} delayLongPress={250} style={styles.head}>
         <ExerciseThumb id={ex.id} onPress={p.onThumb} />
         <View style={styles.headText}>
@@ -72,7 +74,7 @@ export default function ExerciseCard(p: Props) {
       </Pressable>
 
       {p.expanded ? (
-        <View style={styles.body}>
+        <Animated.View entering={expandIn} exiting={expandOut} style={styles.body}>
           <SetTable
             sets={p.item.sets}
             mode={p.mode}
@@ -95,9 +97,9 @@ export default function ExerciseCard(p: Props) {
           <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
             <Text style={styles.removeText}>Remover exercício</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -112,6 +114,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.surface,
+    overflow: 'hidden',
   },
   cardOpen: { borderColor: colors.primary },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

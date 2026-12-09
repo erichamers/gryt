@@ -13,8 +13,8 @@ const RPE_LABELS: Record<number, string> = {
   6: 'Difícil+',
   7: 'Muito difícil',
   8: 'Muito difícil+',
-  9: 'Quase máximo',
-  10: 'Máximo',
+  9: 'Máximo quase',
+  10: 'Máximo absoluto',
 };
 
 type Props = {
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
-  value: { fontFamily: mono, fontSize: 64, color: colors.text, textAlign: 'center', marginTop: spacing.md },
+  value: { fontFamily: mono, fontSize: 64, color: colors.primary, textAlign: 'center', marginTop: spacing.md },
   word: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.textMuted, textAlign: 'center' },
   slider: { width: '100%', height: 40, marginTop: spacing.lg },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xl },
