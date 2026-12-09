@@ -3,7 +3,7 @@
     "name": "gryt",
     "scheme": "com.erichamers.gryt",
     "slug": "gryt",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -50,7 +50,15 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Gryt abre suas fotos para ler o treino de uma foto ou print que você escolher.",
+          "cameraPermission": "O Gryt usa a câmera para você fotografar um treino e importar para o app.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "eas": {

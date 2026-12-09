@@ -1,15 +1,18 @@
-// Importa treinos de texto livre (WhatsApp, planilha, mensagem do treinador) com IA.
-// Corpo: { text: string, today: 'YYYY-MM-DD' }  (today = data local do aparelho)
+// Importa treinos com IA: texto livre (WhatsApp, planilha, mensagem do treinador), foto/print ou PDF.
+// Corpo: { text?: string, image?: { data: base64, mediaType: 'image/jpeg' | 'image/png' }, pdf?: { data: base64 },
+//          today: 'YYYY-MM-DD' }  (today = data local do aparelho; um dos três conteúdos é obrigatório)
 // Resposta: { workouts: { name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }[] }
 // Nada é salvo aqui: o app mostra uma tela de revisão e salva/agenda só o que o atleta confirmar.
-// Para a IA vai só o texto que o atleta escolheu importar (nenhum dado da Garmin ou do perfil).
-// O texto não é guardado; ai_imports registra só tokens e quantidade, para o limite diário e o custo.
+// Para a IA vai só o conteúdo que o atleta escolheu importar (nenhum dado da Garmin ou do perfil).
+// O conteúdo não é guardado; ai_imports registra só tokens e quantidade, para o limite diário e o custo.
 import Anthropic from 'npm:@anthropic-ai/sdk@^1.18.0';
 import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
 
 // Modelo barato de propósito (decisão do Eric): só trocar para o Sonnet se o Haiku errar nos testes reais.
 const MODEL = Deno.env.get('IMPORT_MODEL') ?? 'claude-haiku-5-5';
 const MAX_TEXT = 6000;
+const MAX_FILE_B64 = 7_000_000; // ~5 MB de arquivo
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const DAILY_LIMIT = 30;
 
 const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
@@ -86,7 +89,8 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = `Você converte treinos de corrida escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria) em treinos estruturados.
+const SYSTEM = `Você converte treinos de corrida escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
+Em imagem ou PDF, leia só o treino prescrito: ignore menus, botões, horários da barra do celular, resultados de corridas já feitas e propagandas.
 
 Regras:
 - Um item em "workouts" por dia/treino de corrida. Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida (musculação, bike, natação).
@@ -210,11 +214,29 @@ function datesFor(list: AiWorkout[], today: string): (string | null)[] {
 
 Deno.serve(handler(async (req) => {
   const user = await requireUser(req);
-  const body = (await req.json().catch(() => ({}))) as { text?: string; today?: string };
+  const body = (await req.json().catch(() => ({}))) as {
+    text?: string;
+    image?: { data?: string; mediaType?: string };
+    pdf?: { data?: string };
+    today?: string;
+  };
   const text = (body.text ?? '').trim();
   const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today ?? '') ? body.today! : keyOf(new Date());
-  if (!text) throw new HttpError(400, 'Texto vazio');
   if (text.length > MAX_TEXT) throw new HttpError(413, 'Texto longo demais. Importe uma semana por vez.');
+
+  // O conteúdo vai antes da instrução, como a API recomenda para imagens e documentos.
+  const content: Anthropic.ContentBlockParam[] = [];
+  let source = 'text';
+  if (body.image?.data) {
+    const mediaType = IMAGE_TYPES.find((t) => t === body.image!.mediaType) ?? 'image/jpeg';
+    if (body.image.data.length > MAX_FILE_B64) throw new HttpError(413, 'Imagem grande demais.');
+    content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: body.image.data } });
+    source = 'image';
+  } else if (body.pdf?.data) {
+    if (body.pdf.data.length > MAX_FILE_B64) throw new HttpError(413, 'PDF grande demais.');
+    content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: body.pdf.data } });
+    source = 'pdf';
+  } else if (!text) throw new HttpError(400, 'Nada para importar');
 
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { count } = await admin
@@ -230,12 +252,25 @@ Deno.serve(handler(async (req) => {
     max_tokens: 16000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     system: SYSTEM,
-    messages: [{ role: 'user', content: `Hoje é ${weekday}, ${today}.\n\n<texto>\n${text}\n</texto>` }],
+    messages: [
+      {
+        role: 'user',
+        content: [
+          ...content,
+          {
+            type: 'text',
+            text: text
+              ? `Hoje é ${weekday}, ${today}.\n\n<texto>\n${text}\n</texto>`
+              : `Hoje é ${weekday}, ${today}. Monte os treinos de corrida ${source === 'pdf' ? 'deste PDF' : 'desta imagem'}.`,
+          },
+        ],
+      },
+    ],
   });
 
   const usage = { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens };
   const log = (ok: boolean, workouts: number) =>
-    admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, ok, workouts, ...usage });
+    admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok, workouts, ...usage });
 
   const textBlock = response.content.find((b) => b.type === 'text');
   if (response.stop_reason !== 'end_turn' || !textBlock || textBlock.type !== 'text') {

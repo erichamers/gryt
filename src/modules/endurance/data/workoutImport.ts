@@ -5,18 +5,31 @@ import type { WorkoutBlock } from '../domain/workout';
 // Importação de treinos com IA (função import-workouts no Supabase).
 // A função devolve rascunhos; nada é salvo até o atleta confirmar na tela de revisão.
 
-export type ImportedWorkout = { key: string; name: string; day: DayKey | null; steps: WorkoutBlock[] };
+/** imageUri: foto ou print de onde o treino veio (mostrado como original no editor). */
+export type ImportedWorkout = { key: string; name: string; day: DayKey | null; steps: WorkoutBlock[]; imageUri?: string };
 
-export async function importWorkoutsFromText(text: string, today: DayKey): Promise<ImportedWorkout[]> {
+export type ImportInput =
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; data: string; mediaType: string; uri: string }
+  | { kind: 'pdf'; data: string };
+
+export async function importWorkouts(input: ImportInput, today: DayKey): Promise<ImportedWorkout[]> {
+  const body =
+    input.kind === 'text'
+      ? { text: input.text, today }
+      : input.kind === 'image'
+        ? { image: { data: input.data, mediaType: input.mediaType }, today }
+        : { pdf: { data: input.data }, today };
   const { data, error } = await supabase.functions.invoke<{
     workouts: { name: string; day: DayKey | null; steps: WorkoutBlock[] }[];
-  }>('import-workouts', { method: 'POST', body: { text, today } });
+  }>('import-workouts', { method: 'POST', body });
   if (error) {
     // FunctionsHttpError traz a resposta da função em error.context.
-    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
-    throw new Error(body?.error ?? 'Não foi possível ler o treino.');
+    const res = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(res?.error ?? 'Não foi possível ler o treino.');
   }
-  return (data?.workouts ?? []).map((w, i) => ({ ...w, key: `${Date.now().toString(36)}-${i}` }));
+  const imageUri = input.kind === 'image' ? input.uri : undefined;
+  return (data?.workouts ?? []).map((w, i) => ({ ...w, imageUri, key: `${Date.now().toString(36)}-${i}` }));
 }
 
 // ---------- Rascunhos em memória ----------

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,34 +17,47 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
-import { importWorkoutsFromText, setDrafts } from '../data/workoutImport';
+import { importWorkouts, setDrafts, type ImportInput } from '../data/workoutImport';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Import'>;
 
-// Importar treinos: cola o texto (WhatsApp, planilha, mensagem do treinador) e a IA monta os treinos.
+const IMAGE_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.6 };
+
+/** O que está sendo lido: a imagem aparece no lugar do texto; o PDF, pelo nome. */
+type Preview = { kind: 'image'; uri: string } | { kind: 'pdf'; name: string } | null;
+
+// Importar treinos: cola o texto, fotografa, escolhe uma foto/print ou um PDF, e a IA monta os treinos.
 export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const [text, setText] = useState('');
   const [reading, setReading] = useState(false);
+  const [preview, setPreview] = useState<Preview>(null);
 
   async function paste() {
     const s = await Clipboard.getStringAsync();
-    if (s) setText(s);
+    if (s) {
+      setPreview(null);
+      setText(s);
+    }
   }
 
-  async function read() {
-    if (!text.trim() || reading) return;
+  async function read(input: ImportInput) {
+    if (reading) return;
     Keyboard.dismiss();
     setReading(true);
     try {
-      const list = await importWorkoutsFromText(text, todayKey());
+      const list = await importWorkouts(input, todayKey());
       if (!list.length) {
         Alert.alert('Nenhum treino de corrida encontrado.');
+        setPreview(null);
         return;
       }
       setDrafts(list);
@@ -50,14 +65,58 @@ export default function ImportScreen() {
       if (list.length === 1 && !list[0].day) navigation.replace('WorkoutBuilder', { draft: list[0].key });
       else navigation.replace('ImportReview', { keys: list.map((w) => w.key) });
     } catch (e) {
-      console.warn('importWorkoutsFromText falhou', e);
+      console.warn('importWorkouts falhou', e);
       Alert.alert(e instanceof Error && e.message ? e.message : 'Não foi possível ler o treino.');
+      setPreview(null);
     } finally {
       setReading(false);
     }
   }
 
-  const canRead = !!text.trim() && !reading;
+  async function readImage(result: ImagePicker.ImagePickerResult) {
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset?.base64) return;
+    setPreview({ kind: 'image', uri: asset.uri });
+    // Com base64, o seletor entrega JPEG.
+    await read({ kind: 'image', data: asset.base64, mediaType: 'image/jpeg', uri: asset.uri });
+  }
+
+  async function camera() {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Sem acesso à câmera', undefined, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Ajustes', onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
+    await readImage(await ImagePicker.launchCameraAsync(IMAGE_OPTIONS));
+  }
+
+  async function photo() {
+    await readImage(await ImagePicker.launchImageLibraryAsync(IMAGE_OPTIONS));
+  }
+
+  async function pdf() {
+    const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset) return;
+    if ((asset.size ?? 0) > 5 * 1024 * 1024) {
+      Alert.alert('PDF grande demais.');
+      return;
+    }
+    setPreview({ kind: 'pdf', name: asset.name });
+    try {
+      const data = await new File(asset.uri).base64();
+      await read({ kind: 'pdf', data });
+    } catch (e) {
+      console.warn('ler PDF falhou', e);
+      Alert.alert('Não foi possível abrir o PDF.');
+      setPreview(null);
+    }
+  }
+
+  const canRead = !!text.trim() && !reading && !preview;
 
   return (
     <KeyboardAvoidingView
@@ -69,33 +128,71 @@ export default function ImportScreen() {
       </Pressable>
       <Text style={styles.title}>IMPORTAR</Text>
 
-      <TextInput
-        style={styles.input}
-        value={text}
-        onChangeText={setText}
-        multiline
-        textAlignVertical="top"
-        placeholder="Cole aqui o treino"
-        placeholderTextColor={colors.textSubtle}
-        selectionColor={colors.primary}
-        editable={!reading}
-      />
+      {preview ? (
+        <View style={[styles.input, styles.previewBox]}>
+          {preview.kind === 'image' ? (
+            <Image source={{ uri: preview.uri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+          ) : (
+            <View style={styles.pdf}>
+              <Ionicons name="document-text-outline" size={44} color={colors.text} />
+              <Text style={styles.pdfName} numberOfLines={2}>
+                {preview.name}
+              </Text>
+            </View>
+          )}
+        </View>
+      ) : (
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          multiline
+          textAlignVertical="top"
+          placeholder="Cole aqui o treino"
+          placeholderTextColor={colors.textSubtle}
+          selectionColor={colors.primary}
+          editable={!reading}
+        />
+      )}
 
       <View style={styles.sources}>
-        <Pressable onPress={paste} style={({ pressed }) => [styles.source, pressed && { opacity: 0.6 }]}>
-          <Ionicons name="clipboard-outline" size={22} color={colors.text} />
-          <Text style={styles.sourceText}>Colar</Text>
-        </Pressable>
+        <Source icon="clipboard-outline" label="Colar" onPress={paste} disabled={reading} />
+        <Source icon="camera-outline" label="Câmera" onPress={camera} disabled={reading} />
+        <Source icon="image-outline" label="Foto" onPress={photo} disabled={reading} />
+        <Source icon="document-outline" label="PDF" onPress={pdf} disabled={reading} />
       </View>
 
       <Pressable
-        onPress={read}
+        onPress={() => read({ kind: 'text', text })}
         disabled={!canRead}
-        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canRead && { opacity: 0.35 }]}
+        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canRead && !reading && { opacity: 0.35 }]}
       >
         {reading ? <ActivityIndicator color={colors.background} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
       </Pressable>
     </KeyboardAvoidingView>
+  );
+}
+
+function Source({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.source, (pressed || disabled) && { opacity: 0.5 }]}
+    >
+      <Ionicons name={icon} size={22} color={colors.text} />
+      <Text style={styles.sourceText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -118,6 +215,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 23,
   },
+  previewBox: { overflow: 'hidden', padding: 0, paddingTop: 0 },
+  pdf: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  pdfName: { fontFamily: 'DMMono_400Regular', fontSize: 13, color: colors.textMuted, textAlign: 'center' },
   sources: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   source: {
     flex: 1,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,6 +69,7 @@ export default function WorkoutBuilderScreen() {
   // Só na cópia agendada: dia e se foi marcado como feito à mão.
   const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
   const [done, setDone] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
@@ -349,6 +350,13 @@ export default function WorkoutBuilderScreen() {
             </View>
           )}
 
+          {draft?.imageUri ? (
+            <Pressable onPress={() => setShowOriginal(true)} style={styles.original}>
+              <Image source={{ uri: draft.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <Text style={styles.originalLabel}>ORIGINAL</Text>
+            </Pressable>
+          ) : null}
+
           {blocks.map((b, i) =>
             isRepeat(b) ? (
               <View key={b.id} style={styles.repeat}>
@@ -438,6 +446,13 @@ export default function WorkoutBuilderScreen() {
           />
         )}
       </WheelPanel>
+      {draft?.imageUri ? (
+        <Modal visible={showOriginal} transparent animationType="fade" onRequestClose={() => setShowOriginal(false)}>
+          <Pressable style={styles.originalFull} onPress={() => setShowOriginal(false)}>
+            <Image source={{ uri: draft.imageUri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+          </Pressable>
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -497,6 +512,30 @@ const styles = StyleSheet.create({
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
   totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
   totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
+  original: {
+    height: 120,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.md,
+  },
+  originalLabel: {
+    position: 'absolute',
+    right: 10,
+    bottom: 8,
+    fontFamily: 'DMMono_400Regular',
+    fontSize: 11,
+    letterSpacing: 2,
+    color: colors.primary,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  originalFull: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' },
   chartCard: {
     backgroundColor: colors.surface,
     borderRadius: 12,
