@@ -6,7 +6,7 @@ import { supabase } from '../supabase';
 // Para liberar para todos, troque RELEASED.strength para true.
 export type Feature = 'strength';
 
-const RELEASED: Record<Feature, boolean> = { strength: false };
+const RELEASED: Record<Feature, boolean> = { strength: true };
 
 // Por conta: trocar de conta não herda o que a anterior tinha.
 let cache: { userId: string; features: Set<string> } | null = null;
