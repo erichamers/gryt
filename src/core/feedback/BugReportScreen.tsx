@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, spacing } from '../theme';
 import { deviceMeta, metaLabel, notifyBugReported, sendBugReport, type BugImage } from './bugReport';
+import { BackButton } from '../components/BackButton';
 
 const MAX_IMAGES = 3;
 const IMAGE_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.5 };
@@ -88,9 +89,7 @@ export default function BugReportScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: keyboard ? spacing.sm : spacing.xl }}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.title}>Reportar problema</Text>
 
         <TextInput
@@ -170,8 +169,6 @@ const THUMB_H = 120;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  backText: { fontSize: 36, lineHeight: 40, color: colors.text },
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 36, color: colors.text, marginBottom: spacing.lg },
   input: {
     backgroundColor: colors.surface,

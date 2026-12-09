@@ -10,6 +10,7 @@ import { setPicked } from '../data/pick';
 import { GROUPS, searchExercises, type Group } from '../domain/catalog';
 import type { Exercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Route = RouteProp<StrengthStackParamList, 'ExercisePicker'>;
 
@@ -35,9 +36,7 @@ export default function ExercisePickerScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
       </View>
       <View style={styles.search}>
         <Ionicons name="search" size={18} color={colors.textSubtle} />
@@ -123,8 +122,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenHorizontal,
   },
   topBar: { height: 48, justifyContent: 'center' },
-  back: { width: 40, height: 40, justifyContent: 'center' },
-  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -34,6 +34,7 @@ import { formatDayTitle, localDayKey } from '../domain/day';
 import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -244,9 +245,7 @@ export default function StrengthBuilderScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={back} hitSlop={12} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={back} />
         <View style={styles.topRight}>
           <Pressable onPress={save} disabled={!canSave || !dirty} hitSlop={12}>
             {saving ? (
@@ -374,8 +373,6 @@ export const builderStyles = StyleSheet.create({
     height: 48,
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  back: { width: 40, height: 40, justifyContent: 'center' },
-  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
   more: { fontSize: 22, color: colors.textMuted, letterSpacing: 1 },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
   name: {

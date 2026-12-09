@@ -38,6 +38,7 @@ import {
 import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -293,9 +294,7 @@ export default function WorkoutBuilderScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
         <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
           {saving ? (
             <ActivityIndicator color={colors.primary} />
@@ -523,8 +522,6 @@ function OriginalThumb({ uri }: { uri: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
-  back: { width: 40, height: 40, justifyContent: 'center' },
-  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
   name: { fontFamily: 'BebasNeue_400Regular', fontSize: 38, letterSpacing: 1, color: colors.text, paddingVertical: 0 },
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },

@@ -12,6 +12,7 @@ import { getDraft, type ImportedWorkout } from '../data/workoutImport';
 import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'ImportReview'>;
 
@@ -90,9 +91,7 @@ export default function ImportReviewScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
-      </Pressable>
+      <BackButton onPress={() => navigation.goBack()} />
       <View style={styles.header}>
         <Text style={styles.title}>
           {items.length} {items.length === 1 ? 'TREINO' : 'TREINOS'}
@@ -164,8 +163,6 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  back: { paddingTop: spacing.md, alignSelf: 'flex-start' },
-  backText: { color: colors.textMuted, fontSize: 30, lineHeight: 34 },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',

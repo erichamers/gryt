@@ -6,6 +6,7 @@ import { colors, spacing, typography } from '../../../core/theme';
 import { fetchDeletedActivities, restoreActivity, type ActivitySummary } from '../data/activities';
 import { notifyActivitiesChanged } from '../data/activityEvents';
 import { formatActivityDate, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
+import { BackButton } from '../../../core/components/BackButton';
 
 // Corridas excluídas, com Restaurar.
 export default function DeletedActivitiesScreen() {
@@ -41,9 +42,7 @@ export default function DeletedActivitiesScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
-      </Pressable>
+      <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Corridas excluídas</Text>
       {items === null ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
@@ -97,8 +96,6 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  backText: { fontSize: 36, lineHeight: 40, color: colors.text },
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 36, color: colors.text, marginBottom: spacing.lg },
   empty: { ...typography.small, color: colors.textSubtle },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },

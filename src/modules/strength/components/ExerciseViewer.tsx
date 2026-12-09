@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import { exerciseById, gifUrl, MUSCLE_LABEL } from '../domain/catalog';
+import { BackButton } from '../../../core/components/BackButton';
 
 // Animação do exercício em tela cheia, com músculo, equipamento e execução. ‹ volta.
 export default function ExerciseViewer({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -12,9 +13,7 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
     <Modal visible={!!ex} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <View style={[styles.fill, { paddingTop: insets.top }]}>
         <View style={styles.topBar}>
-          <Pressable onPress={onClose} hitSlop={12} style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
+          <BackButton onPress={onClose} />
         </View>
         {ex ? (
           <ScrollView
@@ -49,8 +48,6 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { height: 48, justifyContent: 'center' },
-  back: { width: 40, height: 40, justifyContent: 'center' },
-  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
   gif: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: '#fff' },
   name: {
     fontFamily: 'BebasNeue_400Regular',

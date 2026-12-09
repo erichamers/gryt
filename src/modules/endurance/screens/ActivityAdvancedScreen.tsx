@@ -10,6 +10,7 @@ import { timeInHrZones, type AdvancedData, type SeriesPoint } from '../domain/ad
 import { formatActivityDay, formatActivityTime, formatDuration, formatKm, formatPaceFromSpeed } from '../domain/format';
 import { hrZones, type Zone } from '../domain/zones';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Stat = { label: string; value: string | null; unit?: string };
 
@@ -52,9 +53,7 @@ export default function ActivityAdvancedScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
       </View>
       {activity && (
         <>
@@ -325,8 +324,6 @@ const mono = 'DMMono_400Regular';
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
-  back: { paddingVertical: spacing.xs },
-  backText: { fontSize: 36, lineHeight: 40, color: colors.text },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs, marginBottom: spacing.lg },

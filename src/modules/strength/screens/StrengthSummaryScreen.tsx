@@ -12,6 +12,7 @@ import { formatClock, formatKg, muscleWork, records, volumeKg } from '../domain/
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -75,9 +76,7 @@ export default function StrengthSummaryScreen() {
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={builderStyles.back}>
-          <Text style={builderStyles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
       </View>
       <ReorderableList
         data={s.exercises}

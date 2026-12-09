@@ -25,6 +25,7 @@ import { colors, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
 import { importWorkouts, setDrafts, type ImportInput } from '../data/workoutImport';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Import'>;
 
@@ -133,9 +134,7 @@ export default function ImportScreen() {
       style={[styles.container, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
-      </Pressable>
+      <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>IMPORTAR</Text>
 
       {preview ? (
@@ -208,8 +207,6 @@ function Source({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  back: { paddingTop: spacing.md, alignSelf: 'flex-start' },
-  backText: { color: colors.textMuted, fontSize: 30, lineHeight: 34 },
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, color: colors.text, marginTop: spacing.xs },
   input: {
     flex: 1,

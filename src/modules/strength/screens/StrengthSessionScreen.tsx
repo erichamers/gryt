@@ -16,6 +16,7 @@ import { doneSets, formatClock, newWorkoutExercise, previousSets, sessionLoad } 
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
+import { BackButton } from '../../../core/components/BackButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
@@ -207,9 +208,7 @@ export default function StrengthSessionScreen() {
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={builderStyles.back}>
-          <Text style={builderStyles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={builderStyles.topRight}>
           <Pressable onPress={finish} disabled={finishing} hitSlop={12}>
             {finishing ? (

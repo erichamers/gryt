@@ -17,6 +17,7 @@ import {
   formatPaceFromSpeed,
 } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { BackButton } from '../../../core/components/BackButton';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -68,9 +69,7 @@ export default function ActivityDetailScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+        <BackButton onPress={() => navigation.goBack()} />
         {activity && (
           <Pressable
             onPress={() => navigation.navigate('ActivityShare', { id })}
@@ -170,8 +169,6 @@ const mono = 'DMMono_400Regular';
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  back: { paddingVertical: spacing.xs },
-  backText: { fontSize: 36, lineHeight: 40, color: colors.text },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
   title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs },
