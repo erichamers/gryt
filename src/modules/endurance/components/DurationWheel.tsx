@@ -1,4 +1,4 @@
-import { WheelColumn, WheelPanel } from './WheelPanel';
+import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 
 type Props = { visible: boolean; seconds: number; onChange: (seconds: number) => void; onClose: () => void };
 

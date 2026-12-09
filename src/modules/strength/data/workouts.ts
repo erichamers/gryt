@@ -1,0 +1,126 @@
+import { supabase } from '../../../core/supabase';
+import type { StrengthSession, StrengthWorkout, WorkoutExercise } from '../domain/types';
+
+// Biblioteca de treinos de força (strength_workouts) e sessões (strength_sessions).
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const parseExercises = (v: any): WorkoutExercise[] => (Array.isArray(v) ? v : []);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toWorkout(r: any): StrengthWorkout {
+  return { id: r.id, name: r.name, exercises: parseExercises(r.exercises), updatedAt: r.updated_at };
+}
+
+export async function fetchStrengthWorkouts(): Promise<StrengthWorkout[]> {
+  const { data, error } = await supabase
+    .from('strength_workouts')
+    .select('id, name, exercises, updated_at')
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(toWorkout);
+}
+
+export async function fetchStrengthWorkout(id: string): Promise<StrengthWorkout | null> {
+  const { data, error } = await supabase
+    .from('strength_workouts')
+    .select('id, name, exercises, updated_at')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toWorkout(data) : null;
+}
+
+/** Cria (sem id) ou atualiza. Retorna o id. */
+export async function saveStrengthWorkout(w: { id?: string; name: string; exercises: WorkoutExercise[] }): Promise<string> {
+  const row = { name: w.name, exercises: w.exercises, updated_at: new Date().toISOString() };
+  if (w.id) {
+    const { error } = await supabase.from('strength_workouts').update(row).eq('id', w.id);
+    if (error) throw error;
+    return w.id;
+  }
+  const { data, error } = await supabase.from('strength_workouts').insert(row).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+export async function deleteStrengthWorkout(id: string): Promise<void> {
+  const { error } = await supabase.from('strength_workouts').delete().eq('id', id);
+  if (error) throw error;
+}
+
+const SESSION_COLUMNS = 'id, workout_id, status, day, name, exercises, started_at, ended_at, load';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toSession(r: any): StrengthSession {
+  return {
+    id: r.id,
+    workoutId: r.workout_id ?? null,
+    status: r.status,
+    day: r.day,
+    name: r.name,
+    exercises: parseExercises(r.exercises),
+    startedAt: r.started_at ?? null,
+    endedAt: r.ended_at ?? null,
+    load: r.load ?? null,
+  };
+}
+
+/** Sessões feitas, da mais recente para a mais antiga. */
+export async function fetchDoneSessions(): Promise<StrengthSession[]> {
+  const { data, error } = await supabase
+    .from('strength_sessions')
+    .select(SESSION_COLUMNS)
+    .eq('status', 'done')
+    .order('ended_at', { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []).map(toSession);
+}
+
+/** Sessões (agendadas e feitas) entre dois dias, inclusive. */
+export async function fetchSessionsBetween(from: string, to: string): Promise<StrengthSession[]> {
+  const { data, error } = await supabase
+    .from('strength_sessions')
+    .select(SESSION_COLUMNS)
+    .gte('day', from)
+    .lte('day', to)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(toSession);
+}
+
+export async function fetchSession(id: string): Promise<StrengthSession | null> {
+  const { data, error } = await supabase.from('strength_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? toSession(data) : null;
+}
+
+/** Grava a sessão (id gerado no app: reenviar não duplica). */
+export async function upsertSession(s: StrengthSession): Promise<void> {
+  const { error } = await supabase.from('strength_sessions').upsert({
+    id: s.id,
+    workout_id: s.workoutId,
+    status: s.status,
+    day: s.day,
+    name: s.name,
+    exercises: s.exercises,
+    started_at: s.startedAt,
+    ended_at: s.endedAt,
+    load: s.load,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+
+export async function updateSessionExercises(id: string, exercises: WorkoutExercise[]): Promise<void> {
+  const { error } = await supabase
+    .from('strength_sessions')
+    .update({ exercises, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  const { error } = await supabase.from('strength_sessions').delete().eq('id', id);
+  if (error) throw error;
+}

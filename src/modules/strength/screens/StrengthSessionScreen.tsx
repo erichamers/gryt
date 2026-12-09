@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
+import * as Haptics from 'expo-haptics';
+import { colors, spacing } from '../../../core/theme';
+import ExerciseCard from '../components/ExerciseCard';
+import ExerciseViewer from '../components/ExerciseViewer';
+// getCurrent: lê sempre o estado mais novo (evita fechar sobre uma versão velha da sessão).
+import { getActive as getCurrent, setActive, useActiveSession, type ActiveSession } from '../data/active';
+import { takePicked } from '../data/pick';
+import { fetchDoneSessions, upsertSession } from '../data/workouts';
+import { doneSets, formatClock, newWorkoutExercise, previousSets, sessionLoad } from '../domain/stats';
+import type { StrengthSession, WorkoutExercise } from '../domain/types';
+import type { StrengthStackParamList } from '../navigation/types';
+import { builderStyles } from './StrengthBuilderScreen';
+
+type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
+
+const PICK_TARGET = 'session';
+
+// Treinando: todos os exercícios com o progresso; toque abre as séries de qualquer um, fora de ordem.
+// Marcar a série começa o descanso. Segurar arrasta para mudar a ordem (só desta sessão).
+export default function StrengthSessionScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<Nav>();
+  const s = useActiveSession();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [history, setHistory] = useState<StrengthSession[]>([]);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [finishing, setFinishing] = useState(false);
+  const opened = useRef(false);
+  const restAlerted = useRef<number | null>(null);
+
+  useEffect(() => {
+    fetchDoneSessions().then(setHistory).catch(() => {});
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Abre o primeiro exercício ainda não terminado.
+  useEffect(() => {
+    if (!s || opened.current) return;
+    opened.current = true;
+    setExpanded(s.exercises.find((e) => e.sets.some((x) => !x.done))?.key ?? null);
+  }, [s]);
+
+  const update = useCallback((patch: Partial<ActiveSession>) => {
+    const cur = getCurrent();
+    if (cur) setActive({ ...cur, ...patch });
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const ids = takePicked(PICK_TARGET);
+      const cur = getCurrent();
+      if (!ids.length || !cur) return;
+      const added = ids.map(newWorkoutExercise);
+      setActive({
+        ...cur,
+        plan: [...cur.plan, ...added],
+        exercises: [...cur.exercises, ...added.map((e) => ({ ...e, sets: e.sets.map(() => ({ kg: null, reps: null })) }))],
+      });
+      setExpanded(added[0].key);
+    }, []),
+  );
+
+  // Fim do descanso: vibra uma vez.
+  const restLeft = s?.restEndsAt ? Math.ceil((s.restEndsAt - now) / 1000) : null;
+  useEffect(() => {
+    if (!s?.restEndsAt || restLeft === null || restLeft > 0) return;
+    if (restAlerted.current === s.restEndsAt) return;
+    restAlerted.current = s.restEndsAt;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    update({ restEndsAt: null });
+  }, [restLeft, s?.restEndsAt, update]);
+
+  if (!s) {
+    return (
+      <View style={[builderStyles.container, { paddingTop: insets.top }]}>
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+      </View>
+    );
+  }
+
+  const elapsed = s.startedAt ? (now - Date.parse(s.startedAt)) / 1000 : 0;
+  const planOf = (key: string) => s.plan.find((p) => p.key === key)?.sets;
+
+  function changeItem(it: WorkoutExercise) {
+    update({ exercises: getCurrent()!.exercises.map((x) => (x.key === it.key ? it : x)) });
+  }
+
+  function onSetDone(it: WorkoutExercise, index: number) {
+    const cur = getCurrent()!;
+    const fresh = cur.exercises.find((x) => x.key === it.key)!;
+    const restEndsAt = Date.now() + it.restS * 1000;
+    update({ restEndsAt, restTotalS: it.restS });
+    // Exercício completo: fecha e abre o próximo ainda não terminado.
+    const sets = fresh.sets.map((x, j) => (j === index ? { ...x, done: true } : x));
+    if (sets.every((x) => x.done)) {
+      const list = cur.exercises;
+      const i = list.findIndex((x) => x.key === it.key);
+      const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) => x.sets.some((y) => !y.done));
+      setExpanded(next?.key ?? null);
+    }
+  }
+
+  function exerciseMenu(it: WorkoutExercise) {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Ver exercício', 'Remover', 'Cancelar'], destructiveButtonIndex: 1, cancelButtonIndex: 2, userInterfaceStyle: 'dark' },
+      (i) => {
+        if (i === 0) setViewing(it.exerciseId);
+        if (i === 1) update({ exercises: getCurrent()!.exercises.filter((x) => x.key !== it.key) });
+      },
+    );
+  }
+
+  function sessionMenu() {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Descartar treino', 'Cancelar'], destructiveButtonIndex: 0, cancelButtonIndex: 1, userInterfaceStyle: 'dark' },
+      (i) => {
+        if (i !== 0) return;
+        setActive(null);
+        navigation.goBack();
+      },
+    );
+  }
+
+  async function finish() {
+    const cur = getCurrent()!;
+    if (doneSets(cur.exercises).length === 0) {
+      Alert.alert('Nenhuma série feita', undefined, [
+        { text: 'Continuar', style: 'cancel' },
+        { text: 'Descartar treino', style: 'destructive', onPress: () => (setActive(null), navigation.goBack()) },
+      ]);
+      return;
+    }
+    setFinishing(true);
+    // Séries não marcadas não entram.
+    const exercises = cur.exercises
+      .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
+      .filter((e) => e.sets.length > 0);
+    const session: StrengthSession = {
+      id: cur.id,
+      workoutId: cur.workoutId,
+      status: 'done',
+      day: cur.day,
+      name: cur.name,
+      exercises,
+      startedAt: cur.startedAt,
+      endedAt: new Date().toISOString(),
+      load: sessionLoad(exercises),
+    };
+    try {
+      await upsertSession(session);
+      setActive(null);
+      navigation.replace('StrengthSummary', { id: session.id });
+    } catch {
+      setFinishing(false);
+      Alert.alert('Não foi possível salvar. Tente de novo.');
+    }
+  }
+
+  return (
+    <View style={[builderStyles.container, { paddingTop: insets.top }]}>
+      <View style={builderStyles.topBar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={builderStyles.back}>
+          <Text style={builderStyles.backText}>‹</Text>
+        </Pressable>
+        <View style={builderStyles.topRight}>
+          <Pressable onPress={sessionMenu} hitSlop={12}>
+            <Text style={builderStyles.more}>···</Text>
+          </Pressable>
+          <Pressable onPress={finish} disabled={finishing} hitSlop={12}>
+            {finishing ? <ActivityIndicator color={colors.primary} /> : <Text style={builderStyles.save}>Finalizar</Text>}
+          </Pressable>
+        </View>
+      </View>
+
+      <ReorderableList
+        data={s.exercises}
+        keyExtractor={(it) => it.key}
+        onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        ListHeaderComponent={
+          <View style={{ marginBottom: spacing.lg }}>
+            <Text style={styles.clock}>{formatClock(elapsed)}</Text>
+            <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <ExerciseCard
+            item={item}
+            mode="live"
+            expanded={expanded === item.key}
+            onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
+            onChange={changeItem}
+            onMenu={() => exerciseMenu(item)}
+            onThumb={() => setViewing(item.exerciseId)}
+            planned={planOf(item.key)}
+            previous={previousSets(item.exerciseId, history, s.id)}
+            onSetDone={(i) => onSetDone(item, i)}
+          />
+        )}
+        ListFooterComponent={
+          <Pressable
+            style={({ pressed }) => [builderStyles.addBtn, pressed && { opacity: 0.6 }]}
+            onPress={() => navigation.navigate('ExercisePicker', { target: PICK_TARGET })}
+          >
+            <Text style={builderStyles.addText}>+ Exercício</Text>
+          </Pressable>
+        }
+      />
+
+      {restLeft !== null && restLeft > 0 ? (
+        <View style={[styles.rest, { bottom: insets.bottom + spacing.md }]}>
+          <Text style={styles.restLabel}>DESCANSO</Text>
+          <Pressable onPress={() => update({ restEndsAt: null })} hitSlop={8}>
+            <Text style={styles.restClock}>{formatClock(restLeft)}</Text>
+          </Pressable>
+          <View style={styles.restBtns}>
+            <Pressable onPress={() => update({ restEndsAt: Math.max(Date.now(), (s.restEndsAt ?? 0) - 15000) })} hitSlop={8}>
+              <Text style={styles.restBtn}>−15</Text>
+            </Pressable>
+            <Pressable onPress={() => update({ restEndsAt: (s.restEndsAt ?? Date.now()) + 15000 })} hitSlop={8}>
+              <Text style={styles.restBtn}>+15</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      <ExerciseViewer id={viewing} onClose={() => setViewing(null)} />
+    </View>
+  );
+}
+
+const mono = 'DMMono_400Regular';
+
+const styles = StyleSheet.create({
+  clock: { fontFamily: mono, fontSize: 20, color: colors.text, marginBottom: spacing.sm },
+  rest: {
+    position: 'absolute',
+    left: spacing.screenHorizontal,
+    right: spacing.screenHorizontal,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  restLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  restClock: { fontFamily: mono, fontSize: 30, color: colors.text },
+  restBtns: { flexDirection: 'row', gap: spacing.lg },
+  restBtn: { fontFamily: mono, fontSize: 16, color: colors.textMuted },
+});

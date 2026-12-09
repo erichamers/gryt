@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
+import * as Crypto from 'expo-crypto';
+import { colors, spacing } from '../../../core/theme';
+import ExerciseCard from '../components/ExerciseCard';
+import ExerciseViewer from '../components/ExerciseViewer';
+import RestWheel from '../components/RestWheel';
+import { getActive, setActive } from '../data/active';
+import { takePicked } from '../data/pick';
+import { deleteStrengthWorkout, fetchStrengthWorkout, saveStrengthWorkout } from '../data/workouts';
+import { localDayKey } from '../domain/day';
+import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
+import type { WorkoutExercise } from '../domain/types';
+import type { StrengthStackParamList } from '../navigation/types';
+
+type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
+type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
+
+const PICK_TARGET = 'builder';
+
+// Montar treino de força: nome, totais e exercícios (toque abre as séries, segurar arrasta).
+export default function StrengthBuilderScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<Nav>();
+  const { params } = useRoute<Route>();
+  const [id, setId] = useState<string | undefined>(params?.id);
+  const [name, setName] = useState('');
+  const [items, setItems] = useState<WorkoutExercise[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!!params?.id);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [restFor, setRestFor] = useState<string | null>(null);
+  const nameRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    if (!params?.id) return;
+    fetchStrengthWorkout(params.id)
+      .then((w) => {
+        if (w) {
+          setName(w.name);
+          setItems(w.exercises);
+        }
+      })
+      .catch(() => Alert.alert('Não foi possível carregar.'))
+      .finally(() => setLoading(false));
+  }, [params?.id]);
+
+  // Volta da escolha de exercícios: adiciona no fim e abre o primeiro novo.
+  useFocusEffect(
+    useCallback(() => {
+      const ids = takePicked(PICK_TARGET);
+      if (!ids.length) return;
+      const added = ids.map(newWorkoutExercise);
+      setItems((prev) => [...prev, ...added]);
+      setExpanded(added[0].key);
+      setDirty(true);
+    }, []),
+  );
+
+  const change = (next: WorkoutExercise[]) => {
+    setItems(next);
+    setDirty(true);
+  };
+  const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
+
+  const canSave = items.length > 0 && !saving;
+
+  async function save(): Promise<string | null> {
+    if (!canSave) return null;
+    setSaving(true);
+    try {
+      const newId = await saveStrengthWorkout({ id, name: name.trim() || 'Treino de força', exercises: items });
+      setId(newId);
+      setDirty(false);
+      return newId;
+    } catch {
+      Alert.alert('Não foi possível salvar.');
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function start() {
+    const wid = dirty || !id ? await save() : id;
+    if (!wid) return;
+    const go = () => {
+      setActive({
+        id: Crypto.randomUUID(),
+        workoutId: wid,
+        status: 'done',
+        day: localDayKey(),
+        name: name.trim() || 'Treino de força',
+        // Sessão começa com as séries vazias; o planejado vira placeholder.
+        exercises: items.map((e) => ({ ...e, sets: e.sets.map(() => ({ kg: null, reps: null })) })),
+        startedAt: new Date().toISOString(),
+        endedAt: null,
+        load: null,
+        restEndsAt: null,
+        restTotalS: 0,
+        plan: items,
+      });
+      navigation.navigate('StrengthSession');
+    };
+    if (getActive()) {
+      Alert.alert('Já tem um treino em andamento', undefined, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Descartar e começar', style: 'destructive', onPress: go },
+      ]);
+    } else go();
+  }
+
+  function back() {
+    if (!dirty) return navigation.goBack();
+    Alert.alert('Descartar alterações?', undefined, [
+      { text: 'Continuar editando', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: () => navigation.goBack() },
+    ]);
+  }
+
+  function exerciseMenu(it: WorkoutExercise) {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Ver exercício', 'Remover', 'Cancelar'], destructiveButtonIndex: 1, cancelButtonIndex: 2, userInterfaceStyle: 'dark' },
+      (i) => {
+        if (i === 0) setViewing(it.exerciseId);
+        if (i === 1) change(items.filter((x) => x.key !== it.key));
+      },
+    );
+  }
+
+  function workoutMenu() {
+    if (!id) return;
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Excluir treino', 'Cancelar'], destructiveButtonIndex: 0, cancelButtonIndex: 1, userInterfaceStyle: 'dark' },
+      async (i) => {
+        if (i !== 0) return;
+        try {
+          await deleteStrengthWorkout(id);
+          navigation.goBack();
+        } catch {
+          Alert.alert('Não foi possível excluir.');
+        }
+      },
+    );
+  }
+
+  const restItem = items.find((x) => x.key === restFor);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.topBar}>
+        <Pressable onPress={back} hitSlop={12} style={styles.back}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+        <View style={styles.topRight}>
+          {id ? (
+            <Pressable onPress={workoutMenu} hitSlop={12}>
+              <Text style={styles.more}>···</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={save} disabled={!canSave || !dirty} hitSlop={12}>
+            {saving ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Text style={[styles.save, (!canSave || !dirty) && { opacity: 0.35 }]}>Salvar</Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+      ) : (
+        <ReorderableList
+          data={items}
+          keyExtractor={(it) => it.key}
+          onReorder={({ from, to }) => change(reorderItems(items, from, to))}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
+          ListHeaderComponent={
+            <View>
+              <TextInput
+                ref={nameRef}
+                style={styles.name}
+                value={name}
+                onChangeText={(v) => {
+                  setName(v);
+                  setDirty(true);
+                }}
+                placeholder="NOVO TREINO"
+                placeholderTextColor={colors.textHint}
+                selectionColor={colors.primary}
+                maxLength={80}
+                autoCorrect={false}
+              />
+              <View style={styles.totals}>
+                <View style={{ marginRight: spacing.xxl }}>
+                  <Text style={styles.totalLabel}>TEMPO</Text>
+                  <Text style={styles.totalValue}>~{formatClock(estimatedSeconds(items))}</Text>
+                </View>
+                <View>
+                  <Text style={styles.totalLabel}>SÉRIES</Text>
+                  <Text style={styles.totalValue}>{totalSets(items)}</Text>
+                </View>
+              </View>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <ExerciseCard
+              item={item}
+              mode="plan"
+              expanded={expanded === item.key}
+              onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
+              onChange={updateItem}
+              onMenu={() => exerciseMenu(item)}
+              onThumb={() => setViewing(item.exerciseId)}
+              onRest={() => setRestFor(item.key)}
+            />
+          )}
+          ListFooterComponent={
+            <Pressable
+              style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.6 }]}
+              onPress={() => navigation.navigate('ExercisePicker', { target: PICK_TARGET })}
+            >
+              <Text style={styles.addText}>+ Exercício</Text>
+            </Pressable>
+          }
+        />
+      )}
+
+      {items.length > 0 ? (
+        <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]} onPress={start}>
+            <Text style={styles.ctaText}>Iniciar</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <ExerciseViewer id={viewing} onClose={() => setViewing(null)} />
+      <RestWheel
+        visible={!!restItem}
+        seconds={restItem?.restS ?? 90}
+        onChange={(s) => restItem && updateItem({ ...restItem, restS: s })}
+        onClose={() => setRestFor(null)}
+      />
+    </View>
+  );
+}
+
+const mono = 'DMMono_400Regular';
+
+export const builderStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  back: { width: 40, height: 40, justifyContent: 'center' },
+  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
+  more: { fontSize: 22, color: colors.textMuted, letterSpacing: 1 },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  name: { fontFamily: 'BebasNeue_400Regular', fontSize: 38, letterSpacing: 1, color: colors.text, paddingVertical: 0 },
+  totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
+  totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
+  addBtn: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  addText: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
+  ctaWrap: {
+    position: 'absolute',
+    left: spacing.screenHorizontal,
+    right: spacing.screenHorizontal,
+    bottom: 0,
+    paddingTop: spacing.md,
+  },
+  cta: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  ctaText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
+});
+const styles = builderStyles;

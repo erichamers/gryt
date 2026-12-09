@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
-import { WheelColumn, WheelPanel } from '../components/WheelPanel';
+import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
 import { formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
 import {

@@ -1,0 +1,49 @@
+// build-catalog.mjs
+// Gera src/modules/strength/data/catalog.json (catálogo enxuto usado pelo app) a partir de
+// scripts/strength/source/exercisedb-ptbr.json (ExerciseDB Pro, nomes e instruções em pt-BR).
+// Rodar da raiz do repo: node scripts/strength/build-catalog.mjs
+import { readFile, writeFile } from 'node:fs/promises';
+
+const src = JSON.parse(await readFile('scripts/strength/source/exercisedb-ptbr.json', 'utf8'));
+
+// Músculo principal (inglês do ExerciseDB) -> região do desenho do corpo.
+const TARGET = {
+  abs: 'abs', pectorals: 'chest', biceps: 'biceps', glutes: 'gluteal', delts: 'deltoids', triceps: 'triceps',
+  'upper back': 'upper-back', lats: 'upper-back', calves: 'calves', quads: 'quadriceps', forearms: 'forearm',
+  hamstrings: 'hamstring', spine: 'lower-back', traps: 'trapezius', adductors: 'adductors',
+  'serratus anterior': 'obliques', abductors: 'gluteal', 'levator scapulae': 'trapezius',
+};
+// Músculos secundários (já traduzidos) -> região.
+const SECONDARY = {
+  ombros: 'deltoids', deltoides: 'deltoids', 'deltoides posteriores': 'deltoids', 'deltoides posterior': 'deltoids',
+  'manguito rotador': 'deltoids', isquiotibiais: 'hamstring', antebraços: 'forearm', punhos: 'forearm',
+  'flexores do punho': 'forearm', 'extensores do punho': 'forearm', 'músculos da preensão': 'forearm',
+  tríceps: 'triceps', bíceps: 'biceps', braquial: 'biceps', quadríceps: 'quadriceps', panturrilhas: 'calves',
+  sóleo: 'calves', glúteos: 'gluteal', core: 'abs', abdominais: 'abs', 'abdômen inferior': 'abs',
+  oblíquos: 'obliques', peitoral: 'chest', 'peitoral superior': 'chest', trapézio: 'trapezius', trapézios: 'trapezius',
+  lombar: 'lower-back', romboides: 'upper-back', 'parte superior das costas': 'upper-back',
+  'superior das costas': 'upper-back', 'costas superior': 'upper-back', 'dorsal superior': 'upper-back',
+  costas: 'upper-back', dorsal: 'upper-back', dorsais: 'upper-back', 'grande dorsal': 'upper-back',
+  adutores: 'adductors', virilha: 'adductors', canelas: 'tibialis',
+};
+const EQUIPMENT = {
+  'body weight': 'Peso corporal', dumbbell: 'Halteres', cable: 'Polia', barbell: 'Barra', 'olympic barbell': 'Barra',
+  'trap bar': 'Barra hexagonal', 'leverage machine': 'Máquina', 'sled machine': 'Máquina', 'smith machine': 'Smith',
+  band: 'Elástico', 'resistance band': 'Elástico', kettlebell: 'Kettlebell', weighted: 'Com peso',
+  'stability ball': 'Bola suíça', 'ez barbell': 'Barra W', assisted: 'Assistido', 'medicine ball': 'Medicine ball',
+  rope: 'Corda', roller: 'Rolo', 'wheel roller': 'Roda', 'bosu ball': 'Bosu',
+};
+const KEEP = new Set(['strength', 'plyometrics']);
+
+const out = [];
+for (const e of src) {
+  if (!KEEP.has(e.category)) continue;
+  const t = TARGET[e.target];
+  if (!t) continue;
+  const s = [...new Set((e.secondaryMuscles ?? []).map((m) => SECONDARY[m.toLowerCase()]).filter((m) => m && m !== t))];
+  const eq = EQUIPMENT[e.equipment] ?? EQUIPMENT[e.equipment.split(/[,(]/)[0].trim()] ?? 'Outro';
+  out.push({ id: e.id, n: e.name.trim(), t, s, e: eq, i: e.instructions ?? [] });
+}
+out.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
+await writeFile('src/modules/strength/data/catalog.json', JSON.stringify(out));
+console.log(out.length, 'exercícios');

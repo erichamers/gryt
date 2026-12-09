@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../../../core/theme';
+import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
@@ -12,6 +13,9 @@ import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutLibrary'>;
+
+// Segmento escolhido por último (vale enquanto o app está aberto).
+let lastShowOther = false;
 
 // Aba Treinos: biblioteca de treinos salvos.
 export default function WorkoutLibraryScreen() {
@@ -22,6 +26,11 @@ export default function WorkoutLibraryScreen() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Outro módulo (força) pode ter sua própria biblioteca: segmento Corrida | Força.
+  const { library: other } = useModuleSlots();
+  const [showOther, setShowOther] = useState(lastShowOther);
+  // Larguras medidas: flex:1 deixava os segmentos desiguais.
+  const [segWidth, setSegWidth] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -55,12 +64,35 @@ export default function WorkoutLibraryScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.title}>TREINOS</Text>
-          <Pressable style={styles.plus} onPress={() => setAdding(true)} hitSlop={8}>
+          <Pressable
+            style={styles.plus}
+            onPress={() => (other && showOther ? other.onAdd(navigation) : setAdding(true))}
+            hitSlop={8}
+          >
             <Ionicons name="add" size={26} color={colors.background} />
           </Pressable>
         </View>
 
-        {workouts === null ? (
+        {other ? (
+          <View style={styles.seg} onLayout={(e) => setSegWidth(e.nativeEvent.layout.width)}>
+            {[false, true].map((o) => (
+              <Pressable
+                key={String(o)}
+                style={[styles.segItem, { width: segWidth / 2 }, showOther === o && styles.segOn]}
+                onPress={() => {
+                  lastShowOther = o;
+                  setShowOther(o);
+                }}
+              >
+                <Text numberOfLines={1} style={[styles.segText, showOther === o && styles.segTextOn]}>{o ? other.label : 'Corrida'}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {other && showOther ? (
+          <other.List />
+        ) : workouts === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : workouts.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
@@ -161,5 +193,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  seg: {
+    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: spacing.lg,
+  },
+  segItem: { paddingVertical: 9, alignItems: 'center' },
+  segOn: { backgroundColor: colors.primary },
+  segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
+  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.background },
   empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textSubtle, marginTop: spacing.sm },
 });

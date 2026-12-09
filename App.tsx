@@ -7,13 +7,11 @@ import { useFonts } from 'expo-font';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { DMSans_300Light, DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
-import RootTabs from './src/navigation/RootTabs';
+import RootStack from './src/navigation/RootStack';
 import { colors } from './src/core/theme';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 import { supabase } from './src/core/supabase';
-import { FEATURES } from './src/core/config/features';
-import { pullStrengthData, pushStrengthData } from './src/modules/strength';
 import { Session } from '@supabase/supabase-js';
 import LoginScreen from './src/core/auth/LoginScreen';
 
@@ -45,12 +43,6 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (session && FEATURES.strength) {
-      pullStrengthData().then(() => pushStrengthData());
-    }
-  }, [session]);
-
   if (!fontsLoaded || authLoading) {
     return (
       <View
@@ -66,7 +58,7 @@ export default function App() {
       <SafeAreaProvider>
         <NavigationContainer>
           <StatusBar style="light" />
-          {session ? <RootTabs /> : <LoginScreen />}
+          {session ? <RootStack /> : <LoginScreen />}
         </NavigationContainer>
       </SafeAreaProvider>
     </GestureHandlerRootView>

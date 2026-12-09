@@ -1,5 +1,5 @@
 // Liga/desliga módulos inteiros do app.
-// Na V1 publicada (foco em corrida) a musculação fica escondida.
+// Força (musculação): em desenvolvimento; por enquanto só no simulador (dev). Ligar para todos ao publicar.
 export const FEATURES = {
-  strength: false,
+  strength: __DEV__,
 };
