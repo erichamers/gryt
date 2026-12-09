@@ -110,15 +110,15 @@ export default function StrengthSummaryScreen() {
           <View>
             <Text style={styles.day}>{formatDayTitle(s.day)}</Text>
             <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
-            <View style={{ marginVertical: spacing.lg }}>
-              <BodyHeatmap work={muscleWork(s.exercises)} height={210} />
-            </View>
-            <View style={styles.stats}>
-              <Stat label="TEMPO" value={formatClock(duration)} />
-              <Stat label="VOLUME" value={fmtThousands(volumeKg(s.exercises))} />
-              <Stat label="SÉRIES" value={String(sets)} />
-              <Stat label="RPE" value={s.rpe != null ? String(s.rpe) : '—'} onPress={() => setEditRpe(true)} />
-              <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} />
+            <View style={styles.hero}>
+              <BodyHeatmap work={muscleWork(s.exercises)} height={200} />
+              <View style={styles.stats}>
+                <Stat label="TEMPO" value={formatClock(duration)} />
+                <Stat label="VOLUME" value={`${fmtThousands(volumeKg(s.exercises))} kg`} />
+                <Stat label="SÉRIES" value={String(sets)} />
+                <Stat label="RPE" value={s.rpe != null ? String(s.rpe) : '—'} onPress={() => setEditRpe(true)} />
+                <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} last />
+              </View>
             </View>
           </View>
         }
@@ -141,9 +141,9 @@ export default function StrengthSummaryScreen() {
   );
 }
 
-function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+function Stat({ label, value, onPress, last }: { label: string; value: string; onPress?: () => void; last?: boolean }) {
   return (
-    <Pressable style={styles.stat} onPress={onPress} disabled={!onPress}>
+    <Pressable style={[styles.stat, last && { borderBottomWidth: 0 }]} onPress={onPress} disabled={!onPress}>
       <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
@@ -207,25 +207,18 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
     marginBottom: 2,
   },
-  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  hero: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl },
+  stats: { flex: 1, marginLeft: spacing.md },
   stat: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingVertical: 7,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
-  statLabel: {
-    fontFamily: mono,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: colors.primary,
-  },
-  statValue: {
-    fontFamily: mono,
-    fontSize: 20,
-    color: colors.text,
-    marginTop: 4,
-  },
+  statLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primary },
+  statValue: { fontFamily: mono, fontSize: 18, color: colors.text, marginLeft: spacing.sm, flexShrink: 1 },
   row: {
     paddingVertical: 15,
     borderBottomWidth: StyleSheet.hairlineWidth,
