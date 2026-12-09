@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
 import { deleteAccount, signOut } from '../auth/auth';
 import { colors, spacing, typography } from '../theme';
+import BugReportRow from '../feedback/BugReportRow';
+import { onBugReported } from '../feedback/bugReport';
 
 // Perfil comum a todos os módulos: conta e botão de sair.
 // Cada módulo injeta suas seções via children (ver src/navigation/ProfileTab.tsx).
@@ -26,6 +28,8 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
     });
   }, []);
 
+  const sentToast = useSentToast();
+
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
@@ -44,6 +48,8 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
 
       {children}
 
+      <BugReportRow />
+
       <TouchableOpacity style={styles.signOutButton} onPress={signOut}>
         <Text style={styles.signOutText}>Sair</Text>
       </TouchableOpacity>
@@ -54,7 +60,39 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
 
       <Text style={styles.version}>{versionLabel()}</Text>
       </ScrollView>
+      {sentToast}
     </KeyboardAvoidingView>
+  );
+}
+
+// "Problema enviado" por alguns segundos depois que a tela de reportar fecha.
+function useSentToast() {
+  const [visible, setVisible] = useState(false);
+  const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = onBugReported(() => {
+      if (timer) clearTimeout(timer);
+      setVisible(true);
+      opacity.setValue(0);
+      Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+      timer = setTimeout(() => {
+        Animated.timing(opacity, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => setVisible(false));
+      }, 3000);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [opacity]);
+
+  if (!visible) return null;
+  return (
+    <Animated.View style={[styles.toast, { opacity }]} pointerEvents="none">
+      <Text style={styles.toastText}>Problema enviado</Text>
+      <Text style={styles.toastCheck}>✓</Text>
+    </Animated.View>
   );
 }
 
@@ -135,6 +173,22 @@ const styles = StyleSheet.create({
   signOutText: { ...typography.label, color: colors.danger },
   deleteButton: { alignSelf: 'center', marginTop: spacing.xl },
   deleteText: { ...typography.small, color: colors.textSubtle },
+  toast: {
+    position: 'absolute',
+    left: spacing.screenHorizontal,
+    right: spacing.screenHorizontal,
+    bottom: spacing.lg,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  toastText: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
+  toastCheck: { fontSize: 16, color: colors.primary },
   version: {
     fontFamily: 'DMMono_400Regular',
     fontSize: 11,

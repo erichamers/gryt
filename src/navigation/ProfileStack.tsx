@@ -1,10 +1,12 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { DeletedActivitiesScreen } from '../modules/endurance';
+import BugReportScreen from '../core/feedback/BugReportScreen';
 import ProfileTab from './ProfileTab';
 
 export type ProfileStackParamList = {
   Profile: undefined;
   DeletedActivities: undefined;
+  BugReport: undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -15,6 +17,7 @@ export default function ProfileStack() {
     <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
       <Stack.Screen name="Profile" component={ProfileTab} />
       <Stack.Screen name="DeletedActivities" component={DeletedActivitiesScreen} />
+      <Stack.Screen name="BugReport" component={BugReportScreen} />
     </Stack.Navigator>
   );
 }
