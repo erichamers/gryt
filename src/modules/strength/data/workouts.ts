@@ -124,3 +124,15 @@ export async function deleteSession(id: string): Promise<void> {
   const { error } = await supabase.from('strength_sessions').delete().eq('id', id);
   if (error) throw error;
 }
+
+/** Sessões feitas entre dois dias, só dia e carga (calendário e fitness/fadiga). */
+export async function fetchDoneDays(from: string, to: string): Promise<{ id: string; day: string; load: number | null }[]> {
+  const { data, error } = await supabase
+    .from('strength_sessions')
+    .select('id, day, load')
+    .eq('status', 'done')
+    .gte('day', from)
+    .lte('day', to);
+  if (error) throw error;
+  return data ?? [];
+}

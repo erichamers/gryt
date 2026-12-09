@@ -3,3 +3,5 @@ export { STRENGTH_SCREENS } from './navigation/screens';
 export type { StrengthStackParamList } from './navigation/types';
 export { default as StrengthLibraryList } from './components/StrengthLibraryList';
 export { default as ActiveSessionBanner } from './components/ActiveSessionBanner';
+export { default as StrengthDayItems } from './components/StrengthDayItems';
+export { fetchDoneDays as fetchStrengthDoneDays } from './data/workouts';

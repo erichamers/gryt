@@ -1,7 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { FEATURES } from '../core/config/features';
 import { ModuleSlotsProvider, type ModuleSlots } from '../core/moduleSlots';
-import { STRENGTH_SCREENS, StrengthLibraryList } from '../modules/strength';
+import { STRENGTH_SCREENS, StrengthDayItems, StrengthLibraryList, fetchStrengthDoneDays } from '../modules/strength';
 import RootTabs from './RootTabs';
 
 const Stack = createNativeStackNavigator();
@@ -13,6 +13,7 @@ const slots: ModuleSlots = FEATURES.strength
         List: StrengthLibraryList,
         onAdd: (navigation) => navigation.navigate('StrengthBuilder', {}),
       },
+      days: { fetchDone: fetchStrengthDoneDays, DayItems: StrengthDayItems },
     }
   : {};
 

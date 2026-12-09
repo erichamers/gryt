@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
+import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
@@ -22,7 +23,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
 type Data = { todayRuns: ActivitySummary[]; latest: ActivitySummary | null; planned: PlannedWorkout[] };
-type LoadData = { history: ActivitySummary[]; planned: PlannedWorkout[]; connectedAt: string | null };
+type LoadData = { history: ActivitySummary[]; planned: PlannedWorkout[]; connectedAt: string | null; extra: DayEntry[] };
 
 // Aba Home: métricas no topo, semanas (deslizando), treino do dia e última corrida.
 export default function TodayScreen() {
@@ -35,6 +36,8 @@ export default function TodayScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [loadData, setLoadData] = useState<LoadData | null>(null);
   const ctx = useTrainingContext();
+  // Sessões de outros módulos (força): entram na carga e no treino do dia.
+  const { days: other } = useModuleSlots();
 
   const load = useCallback(async () => {
     const now = todayKey();
@@ -46,8 +49,11 @@ export default function TodayScreen() {
       fetchActivitiesBetween(daysRange([loadWindowStart(now)]).from, to),
       fetchGarminConnection().catch(() => null),
       fetchPlannedBetween(loadWindowStart(now), now).catch(() => [] as PlannedWorkout[]),
+      other ? other.fetchDone(loadWindowStart(now), now).catch(() => [] as DayEntry[]) : Promise.resolve([] as DayEntry[]),
     ])
-      .then(([history, conn, planned]) => setLoadData({ history, planned, connectedAt: conn?.connectedAt ?? null }))
+      .then(([history, conn, planned, extra]) =>
+        setLoadData({ history, planned, connectedAt: conn?.connectedAt ?? null, extra }),
+      )
       .catch((e) => console.warn('histórico de carga falhou', e));
     try {
       const [todayRuns, latest, planned] = await Promise.all([
@@ -65,7 +71,7 @@ export default function TodayScreen() {
       setFailed(true);
       setData((prev) => prev ?? { todayRuns: [], latest: null, planned: [] });
     }
-  }, [today]);
+  }, [today, other]);
 
   useFocusEffect(
     useCallback(() => {
@@ -92,10 +98,18 @@ export default function TodayScreen() {
     () =>
       loadData
         ? // Treinos marcados como feitos à mão entram na carga estimados pelo planejado.
-          computeLoad(withManualDone(loadData.history, loadData.planned, ctx), ctx.profile, today, loadData.connectedAt)
+          computeLoad(
+            withManualDone(loadData.history, loadData.planned, ctx),
+            ctx.profile,
+            today,
+            loadData.connectedAt,
+            loadData.extra,
+          )
         : null,
     [loadData, ctx, today],
   );
+
+  const otherToday = !!loadData?.extra.some((e) => e.day === today);
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
 
@@ -141,8 +155,9 @@ export default function TodayScreen() {
                 />
               </View>
             ))}
+            {other ? <other.DayItems day={today} reloadKey={reloadKey} /> : null}
             {loose.length === 0 ? (
-              data.planned.length ? null : (
+              data.planned.length || otherToday ? null : (
                 <View style={[styles.card, styles.emptyCard]}>
                   <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino para hoje.'}</Text>
                 </View>

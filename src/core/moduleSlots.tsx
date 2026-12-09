@@ -10,7 +10,17 @@ export type LibrarySlot = {
   onAdd: (navigation: any) => void;
 };
 
-export type ModuleSlots = { library?: LibrarySlot };
+/** Sessão feita de outro módulo num dia, com a carga (mesma escala da corrida). */
+export type DayEntry = { id: string; day: string; load: number | null };
+
+export type DaysSlot = {
+  /** Sessões feitas entre dois dias (YYYY-MM-DD, inclusive): marcas do calendário e carga. */
+  fetchDone: (from: string, to: string) => Promise<DayEntry[]>;
+  /** Cards das sessões do dia (lista do dia no calendário e treino do dia na Home). */
+  DayItems: ComponentType<{ day: string; reloadKey: number }>;
+};
+
+export type ModuleSlots = { library?: LibrarySlot; days?: DaysSlot };
 
 const SlotsContext = createContext<ModuleSlots>({});
 export const ModuleSlotsProvider = SlotsContext.Provider;

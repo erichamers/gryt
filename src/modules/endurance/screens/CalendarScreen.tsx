@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { colors, spacing, typography } from '../../../core/theme';
+import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
@@ -40,6 +41,10 @@ export default function CalendarScreen() {
   const [picking, setPicking] = useState(false);
   const pendingIds = useRef<Record<string, Record<DayKey, string>>>({});
   const ctx = useTrainingContext();
+  // Sessões de outros módulos (força) no mês: marca no dia e cards na lista do dia.
+  const { days: other } = useModuleSlots();
+  const [otherDone, setOtherDone] = useState<DayEntry[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
 
@@ -47,6 +52,8 @@ export default function CalendarScreen() {
     const { from, to } = gridRange(weeks);
     const firstDay = weeks[0][0].key;
     const lastDay = weeks[weeks.length - 1][6].key;
+    setReloadKey((k) => k + 1);
+    if (other) other.fetchDone(firstDay, lastDay).then(setOtherDone).catch(() => {});
     try {
       const [acts, plans] = await Promise.all([
         fetchActivitiesBetween(from, to),
@@ -63,7 +70,7 @@ export default function CalendarScreen() {
       setFailed(true);
       setActivities((prev) => prev ?? []);
     }
-  }, [weeks]);
+  }, [weeks, other]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,9 +110,13 @@ export default function CalendarScreen() {
       const meters = list.reduce((sum, a) => sum + (a.distanceM ?? 0), 0);
       out[key] = { distanceKm: meters > 0 ? meters / 1000 : null, count: list.length };
     }
+    for (const e of otherDone) {
+      const m = out[e.day] ?? { distanceKm: null, count: 0 };
+      out[e.day] = { ...m, count: m.count + 1 };
+    }
     for (const p of planned) out[p.day] = { ...(out[p.day] ?? { distanceKm: null, count: 0 }), planned: true };
     return out;
-  }, [activities, planned, ctx]);
+  }, [activities, planned, ctx, otherDone]);
 
   function showMonth(year: number, month: number, select?: DayKey) {
     const d = new Date(year, month, 1);
@@ -215,10 +226,11 @@ export default function CalendarScreen() {
             </SwipeableRow>
           </View>
         ))}
+        {other ? <other.DayItems day={selected} reloadKey={reloadKey} /> : null}
         {activities === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
-          dayPlanned.length ? null : (
+          dayPlanned.length || otherDone.some((e) => e.day === selected) ? null : (
             <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
           )
         ) : (

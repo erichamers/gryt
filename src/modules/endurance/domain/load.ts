@@ -79,6 +79,8 @@ export function computeLoad(
   profile: AthleteProfile,
   today: DayKey,
   connectedAt: string | null,
+  /** Carga de outros módulos (força) por dia, já na mesma escala. */
+  extra: { day: DayKey; load: number | null }[] = [],
 ): LoadSummary | null {
   if (!profile.thresholdPaceSPerKm && !profile.thresholdHr) return null;
 
@@ -89,6 +91,12 @@ export function computeLoad(
     first = Math.min(first, day);
     const load = activityLoad(a, profile);
     if (load !== null) daily.set(day, (daily.get(day) ?? 0) + load);
+  }
+  for (const e of extra) {
+    if (!e.load) continue;
+    const day = dayIndex(e.day);
+    first = Math.min(first, day);
+    daily.set(day, (daily.get(day) ?? 0) + e.load);
   }
 
   const end = dayIndex(today);
