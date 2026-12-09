@@ -141,7 +141,7 @@ export default function TodayScreen() {
               }
             />
 
-            <Text style={styles.sectionLabel}>TREINO DO DIA</Text>
+            <Text style={styles.sectionLabel}>TREINOS DO DIA</Text>
             {(data.planned ?? []).map((p) => (
               <View key={p.id} style={{ marginBottom: spacing.md }}>
                 <WorkoutCard
