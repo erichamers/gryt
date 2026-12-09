@@ -54,5 +54,10 @@ for (const e of out) {
   if (seen.has(k) || /\(vis[aã]o /i.test(e.n)) e.h = 1;
   seen.add(k);
 }
+// Mesmo nome com equipamentos diferentes (ex.: Agachamento Livre com barra e com peso corporal):
+// o equipamento entra no nome, como no Hevy: "Agachamento Livre (Barra)".
+const byName = new Map();
+for (const e of out) if (!e.h) byName.set(e.n.toLowerCase(), (byName.get(e.n.toLowerCase()) ?? 0) + 1);
+for (const e of out) if (byName.get(e.n.toLowerCase()) > 1 && !/\(/.test(e.n)) e.n = `${e.n} (${e.e})`;
 await writeFile('src/modules/strength/data/catalog.json', JSON.stringify(out));
 console.log(out.length, 'exercícios,', out.filter((e) => !e.h).length, 'na busca');

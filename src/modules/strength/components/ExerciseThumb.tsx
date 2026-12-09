@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import { gifUrl } from '../domain/catalog';
+import { gifUrl, thumbUrl } from '../domain/catalog';
 
-// Miniatura do exercício: primeiro quadro da animação, parado. Tocar abre a animação (onPress).
+// Miniatura do exercício: primeiro quadro em JPG leve (cai para o GIF parado se faltar). Tocar abre a animação.
 export default function ExerciseThumb({ id, size = 44, onPress }: { id: string; size?: number; onPress?: () => void }) {
+  const [fallback, setFallback] = useState(false);
   const img = (
     <Image
-      source={{ uri: gifUrl(id) }}
+      source={{ uri: fallback ? gifUrl(id) : thumbUrl(id) }}
+      onError={() => setFallback(true)}
       autoplay={false}
       cachePolicy="disk"
       contentFit="cover"
