@@ -20,6 +20,11 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
             contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
             showsVerticalScrollIndicator={false}
           >
+            <Text style={styles.name}>{ex.name.toUpperCase()}</Text>
+            <Text style={styles.meta}>
+              {MUSCLE_LABEL[ex.target].toUpperCase()}
+              {ex.equipment ? ` · ${ex.equipment.toUpperCase()}` : ''}
+            </Text>
             <Image
               source={{ uri: gifUrl(ex.id) }}
               autoplay
@@ -27,11 +32,6 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
               contentFit="contain"
               style={styles.gif}
             />
-            <Text style={styles.name}>{ex.name.toUpperCase()}</Text>
-            <Text style={styles.meta}>
-              {MUSCLE_LABEL[ex.target].toUpperCase()}
-              {ex.equipment ? ` · ${ex.equipment.toUpperCase()}` : ''}
-            </Text>
             {ex.instructions.map((s, i) => (
               <View key={i} style={styles.step}>
                 <Text style={styles.stepN}>{i + 1}</Text>
@@ -48,13 +48,20 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { height: 48, justifyContent: 'center' },
-  gif: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: '#fff' },
+  gif: {
+    width: '100%',
+    aspectRatio: 1,
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+  },
   name: {
     fontFamily: 'BebasNeue_400Regular',
-    fontSize: 34,
+    fontSize: 40,
     letterSpacing: 1,
     color: colors.text,
-    marginTop: spacing.lg,
+    marginTop: spacing.xs,
   },
   meta: {
     fontFamily: 'DMMono_400Regular',
