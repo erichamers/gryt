@@ -18,6 +18,7 @@ import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
+import RpeSheet from '../components/RpeSheet';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
@@ -34,6 +35,7 @@ export default function StrengthSessionScreen() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [finishing, setFinishing] = useState(false);
+  const [askRpe, setAskRpe] = useState(false);
   const opened = useRef(false);
   const restAlerted = useRef<number | null>(null);
 
@@ -174,8 +176,16 @@ export default function StrengthSessionScreen() {
       ]);
       return;
     }
+    setAskRpe(true);
+  }
+
+  async function commit(rpe: number | null) {
+    setAskRpe(false);
+    const cur = getCurrent()!;
     setFinishing(true);
     // Séries não marcadas não entram.
+    const endedAt = new Date().toISOString();
+    const seconds = cur.startedAt ? (Date.parse(endedAt) - Date.parse(cur.startedAt)) / 1000 : null;
     const exercises = cur.exercises
       .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
       .filter((e) => e.sets.length > 0);
@@ -187,8 +197,9 @@ export default function StrengthSessionScreen() {
       name: cur.name,
       exercises,
       startedAt: cur.startedAt,
-      endedAt: new Date().toISOString(),
-      load: sessionLoad(exercises),
+      endedAt,
+      load: sessionLoad(exercises, rpe, seconds),
+      rpe,
     };
     try {
       await upsertSession(session);
@@ -260,6 +271,15 @@ export default function StrengthSessionScreen() {
             </Pressable>
           </View>
         }
+      />
+
+      <RpeSheet
+        visible={askRpe}
+        initial={null}
+        action="Salvar treino"
+        onSave={(r) => void commit(r)}
+        onSkip={() => void commit(null)}
+        onClose={() => setAskRpe(false)}
       />
 
       {restLeft !== null && restLeft > 0 ? (

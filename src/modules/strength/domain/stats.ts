@@ -25,9 +25,11 @@ export function estimatedSeconds(exs: WorkoutExercise[]): number {
 
 /**
  * Carga da sessão, na mesma escala da carga da corrida (TSS: 100 = 1 h no limiar).
- * Sem FC na musculação, estimada por série feita: ~3,5 pontos (17 séries ≈ 60, como 1 h moderada).
+ * Com RPE: minutos × RPE ÷ 6 (1 h em RPE 6 ≈ 60, como 1 h moderada; 1 h em RPE 10 ≈ 100).
+ * Sem RPE: ~3,5 pontos por série feita (17 séries ≈ 60).
  */
-export function sessionLoad(exs: WorkoutExercise[]): number {
+export function sessionLoad(exs: WorkoutExercise[], rpe?: number | null, seconds?: number | null): number {
+  if (rpe && seconds && seconds > 0) return Math.round(((seconds / 60) * rpe) / 6);
   return Math.round(doneSets(exs).length * 3.5);
 }
 

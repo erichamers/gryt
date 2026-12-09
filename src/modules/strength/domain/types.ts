@@ -53,4 +53,6 @@ export type StrengthSession = {
   startedAt: string | null;
   endedAt: string | null;
   load: number | null;
+  /** Esforço da sessão, 1–10. */
+  rpe: number | null;
 };

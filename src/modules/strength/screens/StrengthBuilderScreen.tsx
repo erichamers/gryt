@@ -151,6 +151,7 @@ export default function StrengthBuilderScreen() {
         startedAt: new Date().toISOString(),
         endedAt: null,
         load: null,
+        rpe: null,
         restEndsAt: null,
         restTotalS: 0,
         plan: items,

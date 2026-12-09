@@ -6,10 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
 import { colors, spacing } from '../../../core/theme';
 import BodyHeatmap from '../components/BodyHeatmap';
-import { deleteSession, fetchDoneSessions, fetchSession, updateSessionExercises } from '../data/workouts';
+import {
+  deleteSession,
+  fetchDoneSessions,
+  fetchSession,
+  updateSessionEffort,
+  updateSessionExercises,
+} from '../data/workouts';
+import RpeSheet from '../components/RpeSheet';
 import { exerciseById } from '../domain/catalog';
 import { formatDayTitle } from '../domain/day';
-import { formatClock, formatKg, muscleWork, records, volumeKg } from '../domain/stats';
+import { formatClock, formatKg, muscleWork, records, sessionLoad, volumeKg } from '../domain/stats';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
@@ -27,6 +34,7 @@ export default function StrengthSummaryScreen() {
   const [s, setS] = useState<StrengthSession | null>(null);
   const [recs, setRecs] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
+  const [editRpe, setEditRpe] = useState(false);
 
   useEffect(() => {
     fetchSession(params.id)
@@ -53,6 +61,14 @@ export default function StrengthSummaryScreen() {
     const exercises = reorderItems(s.exercises, from, to);
     setS({ ...s, exercises });
     updateSessionExercises(s.id, exercises).catch(() => {});
+  }
+
+  function saveRpe(rpe: number) {
+    setEditRpe(false);
+    if (!s) return;
+    const load = sessionLoad(s.exercises, rpe, duration);
+    setS({ ...s, rpe, load });
+    updateSessionEffort(s.id, rpe, load).catch(() => Alert.alert('Não foi possível salvar.'));
   }
 
   function remove() {
@@ -99,6 +115,7 @@ export default function StrengthSummaryScreen() {
               <Stat label="TEMPO" value={formatClock(duration)} />
               <Stat label="VOLUME" value={fmtThousands(volumeKg(s.exercises))} />
               <Stat label="SÉRIES" value={String(sets)} />
+              <Stat label="RPE" value={s.rpe != null ? String(s.rpe) : '—'} onPress={() => setEditRpe(true)} />
               <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} />
             </View>
           </View>
@@ -117,18 +134,19 @@ export default function StrengthSummaryScreen() {
           />
         )}
       />
+      <RpeSheet visible={editRpe} initial={s.rpe} action="Salvar" onSave={saveRpe} onClose={() => setEditRpe(false)} />
     </View>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   return (
-    <View style={styles.stat}>
+    <Pressable style={styles.stat} onPress={onPress} disabled={!onPress}>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

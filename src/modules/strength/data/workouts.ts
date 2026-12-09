@@ -52,7 +52,7 @@ export async function deleteStrengthWorkout(id: string): Promise<void> {
   if (error) throw error;
 }
 
-const SESSION_COLUMNS = 'id, workout_id, status, day, name, exercises, started_at, ended_at, load';
+const SESSION_COLUMNS = 'id, workout_id, status, day, name, exercises, started_at, ended_at, load, rpe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toSession(r: any): StrengthSession {
@@ -66,6 +66,7 @@ function toSession(r: any): StrengthSession {
     startedAt: r.started_at ?? null,
     endedAt: r.ended_at ?? null,
     load: r.load ?? null,
+    rpe: r.rpe ?? null,
   };
 }
 
@@ -111,8 +112,17 @@ export async function upsertSession(s: StrengthSession): Promise<void> {
     started_at: s.startedAt,
     ended_at: s.endedAt,
     load: s.load,
+    rpe: s.rpe,
     updated_at: new Date().toISOString(),
   });
+  if (error) throw error;
+}
+
+export async function updateSessionEffort(id: string, rpe: number, load: number): Promise<void> {
+  const { error } = await supabase
+    .from('strength_sessions')
+    .update({ rpe, load, updated_at: new Date().toISOString() })
+    .eq('id', id);
   if (error) throw error;
 }
 
@@ -164,6 +174,7 @@ export async function scheduleStrengthWorkout(
     startedAt: null,
     endedAt: null,
     load: null,
+    rpe: null,
   });
 }
 
