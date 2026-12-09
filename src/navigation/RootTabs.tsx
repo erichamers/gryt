@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
-import { FEATURES } from '../core/config/features';
+import { useFeature } from '../core/config/features';
 import ProfileStack from './ProfileStack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -27,6 +27,7 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 
 export default function RootTabs() {
   const insets = useSafeAreaInsets();
+  const strength = useFeature('strength');
 
   return (
     <View style={{ flex: 1 }}>
@@ -55,7 +56,7 @@ export default function RootTabs() {
         <Tab.Screen name="PlannerTab" component={EnduranceWorkoutsStack} options={{ tabBarLabel: 'Treinos' }} />
         <Tab.Screen name="ProfileTab" component={ProfileStack} options={{ tabBarLabel: 'Perfil' }} />
       </Tab.Navigator>
-      {FEATURES.strength && <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />}
+      {strength && <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />}
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
     </View>
   );

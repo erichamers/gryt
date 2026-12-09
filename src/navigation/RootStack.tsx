@@ -1,29 +1,29 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { FEATURES } from '../core/config/features';
+import { useFeature } from '../core/config/features';
 import { ModuleSlotsProvider, type ModuleSlots } from '../core/moduleSlots';
 import { STRENGTH_SCREENS, StrengthDayItems, StrengthLibraryList, fetchStrengthDoneDays } from '../modules/strength';
 import RootTabs from './RootTabs';
 
 const Stack = createNativeStackNavigator();
 
-const slots: ModuleSlots = FEATURES.strength
-  ? {
-      library: {
-        label: 'Força',
-        List: StrengthLibraryList,
-        onAdd: (navigation) => navigation.navigate('StrengthBuilder', {}),
-      },
-      days: { fetchDone: fetchStrengthDoneDays, DayItems: StrengthDayItems },
-    }
-  : {};
+const STRENGTH_SLOTS: ModuleSlots = {
+  library: {
+    label: 'Força',
+    List: StrengthLibraryList,
+    onAdd: (navigation) => navigation.navigate('StrengthBuilder', {}),
+  },
+  days: { fetchDone: fetchStrengthDoneDays, DayItems: StrengthDayItems },
+};
+const NO_SLOTS: ModuleSlots = {};
 
 // Pilha raiz: abas + telas de módulo que abrem por cima delas (força).
 export default function RootStack() {
+  const strength = useFeature('strength');
   return (
-    <ModuleSlotsProvider value={slots}>
+    <ModuleSlotsProvider value={strength ? STRENGTH_SLOTS : NO_SLOTS}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
         <Stack.Screen name="Tabs" component={RootTabs} />
-        {FEATURES.strength &&
+        {strength &&
           STRENGTH_SCREENS.map((s) => <Stack.Screen key={s.name} name={s.name} component={s.component} />)}
       </Stack.Navigator>
     </ModuleSlotsProvider>

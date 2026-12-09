@@ -50,7 +50,8 @@ out.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
 const seen = new Set();
 for (const e of out) {
   const k = `${e.n.toLowerCase()}|${e.e}`;
-  if (seen.has(k)) e.h = 1;
+  // "(visão lateral)" etc.: mesmo exercício filmado de outro ângulo.
+  if (seen.has(k) || /\(vis[aã]o /i.test(e.n)) e.h = 1;
   seen.add(k);
 }
 await writeFile('src/modules/strength/data/catalog.json', JSON.stringify(out));
