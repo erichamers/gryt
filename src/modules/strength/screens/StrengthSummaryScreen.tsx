@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
 import { colors, spacing } from '../../../core/theme';
@@ -64,7 +64,10 @@ export default function StrengthSummaryScreen() {
           if (!s) return;
           try {
             await deleteSession(s.id);
-            navigation.goBack();
+            // Treino recém-feito: o montador ficou embaixo do resumo; volta para onde o treino foi aberto.
+            const st = navigation.getState();
+            const below = st ? st.routes[st.index - 1]?.name : undefined;
+            navigation.dispatch(StackActions.pop(below === 'StrengthBuilder' ? 2 : 1));
           } catch {
             Alert.alert('Não foi possível excluir o treino.');
           }
