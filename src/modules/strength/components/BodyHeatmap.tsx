@@ -5,7 +5,7 @@ import type { Muscle } from '../domain/types';
 // Corpo de frente e de costas com os músculos trabalhados: quanto mais séries, mais forte o verde.
 const SHADES = ['#16521F', '#22A23A', '#3DFF5C'];
 // Tudo que não foi treinado (cabeça, mãos, pés etc.) fica no mesmo cinza.
-const BASE = '#262626';
+const BASE = '#3f3f3f';
 // A biblioteca traz cor própria em algumas partes (rosto, cabelo); pintamos todas explicitamente.
 const ALL_PARTS = [
   'abs',
