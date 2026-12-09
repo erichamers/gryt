@@ -111,7 +111,7 @@ export default function StrengthSummaryScreen() {
             <Text style={styles.day}>{formatDayTitle(s.day)}</Text>
             <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
             <View style={{ marginVertical: spacing.lg }}>
-              <BodyHeatmap work={muscleWork(s.exercises)} />
+              <BodyHeatmap work={muscleWork(s.exercises)} height={210} />
             </View>
             <View style={styles.stats}>
               <Stat label="TEMPO" value={formatClock(duration)} />
