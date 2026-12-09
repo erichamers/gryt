@@ -8,21 +8,26 @@ export type Feature = 'strength';
 
 const RELEASED: Record<Feature, boolean> = { strength: false };
 
-let cache: Set<string> | null = null;
+// Por conta: trocar de conta não herda o que a anterior tinha.
+let cache: { userId: string; features: Set<string> } | null = null;
 
 async function loadBeta(): Promise<Set<string>> {
-  if (cache) return cache;
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) return new Set();
+  if (cache?.userId === userId) return cache.features;
   try {
-    const { data } = await supabase.from('beta_features').select('feature');
-    cache = new Set((data ?? []).map((r: { feature: string }) => r.feature));
+    // A RLS já limita às linhas da própria conta; o filtro deixa isso explícito.
+    const { data } = await supabase.from('beta_features').select('feature').eq('user_id', userId);
+    cache = { userId, features: new Set((data ?? []).map((r: { feature: string }) => r.feature)) };
   } catch {
-    cache = new Set();
+    return new Set();
   }
-  return cache;
+  return cache.features;
 }
 
 export function useFeature(f: Feature): boolean {
-  const [on, setOn] = useState(RELEASED[f] || __DEV__ || !!cache?.has(f));
+  const [on, setOn] = useState(RELEASED[f] || __DEV__);
   useEffect(() => {
     if (on) return;
     loadBeta().then((s) => setOn(s.has(f)));
