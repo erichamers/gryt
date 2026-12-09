@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -30,6 +31,23 @@ export default function BugReportScreen() {
   const [sending, setSending] = useState(false);
   const meta = useMemo(() => metaLabel(deviceMeta()), []);
   const canSend = text.trim().length > 0 && !sending;
+  const keyboard = useKeyboardVisible();
+  const sent = useRef(false);
+  const dirty = text.trim().length > 0 || images.length > 0;
+
+  // Voltar com texto ou print pede confirmação (botão ‹ e gesto de voltar).
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (sent.current || !dirty) return;
+        e.preventDefault();
+        Alert.alert('Descartar relato?', undefined, [
+          { text: 'Continuar', style: 'cancel' },
+          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        ]);
+      }),
+    [navigation, dirty],
+  );
 
   async function addImage() {
     try {
@@ -54,6 +72,7 @@ export default function BugReportScreen() {
     setSending(true);
     try {
       await sendBugReport(text.trim(), images);
+      sent.current = true;
       notifyBugReported();
       navigation.goBack();
     } catch (e) {
@@ -68,14 +87,14 @@ export default function BugReportScreen() {
       style={[styles.container, { paddingTop: insets.top + spacing.sm }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: keyboard ? spacing.sm : spacing.xl }}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.back}>
           <Text style={styles.backText}>‹</Text>
         </Pressable>
         <Text style={styles.title}>Reportar problema</Text>
 
         <TextInput
-          style={styles.input}
+          style={[styles.input, keyboard && styles.inputCompact]}
           value={text}
           onChangeText={setText}
           placeholder="O que aconteceu?"
@@ -133,6 +152,19 @@ export default function BugReportScreen() {
   );
 }
 
+function useKeyboardVisible(): boolean {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setVisible(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return visible;
+}
+
 const THUMB_W = 76;
 const THUMB_H = 120;
 
@@ -152,6 +184,8 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: colors.text,
   },
+  // Com teclado aberto o campo encolhe para prints, versão e Enviar caberem na tela.
+  inputCompact: { minHeight: 0, height: 96 },
   prints: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
   thumb: {
     width: THUMB_W,
