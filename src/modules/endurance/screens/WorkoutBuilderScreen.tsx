@@ -70,7 +70,7 @@ export default function WorkoutBuilderScreen() {
   const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
   const [done, setDone] = useState(false);
   const nameRef = useRef<TextInput>(null);
-  const dirty = useRef(!!draft && !keepDraft);
+  const dirty = useRef(false);
   const leaving = useRef(false);
 
   useEffect(() => {

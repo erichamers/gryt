@@ -90,16 +90,17 @@ const SYSTEM = `Você converte treinos de corrida escritos em texto livre (portu
 
 Regras:
 - Um item em "workouts" por dia/treino de corrida. Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida (musculação, bike, natação).
-- name: nome curto do treino, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve"). Use × para repetições.
+- name: nome curto do treino, no máximo 22 caracteres, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve", "Fartlek 10×1'"). Use × para repetições.
 - weekday: o dia da semana que o texto indica (seg=1, ter=2, qua=3, qui=4, sex=5, sáb=6, dom=7). date: só quando o texto traz a data. Sem dia: ambos null.
 - blocks: etapas em ordem. Séries ("10x400m c/ 1'30 trote", "3x2km rec 2'") viram {kind:"repeat", count, steps:[esforço, recuperação]}. A recuperação depois da última série também entra no repeat.
-- name da etapa: curto, em português, máximo 30 caracteres: "Aquecimento", "Forte", "Trote", "Recuperação", "Desaquecimento", "Corrida", ou o que o texto disser ("Pace de prova", "Parado").
+- name da etapa: curto, em português, máximo 30 caracteres: "Aquecimento", "Forte", "Trote", "Recuperação", "Desaquecimento", "Corrida", ou o que o texto disser ("Pace de prova", "Parado"). Nunca repita a duração ou o alvo no name (eles já aparecem na etapa): em "4km a 5:30" o name é "Corrida", não "4km a 5:30".
+- Etapas que não se repetem (pirâmide 200-400-600, progressivo) ficam como etapas soltas em sequência, nunca como repeat de 1×.
 - duration: tempo em segundos (15' = 900, 1'30 = 90, 40min = 2400), distância em metros (400m = 400, 2km = 2000). Use "lap" só se o texto mandar ir até apertar o lap ou não der duração.
 - target: use exatamente o que o texto diz, sem inventar.
   - pace absoluto em segundos por km (4:00/km = 240). Faixa "5:40-6:00" → low 340, high 360. Valor único → low = high.
   - FC em bpm → "hr". "% da FC máx" → pct_max_hr. "% da FC de limiar" → pct_threshold_hr. "% do pace de limiar" → pct_threshold_pace (low ≤ high, em %).
   - "no limiar" sem número → pct_threshold_pace low 100 high 100.
-  - Zona ("Z2", "zona 3") → hr_zone com zone "Z2", a não ser que o texto diga zona de pace (pace_zone).
+  - Zona ("Z2", "zona 3") → hr_zone com zone "Z2", a não ser que o texto diga zona de pace (pace_zone). Faixa de zonas ("Z1-Z2") → só a zona mais alta ("Z2").
   - Intensidade só em palavras ("leve", "forte", "pace de prova", "confortável") → open, e a palavra vai no name da etapa.
   - Campos que não se aplicam = null.
 - Treino corrido sem divisão ("40' leve Z2") vira uma etapa só.
@@ -139,8 +140,13 @@ function toTarget(t: AiTarget) {
       return low != null && high != null && low > 0 ? { type: t.type, low, high } : { type: 'open' };
     case 'hr_zone':
     case 'pace_zone': {
-      const zone = clip(t.zone ?? '', 4).toUpperCase().replace(/^ZONA\s*/, 'Z');
-      return zone ? { type: t.type, zone: /^\d/.test(zone) ? `Z${zone}` : zone } : { type: 'open' };
+      // Faixa ("Z1-Z2", "Z1 a Z2"): o app guarda uma zona só; fica a mais alta.
+      // Ids como no app: Z1..Z5, Z5a/Z5b/Z5c (Friel) e letras de Daniels (E, M, T, I, R).
+      const parts = (t.zone ?? '').replace(/zona\s*/gi, 'Z').split(/\s*(?:-|–|\/|\sa\s|\saté\s)\s*/i).filter(Boolean);
+      const last = (parts[parts.length - 1] ?? '').trim();
+      const m = /^z?(\d)([abc])?$/i.exec(last);
+      const zone = m ? `Z${m[1]}${(m[2] ?? '').toLowerCase()}` : clip(last, 2).toUpperCase();
+      return zone ? { type: t.type, zone } : { type: 'open' };
     }
     default:
       return { type: 'open' };
@@ -163,6 +169,11 @@ function toBlocks(blocks: AiWorkout['blocks']) {
     if (b.kind === 'repeat') {
       const steps = (b.steps ?? []).map(toStep);
       if (!steps.length) continue;
+      // Repetição de 1× é só uma sequência de etapas.
+      if (Math.round(b.count) <= 1) {
+        out.push(...steps);
+        continue;
+      }
       out.push({ id: newId(), kind: 'repeat', count: Math.min(Math.max(1, Math.round(b.count) || 1), 50), steps });
     } else out.push(toStep(b as AiStep));
   }
@@ -176,16 +187,23 @@ const parseDay = (k: string) => new Date(`${k}T12:00:00Z`);
 const keyOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * Dia da semana → data. Colado na segunda: esta semana. Nos outros dias: a semana que vem
- * (quem recebe a planilha no fim de semana quer agendar a próxima). O atleta ajusta na revisão.
+ * Dias da semana → datas, olhando o texto todo: se nenhum dia citado já passou nesta semana
+ * (ex.: "Qua" ou "Sex" colado na quarta), fica nesta semana; se algum já passou (a planilha
+ * de segunda a domingo colada no meio da semana), vai tudo para a semana que vem.
+ * Data explícita no texto vale mais que o dia da semana. O atleta ajusta na revisão (‹ ›).
  */
-function dayFor(w: AiWorkout, today: string): string | null {
-  if (w.date && /^\d{4}-\d{2}-\d{2}$/.test(w.date)) return w.date;
-  if (!w.weekday || w.weekday < 1 || w.weekday > 7) return null;
+function datesFor(list: AiWorkout[], today: string): (string | null)[] {
   const t = parseDay(today);
   const dow = ((t.getUTCDay() + 6) % 7) + 1; // 1 = segunda
-  const monday = new Date(t.getTime() - (dow - 1) * DAY_MS + (dow === 1 ? 0 : 7 * DAY_MS));
-  return keyOf(new Date(monday.getTime() + (w.weekday - 1) * DAY_MS));
+  const valid = (w: AiWorkout) => !!w.weekday && w.weekday >= 1 && w.weekday <= 7;
+  const earliest = Math.min(...list.filter((w) => valid(w) && !w.date).map((w) => w.weekday!));
+  const nextWeek = earliest < dow;
+  const monday = new Date(t.getTime() - (dow - 1) * DAY_MS + (nextWeek ? 7 * DAY_MS : 0));
+  return list.map((w) => {
+    if (w.date && /^\d{4}-\d{2}-\d{2}$/.test(w.date)) return w.date;
+    if (!valid(w)) return null;
+    return keyOf(new Date(monday.getTime() + (w.weekday! - 1) * DAY_MS));
+  });
 }
 
 // ---------- Handler ----------
@@ -234,8 +252,10 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(502, 'Não foi possível ler o treino.');
   }
 
-  const workouts = (parsed.workouts ?? [])
-    .map((w) => ({ name: clip(w.name, 60) || 'Treino importado', day: dayFor(w, today), steps: toBlocks(w.blocks) }))
+  const list = parsed.workouts ?? [];
+  const days = datesFor(list, today);
+  const workouts = list
+    .map((w, i) => ({ name: clip(w.name, 60) || 'Treino importado', day: days[i], steps: toBlocks(w.blocks) }))
     .filter((w) => w.steps.length > 0)
     .sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
 
