@@ -24,7 +24,7 @@ export default function StrengthWorkoutCard({ name, exercises, time, label, done
         <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={styles.time}>{time ?? `~${formatClock(estimatedSeconds(exercises))}`}</Text>
+        <Text style={styles.time}>{time ?? formatClock(estimatedSeconds(exercises))}</Text>
       </View>
       <View style={styles.thumbs}>
         {exercises.slice(0, 6).map((e) => (

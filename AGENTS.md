@@ -15,8 +15,8 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v54.0.0/ before 
 
 Toda tela, de qualquer módulo, segue a mesma navegação, o mesmo estilo e os mesmos fluxos. A corrida é a referência. Antes de criar ou mudar uma tela, abra a tela equivalente do outro módulo e repita o padrão.
 
-- Voltar: sempre `BackButton` (`src/core/components/BackButton.tsx`, "‹") no canto superior esquerdo, inclusive em tela cheia e modal. Nunca fechar só tocando em área vazia. O voltar do Android também fecha.
-- Topo: só o "‹" e, se houver, a ação principal em verde (Salvar, Finalizar). Sem menu "···".
+- Voltar: sempre `BackButton` (`src/core/components/BackButton.tsx`, "‹") no canto superior esquerdo, com o conteúdo começando em `insets.top`, inclusive em tela cheia e modal de tela cheia. Nunca fechar só tocando em área vazia. O voltar do Android também fecha. Folha de baixo (bottom sheet) é outro padrão: tem alça, fecha arrastando ou tocando fora, e a ação dela fica em verde no topo da folha.
+- Topo: o "‹" e, à direita, a ação da tela: texto verde (Salvar, Finalizar) ou ícone (compartilhar). Sem menu "···": ações de um item ficam no próprio item aberto (ex.: "Remover exercício", "Excluir etapa" em texto vermelho, com confirmação). Ação que começa algo (Iniciar, Enviar) é o botão verde largo fixo embaixo.
 - Excluir/descartar: botão vermelho de contorno no fim da página, com confirmação. Cópia agendada num dia: "Excluir" tira só daquele dia; na biblioteca: "Excluir treino" apaga o modelo.
 - Agendar: só pelo "+" do dia no calendário. Cópia agendada é independente do modelo.
 - Visual só pelo tema (`src/core/theme`) e pelo guia de marca: DM Mono nos números, Bebas Neue nos títulos, verde só como acento, laranja só para recorde.

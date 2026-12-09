@@ -51,7 +51,7 @@ export default function ActivityAdvancedScreen() {
   }, [id]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
         <BackButton onPress={() => navigation.goBack()} />
       </View>

@@ -1,15 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActionSheetIOS,
-  ActivityIndicator,
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -186,19 +176,11 @@ export default function StrengthBuilderScreen() {
     ]);
   }
 
-  function exerciseMenu(it: WorkoutExercise) {
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options: ['Ver exercício', 'Remover', 'Cancelar'],
-        destructiveButtonIndex: 1,
-        cancelButtonIndex: 2,
-        userInterfaceStyle: 'dark',
-      },
-      (i) => {
-        if (i === 0) setViewing(it.exerciseId);
-        if (i === 1) change(items.filter((x) => x.key !== it.key));
-      },
-    );
+  function removeExercise(it: WorkoutExercise) {
+    Alert.alert('Remover exercício?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Remover', style: 'destructive', onPress: () => change(items.filter((x) => x.key !== it.key)) },
+    ]);
   }
 
   // Agendado: tira só deste dia (a biblioteca fica). Biblioteca: apaga o treino (cópias agendadas ficam).
@@ -247,11 +229,11 @@ export default function StrengthBuilderScreen() {
       <View style={styles.topBar}>
         <BackButton onPress={back} />
         <View style={styles.topRight}>
-          <Pressable onPress={save} disabled={!canSave || !dirty} hitSlop={12}>
+          <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
             {saving ? (
               <ActivityIndicator color={colors.primary} />
             ) : (
-              <Text style={[styles.save, (!canSave || !dirty) && { opacity: 0.35 }]}>Salvar</Text>
+              <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
             )}
           </Pressable>
         </View>
@@ -291,7 +273,7 @@ export default function StrengthBuilderScreen() {
               <View style={styles.totals}>
                 <View style={{ marginRight: spacing.xxl }}>
                   <Text style={styles.totalLabel}>TEMPO</Text>
-                  <Text style={styles.totalValue}>~{formatClock(estimatedSeconds(items))}</Text>
+                  <Text style={styles.totalValue}>{formatClock(estimatedSeconds(items))}</Text>
                 </View>
                 <View>
                   <Text style={styles.totalLabel}>SÉRIES</Text>
@@ -307,7 +289,7 @@ export default function StrengthBuilderScreen() {
               expanded={expanded === item.key}
               onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
               onChange={updateItem}
-              onMenu={() => exerciseMenu(item)}
+              onRemove={() => removeExercise(item)}
               onThumb={() => setViewing(item.exerciseId)}
               onRest={() => setRestFor(item.key)}
             />
@@ -373,7 +355,6 @@ export const builderStyles = StyleSheet.create({
     height: 48,
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  more: { fontSize: 22, color: colors.textMuted, letterSpacing: 1 },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
   name: {
     fontFamily: 'BebasNeue_400Regular',

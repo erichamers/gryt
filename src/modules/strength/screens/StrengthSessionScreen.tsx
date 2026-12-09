@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,22 +119,15 @@ export default function StrengthSessionScreen() {
     }
   }
 
-  function exerciseMenu(it: WorkoutExercise) {
-    ActionSheetIOS.showActionSheetWithOptions(
+  function removeExercise(it: WorkoutExercise) {
+    Alert.alert('Remover exercício?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
       {
-        options: ['Ver exercício', 'Remover', 'Cancelar'],
-        destructiveButtonIndex: 1,
-        cancelButtonIndex: 2,
-        userInterfaceStyle: 'dark',
+        text: 'Remover',
+        style: 'destructive',
+        onPress: () => update({ exercises: getCurrent()!.exercises.filter((x) => x.key !== it.key) }),
       },
-      (i) => {
-        if (i === 0) setViewing(it.exerciseId);
-        if (i === 1)
-          update({
-            exercises: getCurrent()!.exercises.filter((x) => x.key !== it.key),
-          });
-      },
-    );
+    ]);
   }
 
   function discard() {
@@ -242,7 +235,7 @@ export default function StrengthSessionScreen() {
             expanded={expanded === item.key}
             onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
             onChange={changeItem}
-            onMenu={() => exerciseMenu(item)}
+            onRemove={() => removeExercise(item)}
             onThumb={() => setViewing(item.exerciseId)}
             planned={planOf(item.key)}
             previous={previousSets(item.exerciseId, history, s.id)}

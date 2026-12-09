@@ -14,7 +14,7 @@ type Props = {
   expanded: boolean;
   onToggle: () => void;
   onChange: (item: WorkoutExercise) => void;
-  onMenu: () => void;
+  onRemove: () => void;
   onThumb: () => void;
   onRest?: () => void;
   planned?: SetEntry[];
@@ -64,10 +64,6 @@ export default function ExerciseCard(p: Props) {
             {done}/{total}
             {complete ? ' ✓' : ''}
           </Text>
-        ) : p.expanded ? (
-          <Pressable onPress={p.onMenu} hitSlop={12}>
-            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSubtle} />
-          </Pressable>
         ) : (
           <Pressable onPressIn={drag} hitSlop={12}>
             <Ionicons name="reorder-three" size={22} color={colors.textSubtle} />
@@ -89,17 +85,16 @@ export default function ExerciseCard(p: Props) {
             <Pressable onPress={addSet} hitSlop={8}>
               <Text style={styles.addSet}>+ Série</Text>
             </Pressable>
-            {live ? (
-              <Pressable onPress={p.onMenu} hitSlop={12}>
-                <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSubtle} />
-              </Pressable>
-            ) : (
+            {live ? null : (
               <Pressable onPress={p.onRest} style={styles.rest} hitSlop={6}>
                 <Text style={styles.restLabel}>DESCANSO</Text>
                 <Text style={styles.restValue}>{formatClock(p.item.restS)}</Text>
               </Pressable>
             )}
           </View>
+          <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
+            <Text style={styles.removeText}>Remover exercício</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -126,6 +121,8 @@ const styles = StyleSheet.create({
   progress: { fontFamily: mono, fontSize: 14, color: colors.text },
   body: { marginTop: spacing.sm },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
+  remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
+  removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },

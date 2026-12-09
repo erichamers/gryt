@@ -41,7 +41,7 @@ export default function DeletedActivitiesScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Corridas excluídas</Text>
       {items === null ? (
