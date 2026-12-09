@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,6 +73,7 @@ export default function StrengthBuilderScreen() {
 
   async function save(): Promise<string | null> {
     if (!canSave) return null;
+    Keyboard.dismiss();
     setSaving(true);
     try {
       const newId = await saveStrengthWorkout({ id, name: name.trim() || 'Treino de força', exercises: items });
@@ -181,7 +182,7 @@ export default function StrengthBuilderScreen() {
           data={items}
           keyExtractor={(it) => it.key}
           onReorder={({ from, to }) => change(reorderItems(items, from, to))}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
@@ -229,7 +230,10 @@ export default function StrengthBuilderScreen() {
           ListFooterComponent={
             <Pressable
               style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.6 }]}
-              onPress={() => navigation.navigate('ExercisePicker', { target: PICK_TARGET })}
+              onPress={() => {
+              Keyboard.dismiss();
+              navigation.navigate('ExercisePicker', { target: PICK_TARGET });
+            }}
             >
               <Text style={styles.addText}>+ Exercício</Text>
             </Pressable>

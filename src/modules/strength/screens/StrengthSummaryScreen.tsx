@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 12, padding: 10 },
   statLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primary },
-  statValue: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, color: colors.text, marginTop: 2 },
+  statValue: { fontFamily: mono, fontSize: 20, color: colors.text, marginTop: 4 },
   row: {
     paddingVertical: 15,
     borderBottomWidth: StyleSheet.hairlineWidth,

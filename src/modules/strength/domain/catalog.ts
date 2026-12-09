@@ -2,7 +2,7 @@ import type { Exercise, Muscle } from './types';
 
 // Catálogo de exercícios (ExerciseDB Pro em pt-BR), gerado por scripts/strength/build-catalog.mjs.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const RAW = require('../data/catalog.json') as { id: string; n: string; t: Muscle; s: Muscle[]; e: string; i: string[] }[];
+const RAW = require('../data/catalog.json') as { id: string; n: string; t: Muscle; s: Muscle[]; e: string; i: string[]; h?: 1 }[];
 
 export const EXERCISES: Exercise[] = RAW.map((r) => ({
   id: r.id,
@@ -14,6 +14,8 @@ export const EXERCISES: Exercise[] = RAW.map((r) => ({
 }));
 
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
+/** Variações repetidas (mesmo nome e equipamento) ficam fora da busca. */
+const HIDDEN = new Set(RAW.filter((r) => r.h).map((r) => r.id));
 
 export function exerciseById(id: string): Exercise {
   return (
@@ -60,6 +62,7 @@ const FOLDED = new Map(EXERCISES.map((e) => [e.id, fold(`${e.name} ${e.equipment
 export function searchExercises(query: string, group: Group | null): Exercise[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   return EXERCISES.filter((e) => {
+    if (HIDDEN.has(e.id)) return false;
     if (group && !group.muscles.includes(e.target)) return false;
     const text = FOLDED.get(e.id)!;
     return words.every((w) => text.includes(w));

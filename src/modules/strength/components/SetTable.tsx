@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../../core/theme';
@@ -22,6 +22,18 @@ const mono = 'DMMono_400Regular';
 export default function SetTable({ sets, onChange, mode, planned, previous, onDone }: Props) {
   const live = mode === 'live';
   const update = (i: number, patch: Partial<SetEntry>) => onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  // Montando: mudar peso/reps de uma série leva junto as seguintes que estavam iguais a ela (ou vazias).
+  const cascade = (i: number, field: 'kg' | 'reps', value: number | null) => {
+    if (live) return update(i, { [field]: value });
+    const old = sets[i][field];
+    onChange(
+      sets.map((s, j) => {
+        if (j === i) return { ...s, [field]: value };
+        if (j > i && (s[field] === old || s[field] === null)) return { ...s, [field]: value };
+        return s;
+      }),
+    );
+  };
 
   return (
     <View>
@@ -48,7 +60,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
               <TextInput
                 style={[styles.input, done && styles.inputDone]}
                 value={formatKg(s.kg)}
-                onChangeText={(t) => update(i, { kg: parseKg(t) })}
+                onChangeText={(t) => cascade(i, 'kg', parseKg(t))}
                 placeholder={live ? formatKg(plan?.kg ?? null) : ''}
                 placeholderTextColor={colors.textSubtle}
                 keyboardType="decimal-pad"
@@ -63,7 +75,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 value={s.reps === null ? '' : String(s.reps)}
                 onChangeText={(t) => {
                   const v = parseInt(t.replace(/\D/g, ''), 10);
-                  update(i, { reps: Number.isFinite(v) ? v : null });
+                  cascade(i, 'reps', Number.isFinite(v) ? v : null);
                 }}
                 placeholder={live && plan?.reps != null ? String(plan.reps) : ''}
                 placeholderTextColor={colors.textSubtle}
@@ -78,6 +90,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 <Pressable
                   hitSlop={6}
                   onPress={() => {
+                    Keyboard.dismiss();
                     if (!s.done) {
                       // Sem nada digitado, vale o planejado.
                       update(i, { done: true, kg: s.kg ?? plan?.kg ?? null, reps: s.reps ?? plan?.reps ?? null });

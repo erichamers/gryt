@@ -21,4 +21,5 @@ export default function ExerciseThumb({ id, size = 44, onPress }: { id: string; 
   );
 }
 
-const styles = StyleSheet.create({ img: { backgroundColor: '#fff' } });
+// Cinza enquanto carrega (o GIF tem fundo branco).
+const styles = StyleSheet.create({ img: { backgroundColor: '#1a1a1a' } });

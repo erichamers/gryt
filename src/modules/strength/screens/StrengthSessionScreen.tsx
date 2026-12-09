@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -129,7 +129,21 @@ export default function StrengthSessionScreen() {
     );
   }
 
-  async function finish() {
+  function finish() {
+    Keyboard.dismiss();
+    const cur = getCurrent()!;
+    const pending = cur.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.done).length, 0);
+    if (pending > 0 && doneSets(cur.exercises).length > 0) {
+      Alert.alert(`${pending} ${pending === 1 ? 'série não marcada' : 'séries não marcadas'}`, 'Elas não entram no treino.', [
+        { text: 'Continuar treino', style: 'cancel' },
+        { text: 'Finalizar', onPress: () => void save() },
+      ]);
+      return;
+    }
+    void save();
+  }
+
+  async function save() {
     const cur = getCurrent()!;
     if (doneSets(cur.exercises).length === 0) {
       Alert.alert('Nenhuma série feita', undefined, [
@@ -184,7 +198,7 @@ export default function StrengthSessionScreen() {
         data={s.exercises}
         keyExtractor={(it) => it.key}
         onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
@@ -212,7 +226,10 @@ export default function StrengthSessionScreen() {
         ListFooterComponent={
           <Pressable
             style={({ pressed }) => [builderStyles.addBtn, pressed && { opacity: 0.6 }]}
-            onPress={() => navigation.navigate('ExercisePicker', { target: PICK_TARGET })}
+            onPress={() => {
+              Keyboard.dismiss();
+              navigation.navigate('ExercisePicker', { target: PICK_TARGET });
+            }}
           >
             <Text style={builderStyles.addText}>+ Exercício</Text>
           </Pressable>

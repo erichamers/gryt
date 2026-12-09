@@ -45,5 +45,13 @@ for (const e of src) {
   out.push({ id: e.id, n: e.name.trim(), t, s, e: eq, i: e.instructions ?? [] });
 }
 out.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
+// Variações com o mesmo nome e equipamento (outro ângulo da animação): só a primeira aparece na busca;
+// as outras ficam marcadas (h) para treinos antigos que já as usam continuarem abrindo.
+const seen = new Set();
+for (const e of out) {
+  const k = `${e.n.toLowerCase()}|${e.e}`;
+  if (seen.has(k)) e.h = 1;
+  seen.add(k);
+}
 await writeFile('src/modules/strength/data/catalog.json', JSON.stringify(out));
-console.log(out.length, 'exercícios');
+console.log(out.length, 'exercícios,', out.filter((e) => !e.h).length, 'na busca');
