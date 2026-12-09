@@ -6,6 +6,32 @@ import type { Muscle } from '../domain/types';
 const SHADES = ['#16521F', '#22A23A', '#3DFF5C'];
 // Tudo que não foi treinado (cabeça, mãos, pés etc.) fica no mesmo cinza.
 const BASE = '#262626';
+// A biblioteca traz cor própria em algumas partes (rosto, cabelo); pintamos todas explicitamente.
+const ALL_PARTS = [
+  'abs',
+  'adductors',
+  'ankles',
+  'biceps',
+  'calves',
+  'chest',
+  'deltoids',
+  'feet',
+  'forearm',
+  'gluteal',
+  'hair',
+  'hamstring',
+  'hands',
+  'head',
+  'knees',
+  'lower-back',
+  'neck',
+  'obliques',
+  'quadriceps',
+  'tibialis',
+  'trapezius',
+  'triceps',
+  'upper-back',
+] as const;
 
 function level(sets: number): number {
   if (sets >= 6) return 3;
@@ -14,9 +40,9 @@ function level(sets: number): number {
 }
 
 export default function BodyHeatmap({ work, height = 300 }: { work: Map<Muscle, number>; height?: number }) {
-  const data: ExtendedBodyPart[] = [];
-  work.forEach((sets, slug) => {
-    if (sets > 0) data.push({ slug, intensity: level(sets) });
+  const data: ExtendedBodyPart[] = ALL_PARTS.map((slug) => {
+    const sets = work.get(slug as Muscle) ?? 0;
+    return sets > 0 ? { slug, intensity: level(sets) } : { slug, styles: { fill: BASE } };
   });
   const scale = height / 400;
   return (
