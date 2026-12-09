@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
+import type { DaysSlot } from '../../../core/moduleSlots';
 import { fetchWorkouts } from '../data/workouts';
 import type { Context, Workout } from '../domain/workout';
 import WorkoutCard from './WorkoutCard';
@@ -13,13 +14,19 @@ type Props = {
   onPick: (w: Workout) => void;
   onNew: () => void;
   onClose: () => void;
+  /** Outro módulo (força): segmento Corrida | Força com a lista dele para o dia. */
+  other?: { slot: DaysSlot; day: string; onPicked: () => void; onNew: () => void };
 };
 
 // Folha para escolher um treino da biblioteca e agendar no dia.
-export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew, onClose }: Props) {
+export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew, onClose, other }: Props) {
   const insets = useSafeAreaInsets();
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [showOther, setShowOther] = useState(false);
+  // Larguras medidas: flex:1 deixava os segmentos desiguais.
+  const [segWidth, setSegWidth] = useState(0);
+  const onOther = !!other && showOther;
 
   useEffect(() => {
     if (!visible) return;
@@ -43,12 +50,29 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
-            <Pressable onPress={onNew} hitSlop={10}>
+            <Pressable onPress={onOther ? other!.onNew : onNew} hitSlop={10}>
               <Text style={styles.new}>+ Novo treino</Text>
             </Pressable>
           </View>
+          {other ? (
+            <View style={styles.seg} onLayout={(e) => setSegWidth(e.nativeEvent.layout.width)}>
+              {[false, true].map((o) => (
+                <Pressable
+                  key={String(o)}
+                  style={[styles.segItem, { width: segWidth / 2 }, showOther === o && styles.segOn]}
+                  onPress={() => setShowOther(o)}
+                >
+                  <Text numberOfLines={1} style={[styles.segText, showOther === o && styles.segTextOn]}>
+                    {o ? other.slot.label : 'Corrida'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           <ScrollView showsVerticalScrollIndicator={false}>
-            {workouts === null ? (
+            {onOther ? (
+              <other.slot.PickerList day={other!.day} onPicked={other!.onPicked} />
+            ) : workouts === null ? (
               <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.xxxl }} />
             ) : workouts.length === 0 ? (
               <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
@@ -73,6 +97,18 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
+  seg: {
+    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+  },
+  segItem: { paddingVertical: 9, alignItems: 'center' },
+  segOn: { backgroundColor: colors.primary },
+  segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
+  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.background },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: colors.surface,

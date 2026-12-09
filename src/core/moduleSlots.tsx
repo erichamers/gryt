@@ -10,14 +10,20 @@ export type LibrarySlot = {
   onAdd: (navigation: any) => void;
 };
 
-/** Sessão feita de outro módulo num dia, com a carga (mesma escala da corrida). */
-export type DayEntry = { id: string; day: string; load: number | null };
+/** Sessão de outro módulo num dia: feita (com a carga, mesma escala da corrida) ou só agendada. */
+export type DayEntry = { id: string; day: string; load: number | null; done: boolean };
 
 export type DaysSlot = {
-  /** Sessões feitas entre dois dias (YYYY-MM-DD, inclusive): marcas do calendário e carga. */
-  fetchDone: (from: string, to: string) => Promise<DayEntry[]>;
+  /** Sessões entre dois dias (YYYY-MM-DD, inclusive): marcas do calendário e carga. */
+  fetchDays: (from: string, to: string) => Promise<DayEntry[]>;
   /** Cards das sessões do dia (lista do dia no calendário e treino do dia na Home). */
   DayItems: ComponentType<{ day: string; reloadKey: number }>;
+  /** Nome do segmento na folha de agendar (ex.: "Força"). */
+  label: string;
+  /** Lista para agendar no dia (dentro da folha do + do calendário). */
+  PickerList: ComponentType<{ day: string; onPicked: () => void }>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onNew: (navigation: any, day: string) => void;
 };
 
 export type ModuleSlots = { library?: LibrarySlot; days?: DaysSlot };

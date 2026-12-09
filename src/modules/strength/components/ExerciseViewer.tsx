@@ -14,7 +14,13 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
         {ex ? (
           <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>
             <Pressable onPress={onClose}>
-              <Image source={{ uri: gifUrl(ex.id) }} autoplay cachePolicy="disk" contentFit="contain" style={styles.gif} />
+              <Image
+                source={{ uri: gifUrl(ex.id) }}
+                autoplay
+                cachePolicy="disk"
+                contentFit="contain"
+                style={styles.gif}
+              />
               <Text style={styles.name}>{ex.name.toUpperCase()}</Text>
               <Text style={styles.meta}>
                 {MUSCLE_LABEL[ex.target].toUpperCase()}
@@ -37,8 +43,20 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.96)', paddingHorizontal: spacing.screenHorizontal },
   gif: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: '#fff' },
-  name: { fontFamily: 'BebasNeue_400Regular', fontSize: 34, letterSpacing: 1, color: colors.text, marginTop: spacing.lg },
-  meta: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 2, color: colors.primary, marginBottom: spacing.lg },
+  name: {
+    fontFamily: 'BebasNeue_400Regular',
+    fontSize: 34,
+    letterSpacing: 1,
+    color: colors.text,
+    marginTop: spacing.lg,
+  },
+  meta: {
+    fontFamily: 'DMMono_400Regular',
+    fontSize: 12,
+    letterSpacing: 2,
+    color: colors.primary,
+    marginBottom: spacing.lg,
+  },
   step: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
   stepN: { fontFamily: 'DMMono_400Regular', fontSize: 14, color: colors.textSubtle, width: 16 },
   stepText: { flex: 1, fontFamily: 'DMSans_300Light', fontSize: 15, lineHeight: 22, color: colors.textMuted },

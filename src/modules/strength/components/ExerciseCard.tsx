@@ -58,7 +58,9 @@ export default function ExerciseCard(p: Props) {
           {!live && p.expanded ? <Text style={styles.sub}>{MUSCLE_LABEL[ex.target].toUpperCase()}</Text> : null}
         </View>
         {live ? (
-          <Text style={[styles.progress, complete && { color: colors.primary }, done === 0 && { color: colors.textSubtle }]}>
+          <Text
+            style={[styles.progress, complete && { color: colors.primary }, done === 0 && { color: colors.textSubtle }]}
+          >
             {done}/{total}
             {complete ? ' ✓' : ''}
           </Text>

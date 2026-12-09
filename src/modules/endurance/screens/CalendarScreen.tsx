@@ -53,7 +53,7 @@ export default function CalendarScreen() {
     const firstDay = weeks[0][0].key;
     const lastDay = weeks[weeks.length - 1][6].key;
     setReloadKey((k) => k + 1);
-    if (other) other.fetchDone(firstDay, lastDay).then(setOtherDone).catch(() => {});
+    if (other) other.fetchDays(firstDay, lastDay).then(setOtherDone).catch(() => {});
     try {
       const [acts, plans] = await Promise.all([
         fetchActivitiesBetween(from, to),
@@ -112,7 +112,7 @@ export default function CalendarScreen() {
     }
     for (const e of otherDone) {
       const m = out[e.day] ?? { distanceKm: null, count: 0 };
-      out[e.day] = { ...m, count: m.count + 1 };
+      out[e.day] = e.done ? { ...m, count: m.count + 1 } : { ...m, planned: true };
     }
     for (const p of planned) out[p.day] = { ...(out[p.day] ?? { distanceKm: null, count: 0 }), planned: true };
     return out;
@@ -251,6 +251,22 @@ export default function CalendarScreen() {
           navigation.navigate('WorkoutBuilder', { day: selected });
         }}
         onClose={() => setPicking(false)}
+        other={
+          other
+            ? {
+                slot: other,
+                day: selected,
+                onPicked: () => {
+                  setPicking(false);
+                  load();
+                },
+                onNew: () => {
+                  setPicking(false);
+                  other.onNew(navigation, selected);
+                },
+              }
+            : undefined
+        }
       />
     </View>
   );

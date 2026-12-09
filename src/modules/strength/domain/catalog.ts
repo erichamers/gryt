@@ -2,7 +2,15 @@ import type { Exercise, Muscle } from './types';
 
 // Catálogo de exercícios (ExerciseDB Pro em pt-BR), gerado por scripts/strength/build-catalog.mjs.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const RAW = require('../data/catalog.json') as { id: string; n: string; t: Muscle; s: Muscle[]; e: string; i: string[]; h?: 1 }[];
+const RAW = require('../data/catalog.json') as {
+  id: string;
+  n: string;
+  t: Muscle;
+  s: Muscle[];
+  e: string;
+  i: string[];
+  h?: 1;
+}[];
 
 export const EXERCISES: Exercise[] = RAW.map((r) => ({
   id: r.id,
@@ -18,9 +26,7 @@ const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 const HIDDEN = new Set(RAW.filter((r) => r.h).map((r) => r.id));
 
 export function exerciseById(id: string): Exercise {
-  return (
-    BY_ID.get(id) ?? { id, name: 'Exercício', target: 'abs', secondary: [], equipment: '', instructions: [] }
-  );
+  return BY_ID.get(id) ?? { id, name: 'Exercício', target: 'abs', secondary: [], equipment: '', instructions: [] };
 }
 
 const GIF_BASE = 'https://pub-9814bad083004175811888db2045da5c.r2.dev';

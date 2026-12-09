@@ -2,8 +2,22 @@
 
 /** Região do desenho do corpo (slugs do react-native-body-highlighter). */
 export type Muscle =
-  | 'chest' | 'upper-back' | 'lower-back' | 'trapezius' | 'deltoids' | 'biceps' | 'triceps' | 'forearm'
-  | 'abs' | 'obliques' | 'quadriceps' | 'hamstring' | 'gluteal' | 'calves' | 'adductors' | 'tibialis';
+  | 'chest'
+  | 'upper-back'
+  | 'lower-back'
+  | 'trapezius'
+  | 'deltoids'
+  | 'biceps'
+  | 'triceps'
+  | 'forearm'
+  | 'abs'
+  | 'obliques'
+  | 'quadriceps'
+  | 'hamstring'
+  | 'gluteal'
+  | 'calves'
+  | 'adductors'
+  | 'tibialis';
 
 export type Exercise = {
   id: string;

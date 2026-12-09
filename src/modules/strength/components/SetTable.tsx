@@ -21,7 +21,8 @@ const mono = 'DMMono_400Regular';
 // Tabela de séries com peso e repetições digitáveis.
 export default function SetTable({ sets, onChange, mode, planned, previous, onDone }: Props) {
   const live = mode === 'live';
-  const update = (i: number, patch: Partial<SetEntry>) => onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const update = (i: number, patch: Partial<SetEntry>) =>
+    onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   // Montando: mudar peso/reps de uma série leva junto as seguintes que estavam iguais a ela (ou vazias).
   const cascade = (i: number, field: 'kg' | 'reps', value: number | null) => {
     if (live) return update(i, { [field]: value });
@@ -105,7 +106,11 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                   {s.done ? <Ionicons name="checkmark" size={20} color={colors.background} /> : null}
                 </Pressable>
               ) : (
-                <Pressable hitSlop={8} onPress={() => onChange(sets.filter((_, j) => j !== i))} disabled={sets.length <= 1}>
+                <Pressable
+                  hitSlop={8}
+                  onPress={() => onChange(sets.filter((_, j) => j !== i))}
+                  disabled={sets.length <= 1}
+                >
                   <Ionicons name="close" size={18} color={sets.length <= 1 ? colors.textHint : colors.textSubtle} />
                 </Pressable>
               )}
@@ -149,4 +154,3 @@ const styles = StyleSheet.create({
   },
   checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
 });
-

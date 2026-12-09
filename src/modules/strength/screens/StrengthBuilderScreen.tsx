@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -9,42 +9,36 @@ import {
   Text,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
+import * as Crypto from 'expo-crypto';
+import { colors, spacing } from '../../../core/theme';
+import ExerciseCard from '../components/ExerciseCard';
+import ExerciseViewer from '../components/ExerciseViewer';
+import RestWheel from '../components/RestWheel';
+import { getActive, setActive } from '../data/active';
+import { takePicked } from '../data/pick';
 import {
-  useFocusEffect,
-  useNavigation,
-  useRoute,
-  type RouteProp,
-} from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ReorderableList, { reorderItems } from "react-native-reorderable-list";
-import * as Crypto from "expo-crypto";
-import { colors, spacing } from "../../../core/theme";
-import ExerciseCard from "../components/ExerciseCard";
-import ExerciseViewer from "../components/ExerciseViewer";
-import RestWheel from "../components/RestWheel";
-import { getActive, setActive } from "../data/active";
-import { takePicked } from "../data/pick";
-import {
+  deleteSession,
   deleteStrengthWorkout,
+  fetchSession,
   fetchStrengthWorkout,
   saveStrengthWorkout,
-} from "../data/workouts";
-import { localDayKey } from "../domain/day";
-import {
-  estimatedSeconds,
-  formatClock,
-  newWorkoutExercise,
-  totalSets,
-} from "../domain/stats";
-import type { WorkoutExercise } from "../domain/types";
-import type { StrengthStackParamList } from "../navigation/types";
+  scheduleStrengthWorkout,
+  updatePlannedSession,
+} from '../data/workouts';
+import { formatDayTitle, localDayKey } from '../domain/day';
+import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
+import type { WorkoutExercise } from '../domain/types';
+import type { StrengthStackParamList } from '../navigation/types';
 
-type Nav = NativeStackNavigationProp<StrengthStackParamList, "StrengthBuilder">;
-type Route = RouteProp<StrengthStackParamList, "StrengthBuilder">;
+type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
+type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
 
-const PICK_TARGET = "builder";
+const PICK_TARGET = 'builder';
 
 // Montar treino de força: nome, totais e exercícios (toque abre as séries, segurar arrasta).
 export default function StrengthBuilderScreen() {
@@ -52,15 +46,34 @@ export default function StrengthBuilderScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Route>();
   const [id, setId] = useState<string | undefined>(params?.id);
-  const [name, setName] = useState("");
+  const [name, setName] = useState('');
   const [items, setItems] = useState<WorkoutExercise[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!!params?.id);
+  // Duas visões: treino da biblioteca (id) ou cópia agendada num dia (plannedId), independentes.
+  const plannedId = params?.plannedId;
+  const [plannedDay, setPlannedDay] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!!params?.id || !!plannedId);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
   const nameRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    if (!plannedId) return;
+    fetchSession(plannedId)
+      .then((s) => {
+        if (s) {
+          setName(s.name);
+          setItems(s.exercises);
+          setPlannedDay(s.day);
+          setTemplateId(s.workoutId);
+        }
+      })
+      .catch(() => Alert.alert('Não foi possível carregar.'))
+      .finally(() => setLoading(false));
+  }, [plannedId]);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -71,7 +84,7 @@ export default function StrengthBuilderScreen() {
           setItems(w.exercises);
         }
       })
-      .catch(() => Alert.alert("Não foi possível carregar."))
+      .catch(() => Alert.alert('Não foi possível carregar.'))
       .finally(() => setLoading(false));
   }, [params?.id]);
 
@@ -91,8 +104,7 @@ export default function StrengthBuilderScreen() {
     setItems(next);
     setDirty(true);
   };
-  const updateItem = (it: WorkoutExercise) =>
-    change(items.map((x) => (x.key === it.key ? it : x)));
+  const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
 
   const canSave = items.length > 0 && !saving;
 
@@ -100,17 +112,28 @@ export default function StrengthBuilderScreen() {
     if (!canSave) return null;
     Keyboard.dismiss();
     setSaving(true);
+    const finalName = name.trim() || 'Treino de força';
     try {
-      const newId = await saveStrengthWorkout({
-        id,
-        name: name.trim() || "Treino de força",
-        exercises: items,
-      });
+      if (plannedId) {
+        await updatePlannedSession(plannedId, finalName, items);
+        setDirty(false);
+        return plannedId;
+      }
+      const newId = await saveStrengthWorkout({ id, name: finalName, exercises: items });
+      // Treino novo criado pelo + de um dia do calendário: também fica agendado nesse dia.
+      if (!id && params?.day) {
+        await scheduleStrengthWorkout(
+          { id: newId, name: finalName, exercises: items },
+          params.day,
+          Crypto.randomUUID(),
+        );
+      }
       setId(newId);
       setDirty(false);
+      if (!id && params?.day) navigation.goBack();
       return newId;
     } catch {
-      Alert.alert("Não foi possível salvar.");
+      Alert.alert('Não foi possível salvar.');
       return null;
     } finally {
       setSaving(false);
@@ -118,15 +141,16 @@ export default function StrengthBuilderScreen() {
   }
 
   async function start() {
-    const wid = dirty || !id ? await save() : id;
-    if (!wid) return;
+    const saved = dirty || (!id && !plannedId) ? await save() : (plannedId ?? id);
+    if (!saved) return;
     const go = () => {
       setActive({
-        id: Crypto.randomUUID(),
-        workoutId: wid,
-        status: "done",
+        // Agendada: a sessão feita substitui a agendada (mesmo id).
+        id: plannedId ?? Crypto.randomUUID(),
+        workoutId: plannedId ? templateId : saved,
+        status: 'done',
         day: localDayKey(),
-        name: name.trim() || "Treino de força",
+        name: name.trim() || 'Treino de força',
         // Sessão começa com as séries vazias; o planejado vira placeholder.
         exercises: items.map((e) => ({
           ...e,
@@ -139,23 +163,23 @@ export default function StrengthBuilderScreen() {
         restTotalS: 0,
         plan: items,
       });
-      navigation.navigate("StrengthSession");
+      navigation.navigate('StrengthSession');
     };
     if (getActive()) {
-      Alert.alert("Já tem um treino em andamento", undefined, [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Descartar e começar", style: "destructive", onPress: go },
+      Alert.alert('Já tem um treino em andamento', undefined, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Descartar e começar', style: 'destructive', onPress: go },
       ]);
     } else go();
   }
 
   function back() {
     if (!dirty) return navigation.goBack();
-    Alert.alert("Descartar alterações?", undefined, [
-      { text: "Continuar editando", style: "cancel" },
+    Alert.alert('Descartar alterações?', undefined, [
+      { text: 'Continuar editando', style: 'cancel' },
       {
-        text: "Descartar",
-        style: "destructive",
+        text: 'Descartar',
+        style: 'destructive',
         onPress: () => navigation.goBack(),
       },
     ]);
@@ -164,10 +188,10 @@ export default function StrengthBuilderScreen() {
   function exerciseMenu(it: WorkoutExercise) {
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: ["Ver exercício", "Remover", "Cancelar"],
+        options: ['Ver exercício', 'Remover', 'Cancelar'],
         destructiveButtonIndex: 1,
         cancelButtonIndex: 2,
-        userInterfaceStyle: "dark",
+        userInterfaceStyle: 'dark',
       },
       (i) => {
         if (i === 0) setViewing(it.exerciseId);
@@ -176,19 +200,39 @@ export default function StrengthBuilderScreen() {
     );
   }
 
+  // Agendado: tira só deste dia (a biblioteca fica). Biblioteca: apaga o treino (cópias agendadas ficam).
+  function removeFromDay() {
+    if (!plannedId) return;
+    Alert.alert('Excluir do dia?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteSession(plannedId);
+            navigation.goBack();
+          } catch {
+            Alert.alert('Não foi possível excluir.');
+          }
+        },
+      },
+    ]);
+  }
+
   function remove() {
     if (!id) return;
-    Alert.alert("Excluir treino?", undefined, [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert('Excluir treino?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
       {
-        text: "Excluir",
-        style: "destructive",
+        text: 'Excluir',
+        style: 'destructive',
         onPress: async () => {
           try {
             await deleteStrengthWorkout(id);
             navigation.goBack();
           } catch {
-            Alert.alert("Não foi possível excluir o treino.");
+            Alert.alert('Não foi possível excluir o treino.');
           }
         },
       },
@@ -208,21 +252,14 @@ export default function StrengthBuilderScreen() {
             {saving ? (
               <ActivityIndicator color={colors.primary} />
             ) : (
-              <Text
-                style={[styles.save, (!canSave || !dirty) && { opacity: 0.35 }]}
-              >
-                Salvar
-              </Text>
+              <Text style={[styles.save, (!canSave || !dirty) && { opacity: 0.35 }]}>Salvar</Text>
             )}
           </Pressable>
         </View>
       </View>
 
       {loading ? (
-        <ActivityIndicator
-          color={colors.primary}
-          style={{ marginTop: spacing.xxxl }}
-        />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ReorderableList
           data={items}
@@ -235,6 +272,9 @@ export default function StrengthBuilderScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
           ListHeaderComponent={
             <View>
+              {(plannedDay ?? params?.day) ? (
+                <Text style={styles.day}>{formatDayTitle((plannedDay ?? params?.day)!)}</Text>
+              ) : null}
               <TextInput
                 ref={nameRef}
                 style={styles.name}
@@ -252,9 +292,7 @@ export default function StrengthBuilderScreen() {
               <View style={styles.totals}>
                 <View style={{ marginRight: spacing.xxl }}>
                   <Text style={styles.totalLabel}>TEMPO</Text>
-                  <Text style={styles.totalValue}>
-                    ~{formatClock(estimatedSeconds(items))}
-                  </Text>
+                  <Text style={styles.totalValue}>~{formatClock(estimatedSeconds(items))}</Text>
                 </View>
                 <View>
                   <Text style={styles.totalLabel}>SÉRIES</Text>
@@ -268,9 +306,7 @@ export default function StrengthBuilderScreen() {
               item={item}
               mode="plan"
               expanded={expanded === item.key}
-              onToggle={() =>
-                setExpanded(expanded === item.key ? null : item.key)
-              }
+              onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
               onChange={updateItem}
               onMenu={() => exerciseMenu(item)}
               onThumb={() => setViewing(item.exerciseId)}
@@ -280,20 +316,21 @@ export default function StrengthBuilderScreen() {
           ListFooterComponent={
             <View>
               <Pressable
-                style={({ pressed }) => [
-                  styles.addBtn,
-                  pressed && { opacity: 0.6 },
-                ]}
+                style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.6 }]}
                 onPress={() => {
                   Keyboard.dismiss();
-                  navigation.navigate("ExercisePicker", {
+                  navigation.navigate('ExercisePicker', {
                     target: PICK_TARGET,
                   });
                 }}
               >
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
-              {id ? (
+              {plannedId ? (
+                <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
+                  <Text style={styles.deleteText}>Excluir</Text>
+                </Pressable>
+              ) : id ? (
                 <Pressable style={styles.deleteBtn} onPress={remove}>
                   <Text style={styles.deleteText}>Excluir treino</Text>
                 </Pressable>
@@ -304,16 +341,8 @@ export default function StrengthBuilderScreen() {
       )}
 
       {items.length > 0 ? (
-        <View
-          style={[
-            styles.ctaWrap,
-            { paddingBottom: insets.bottom + spacing.md },
-          ]}
-        >
-          <Pressable
-            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]}
-            onPress={start}
-          >
+        <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]} onPress={start}>
             <Text style={styles.ctaText}>Iniciar</Text>
           </Pressable>
         </View>
@@ -330,7 +359,7 @@ export default function StrengthBuilderScreen() {
   );
 }
 
-const mono = "DMMono_400Regular";
+const mono = 'DMMono_400Regular';
 
 export const builderStyles = StyleSheet.create({
   container: {
@@ -339,25 +368,25 @@ export const builderStyles = StyleSheet.create({
     paddingHorizontal: spacing.screenHorizontal,
   },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     height: 48,
   },
-  topRight: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
-  back: { width: 40, height: 40, justifyContent: "center" },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  back: { width: 40, height: 40, justifyContent: 'center' },
   backText: { fontSize: 34, lineHeight: 38, color: colors.text },
   more: { fontSize: 22, color: colors.textMuted, letterSpacing: 1 },
-  save: { fontFamily: "DMSans_500Medium", fontSize: 17, color: colors.primary },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
   name: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: 'BebasNeue_400Regular',
     fontSize: 38,
     letterSpacing: 1,
     color: colors.text,
     paddingVertical: 0,
   },
   totals: {
-    flexDirection: "row",
+    flexDirection: 'row',
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
   },
@@ -378,13 +407,14 @@ export const builderStyles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     paddingVertical: 14,
-    alignItems: "center",
+    alignItems: 'center',
   },
   addText: {
-    fontFamily: "DMSans_400Regular",
+    fontFamily: 'DMSans_400Regular',
     fontSize: 16,
     color: colors.text,
   },
+  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle, marginBottom: 2 },
   // Igual ao excluir da corrida: botão vermelho no fim da página.
   deleteBtn: {
     marginTop: spacing.xxxl,
@@ -392,15 +422,15 @@ export const builderStyles = StyleSheet.create({
     borderColor: colors.dangerBorder,
     borderRadius: 14,
     paddingVertical: 13,
-    alignItems: "center",
+    alignItems: 'center',
   },
   deleteText: {
-    fontFamily: "DMSans_400Regular",
+    fontFamily: 'DMSans_400Regular',
     fontSize: 15,
     color: colors.danger,
   },
   ctaWrap: {
-    position: "absolute",
+    position: 'absolute',
     left: spacing.screenHorizontal,
     right: spacing.screenHorizontal,
     bottom: 0,
@@ -410,10 +440,10 @@ export const builderStyles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 16,
-    alignItems: "center",
+    alignItems: 'center',
   },
   ctaText: {
-    fontFamily: "DMSans_500Medium",
+    fontFamily: 'DMSans_500Medium',
     fontSize: 17,
     color: colors.background,
   },

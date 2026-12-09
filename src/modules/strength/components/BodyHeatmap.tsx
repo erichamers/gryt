@@ -4,10 +4,12 @@ import type { Muscle } from '../domain/types';
 
 // Corpo de frente e de costas com os músculos trabalhados: quanto mais séries, mais forte o verde.
 const SHADES = ['#16521F', '#22A23A', '#3DFF5C'];
-const MUTED: ExtendedBodyPart[] = (['head', 'hair', 'hands', 'feet', 'ankles', 'knees', 'neck'] as const).map((slug) => ({
-  slug,
-  styles: { fill: '#1a1a1a' },
-}));
+const MUTED: ExtendedBodyPart[] = (['head', 'hair', 'hands', 'feet', 'ankles', 'knees', 'neck'] as const).map(
+  (slug) => ({
+    slug,
+    styles: { fill: '#1a1a1a' },
+  }),
+);
 
 function level(sets: number): number {
   if (sets >= 6) return 3;
@@ -24,15 +26,7 @@ export default function BodyHeatmap({ work, height = 300 }: { work: Map<Muscle, 
   return (
     <View style={styles.row}>
       {(['front', 'back'] as const).map((side) => (
-        <Body
-          key={side}
-          side={side}
-          data={data}
-          colors={SHADES}
-          scale={scale}
-          border="none"
-          defaultFill="#262626"
-        />
+        <Body key={side} side={side} data={data} colors={SHADES} scale={scale} border="none" defaultFill="#262626" />
       ))}
     </View>
   );

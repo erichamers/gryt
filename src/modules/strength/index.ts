@@ -4,4 +4,5 @@ export type { StrengthStackParamList } from './navigation/types';
 export { default as StrengthLibraryList } from './components/StrengthLibraryList';
 export { default as ActiveSessionBanner } from './components/ActiveSessionBanner';
 export { default as StrengthDayItems } from './components/StrengthDayItems';
-export { fetchDoneDays as fetchStrengthDoneDays } from './data/workouts';
+export { fetchDays as fetchStrengthDays } from './data/workouts';
+export { default as StrengthPickerList } from './components/StrengthPickerList';

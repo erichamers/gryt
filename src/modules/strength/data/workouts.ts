@@ -31,7 +31,11 @@ export async function fetchStrengthWorkout(id: string): Promise<StrengthWorkout 
 }
 
 /** Cria (sem id) ou atualiza. Retorna o id. */
-export async function saveStrengthWorkout(w: { id?: string; name: string; exercises: WorkoutExercise[] }): Promise<string> {
+export async function saveStrengthWorkout(w: {
+  id?: string;
+  name: string;
+  exercises: WorkoutExercise[];
+}): Promise<string> {
   const row = { name: w.name, exercises: w.exercises, updated_at: new Date().toISOString() };
   if (w.id) {
     const { error } = await supabase.from('strength_workouts').update(row).eq('id', w.id);
@@ -125,14 +129,49 @@ export async function deleteSession(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Sessões feitas entre dois dias, só dia e carga (calendário e fitness/fadiga). */
-export async function fetchDoneDays(from: string, to: string): Promise<{ id: string; day: string; load: number | null }[]> {
+/** Sessões (feitas e agendadas) entre dois dias, só dia e carga (calendário e fitness/fadiga). */
+export async function fetchDays(
+  from: string,
+  to: string,
+): Promise<{ id: string; day: string; load: number | null; done: boolean }[]> {
   const { data, error } = await supabase
     .from('strength_sessions')
-    .select('id, day, load')
-    .eq('status', 'done')
+    .select('id, day, load, status')
     .gte('day', from)
     .lte('day', to);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    day: r.day,
+    load: r.status === 'done' ? r.load : null,
+    done: r.status === 'done',
+  }));
+}
+
+/** Agenda no dia uma cópia independente do treino (editar a cópia não muda a biblioteca). */
+export async function scheduleStrengthWorkout(
+  w: { id: string | null; name: string; exercises: WorkoutExercise[] },
+  day: string,
+  id: string,
+) {
+  await upsertSession({
+    id,
+    workoutId: w.id,
+    status: 'planned',
+    day,
+    name: w.name,
+    exercises: w.exercises,
+    startedAt: null,
+    endedAt: null,
+    load: null,
+  });
+}
+
+/** Edita a cópia agendada (nome e exercícios). */
+export async function updatePlannedSession(id: string, name: string, exercises: WorkoutExercise[]): Promise<void> {
+  const { error } = await supabase
+    .from('strength_sessions')
+    .update({ name, exercises, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
 }

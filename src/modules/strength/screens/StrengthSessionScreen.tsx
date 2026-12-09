@@ -1,45 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActionSheetIOS,
-  ActivityIndicator,
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ReorderableList, { reorderItems } from "react-native-reorderable-list";
-import * as Haptics from "expo-haptics";
-import { colors, spacing } from "../../../core/theme";
-import ExerciseCard from "../components/ExerciseCard";
-import ExerciseViewer from "../components/ExerciseViewer";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActionSheetIOS, ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
+import * as Haptics from 'expo-haptics';
+import { colors, spacing } from '../../../core/theme';
+import ExerciseCard from '../components/ExerciseCard';
+import ExerciseViewer from '../components/ExerciseViewer';
 // getCurrent: lê sempre o estado mais novo (evita fechar sobre uma versão velha da sessão).
-import {
-  getActive as getCurrent,
-  setActive,
-  useActiveSession,
-  type ActiveSession,
-} from "../data/active";
-import { takePicked } from "../data/pick";
-import { fetchDoneSessions, upsertSession } from "../data/workouts";
-import {
-  doneSets,
-  formatClock,
-  newWorkoutExercise,
-  previousSets,
-  sessionLoad,
-} from "../domain/stats";
-import type { StrengthSession, WorkoutExercise } from "../domain/types";
-import type { StrengthStackParamList } from "../navigation/types";
-import { builderStyles } from "./StrengthBuilderScreen";
+import { getActive as getCurrent, setActive, useActiveSession, type ActiveSession } from '../data/active';
+import { takePicked } from '../data/pick';
+import { fetchDoneSessions, upsertSession } from '../data/workouts';
+import { doneSets, formatClock, newWorkoutExercise, previousSets, sessionLoad } from '../domain/stats';
+import type { StrengthSession, WorkoutExercise } from '../domain/types';
+import type { StrengthStackParamList } from '../navigation/types';
+import { builderStyles } from './StrengthBuilderScreen';
 
-type Nav = NativeStackNavigationProp<StrengthStackParamList, "StrengthSession">;
+type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
-const PICK_TARGET = "session";
+const PICK_TARGET = 'session';
 
 // Treinando: todos os exercícios com o progresso; toque abre as séries de qualquer um, fora de ordem.
 // Marcar a série começa o descanso. Segurar arrasta para mudar a ordem (só desta sessão).
@@ -67,9 +47,7 @@ export default function StrengthSessionScreen() {
   useEffect(() => {
     if (!s || opened.current) return;
     opened.current = true;
-    setExpanded(
-      s.exercises.find((e) => e.sets.some((x) => !x.done))?.key ?? null,
-    );
+    setExpanded(s.exercises.find((e) => e.sets.some((x) => !x.done))?.key ?? null);
   }, [s]);
 
   const update = useCallback((patch: Partial<ActiveSession>) => {
@@ -99,26 +77,19 @@ export default function StrengthSessionScreen() {
   );
 
   // Fim do descanso: vibra uma vez.
-  const restLeft = s?.restEndsAt
-    ? Math.ceil((s.restEndsAt - now) / 1000)
-    : null;
+  const restLeft = s?.restEndsAt ? Math.ceil((s.restEndsAt - now) / 1000) : null;
   useEffect(() => {
     if (!s?.restEndsAt || restLeft === null || restLeft > 0) return;
     if (restAlerted.current === s.restEndsAt) return;
     restAlerted.current = s.restEndsAt;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-      () => {},
-    );
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     update({ restEndsAt: null });
   }, [restLeft, s?.restEndsAt, update]);
 
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <ActivityIndicator
-          color={colors.primary}
-          style={{ marginTop: spacing.xxxl }}
-        />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }
@@ -128,9 +99,7 @@ export default function StrengthSessionScreen() {
 
   function changeItem(it: WorkoutExercise) {
     update({
-      exercises: getCurrent()!.exercises.map((x) =>
-        x.key === it.key ? it : x,
-      ),
+      exercises: getCurrent()!.exercises.map((x) => (x.key === it.key ? it : x)),
     });
   }
 
@@ -140,15 +109,11 @@ export default function StrengthSessionScreen() {
     const restEndsAt = Date.now() + it.restS * 1000;
     update({ restEndsAt, restTotalS: it.restS });
     // Exercício completo: fecha e abre o próximo ainda não terminado.
-    const sets = fresh.sets.map((x, j) =>
-      j === index ? { ...x, done: true } : x,
-    );
+    const sets = fresh.sets.map((x, j) => (j === index ? { ...x, done: true } : x));
     if (sets.every((x) => x.done)) {
       const list = cur.exercises;
       const i = list.findIndex((x) => x.key === it.key);
-      const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) =>
-        x.sets.some((y) => !y.done),
-      );
+      const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) => x.sets.some((y) => !y.done));
       setExpanded(next?.key ?? null);
     }
   }
@@ -156,10 +121,10 @@ export default function StrengthSessionScreen() {
   function exerciseMenu(it: WorkoutExercise) {
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: ["Ver exercício", "Remover", "Cancelar"],
+        options: ['Ver exercício', 'Remover', 'Cancelar'],
         destructiveButtonIndex: 1,
         cancelButtonIndex: 2,
-        userInterfaceStyle: "dark",
+        userInterfaceStyle: 'dark',
       },
       (i) => {
         if (i === 0) setViewing(it.exerciseId);
@@ -172,11 +137,11 @@ export default function StrengthSessionScreen() {
   }
 
   function discard() {
-    Alert.alert("Descartar treino?", "As séries marcadas não são salvas.", [
-      { text: "Continuar treino", style: "cancel" },
+    Alert.alert('Descartar treino?', 'As séries marcadas não são salvas.', [
+      { text: 'Continuar treino', style: 'cancel' },
       {
-        text: "Descartar",
-        style: "destructive",
+        text: 'Descartar',
+        style: 'destructive',
         onPress: () => (setActive(null), navigation.goBack()),
       },
     ]);
@@ -185,17 +150,14 @@ export default function StrengthSessionScreen() {
   function finish() {
     Keyboard.dismiss();
     const cur = getCurrent()!;
-    const pending = cur.exercises.reduce(
-      (n, e) => n + e.sets.filter((x) => !x.done).length,
-      0,
-    );
+    const pending = cur.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.done).length, 0);
     if (pending > 0 && doneSets(cur.exercises).length > 0) {
       Alert.alert(
-        `${pending} ${pending === 1 ? "série não marcada" : "séries não marcadas"}`,
-        "Elas não entram no treino.",
+        `${pending} ${pending === 1 ? 'série não marcada' : 'séries não marcadas'}`,
+        'Elas não entram no treino.',
         [
-          { text: "Continuar treino", style: "cancel" },
-          { text: "Finalizar", onPress: () => void save() },
+          { text: 'Continuar treino', style: 'cancel' },
+          { text: 'Finalizar', onPress: () => void save() },
         ],
       );
       return;
@@ -206,11 +168,11 @@ export default function StrengthSessionScreen() {
   async function save() {
     const cur = getCurrent()!;
     if (doneSets(cur.exercises).length === 0) {
-      Alert.alert("Nenhuma série feita", undefined, [
-        { text: "Continuar", style: "cancel" },
+      Alert.alert('Nenhuma série feita', undefined, [
+        { text: 'Continuar', style: 'cancel' },
         {
-          text: "Descartar treino",
-          style: "destructive",
+          text: 'Descartar treino',
+          style: 'destructive',
           onPress: () => (setActive(null), navigation.goBack()),
         },
       ]);
@@ -224,7 +186,7 @@ export default function StrengthSessionScreen() {
     const session: StrengthSession = {
       id: cur.id,
       workoutId: cur.workoutId,
-      status: "done",
+      status: 'done',
       day: cur.day,
       name: cur.name,
       exercises,
@@ -235,21 +197,17 @@ export default function StrengthSessionScreen() {
     try {
       await upsertSession(session);
       setActive(null);
-      navigation.replace("StrengthSummary", { id: session.id });
+      navigation.replace('StrengthSummary', { id: session.id });
     } catch {
       setFinishing(false);
-      Alert.alert("Não foi possível salvar. Tente de novo.");
+      Alert.alert('Não foi possível salvar. Tente de novo.');
     }
   }
 
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          hitSlop={12}
-          style={builderStyles.back}
-        >
+        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={builderStyles.back}>
           <Text style={builderStyles.backText}>‹</Text>
         </Pressable>
         <View style={builderStyles.topRight}>
@@ -266,9 +224,7 @@ export default function StrengthSessionScreen() {
       <ReorderableList
         data={s.exercises}
         keyExtractor={(it) => it.key}
-        onReorder={({ from, to }) =>
-          update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })
-        }
+        onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
         keyboardShouldPersistTaps="always"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
@@ -285,9 +241,7 @@ export default function StrengthSessionScreen() {
             item={item}
             mode="live"
             expanded={expanded === item.key}
-            onToggle={() =>
-              setExpanded(expanded === item.key ? null : item.key)
-            }
+            onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
             onChange={changeItem}
             onMenu={() => exerciseMenu(item)}
             onThumb={() => setViewing(item.exerciseId)}
@@ -299,13 +253,10 @@ export default function StrengthSessionScreen() {
         ListFooterComponent={
           <View>
             <Pressable
-              style={({ pressed }) => [
-                builderStyles.addBtn,
-                pressed && { opacity: 0.6 },
-              ]}
+              style={({ pressed }) => [builderStyles.addBtn, pressed && { opacity: 0.6 }]}
               onPress={() => {
                 Keyboard.dismiss();
-                navigation.navigate("ExercisePicker", { target: PICK_TARGET });
+                navigation.navigate('ExercisePicker', { target: PICK_TARGET });
               }}
             >
               <Text style={builderStyles.addText}>+ Exercício</Text>
@@ -334,12 +285,7 @@ export default function StrengthSessionScreen() {
             >
               <Text style={styles.restBtn}>−15</Text>
             </Pressable>
-            <Pressable
-              onPress={() =>
-                update({ restEndsAt: (s.restEndsAt ?? Date.now()) + 15000 })
-              }
-              hitSlop={8}
-            >
+            <Pressable onPress={() => update({ restEndsAt: (s.restEndsAt ?? Date.now()) + 15000 })} hitSlop={8}>
               <Text style={styles.restBtn}>+15</Text>
             </Pressable>
           </View>
@@ -351,7 +297,7 @@ export default function StrengthSessionScreen() {
   );
 }
 
-const mono = "DMMono_400Regular";
+const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   clock: {
@@ -361,12 +307,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   rest: {
-    position: "absolute",
+    position: 'absolute',
     left: spacing.screenHorizontal,
     right: spacing.screenHorizontal,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
@@ -381,6 +327,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   restClock: { fontFamily: mono, fontSize: 30, color: colors.text },
-  restBtns: { flexDirection: "row", gap: spacing.lg },
+  restBtns: { flexDirection: 'row', gap: spacing.lg },
   restBtn: { fontFamily: mono, fontSize: 16, color: colors.textMuted },
 });

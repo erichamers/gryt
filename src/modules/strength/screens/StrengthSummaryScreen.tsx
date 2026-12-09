@@ -1,46 +1,21 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import {
-  useNavigation,
-  useRoute,
-  type RouteProp,
-} from "@react-navigation/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ReorderableList, {
-  reorderItems,
-  useReorderableDrag,
-} from "react-native-reorderable-list";
-import { colors, spacing } from "../../../core/theme";
-import BodyHeatmap from "../components/BodyHeatmap";
-import {
-  deleteSession,
-  fetchDoneSessions,
-  fetchSession,
-  updateSessionExercises,
-} from "../data/workouts";
-import { exerciseById } from "../domain/catalog";
-import { formatDayTitle } from "../domain/day";
-import {
-  formatClock,
-  formatKg,
-  muscleWork,
-  records,
-  volumeKg,
-} from "../domain/stats";
-import type { StrengthSession, WorkoutExercise } from "../domain/types";
-import type { StrengthStackParamList } from "../navigation/types";
-import { builderStyles } from "./StrengthBuilderScreen";
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
+import { colors, spacing } from '../../../core/theme';
+import BodyHeatmap from '../components/BodyHeatmap';
+import { deleteSession, fetchDoneSessions, fetchSession, updateSessionExercises } from '../data/workouts';
+import { exerciseById } from '../domain/catalog';
+import { formatDayTitle } from '../domain/day';
+import { formatClock, formatKg, muscleWork, records, volumeKg } from '../domain/stats';
+import type { StrengthSession, WorkoutExercise } from '../domain/types';
+import type { StrengthStackParamList } from '../navigation/types';
+import { builderStyles } from './StrengthBuilderScreen';
 
-type Route = RouteProp<StrengthStackParamList, "StrengthSummary">;
+type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
-const fmtThousands = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtThousands = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 // Resumo da sessão de força: corpo com os músculos trabalhados, números e exercícios (toque expande).
 export default function StrengthSummaryScreen() {
@@ -57,24 +32,18 @@ export default function StrengthSummaryScreen() {
         setS(session);
         if (session) setRecs(records(session, await fetchDoneSessions()));
       })
-      .catch(() => Alert.alert("Não foi possível carregar."));
+      .catch(() => Alert.alert('Não foi possível carregar.'));
   }, [params.id]);
 
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <ActivityIndicator
-          color={colors.primary}
-          style={{ marginTop: spacing.xxxl }}
-        />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }
 
-  const duration =
-    s.startedAt && s.endedAt
-      ? (Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 1000
-      : 0;
+  const duration = s.startedAt && s.endedAt ? (Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 1000 : 0;
   const sets = s.exercises.reduce((n, e) => n + e.sets.length, 0);
 
   function reorder(from: number, to: number) {
@@ -85,18 +54,18 @@ export default function StrengthSummaryScreen() {
   }
 
   function remove() {
-    Alert.alert("Excluir treino?", undefined, [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert('Excluir treino?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
       {
-        text: "Excluir",
-        style: "destructive",
+        text: 'Excluir',
+        style: 'destructive',
         onPress: async () => {
           if (!s) return;
           try {
             await deleteSession(s.id);
             navigation.goBack();
           } catch {
-            Alert.alert("Não foi possível excluir o treino.");
+            Alert.alert('Não foi possível excluir o treino.');
           }
         },
       },
@@ -106,11 +75,7 @@ export default function StrengthSummaryScreen() {
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          hitSlop={12}
-          style={builderStyles.back}
-        >
+        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={builderStyles.back}>
           <Text style={builderStyles.backText}>‹</Text>
         </Pressable>
       </View>
@@ -129,15 +94,9 @@ export default function StrengthSummaryScreen() {
             </View>
             <View style={styles.stats}>
               <Stat label="TEMPO" value={formatClock(duration)} />
-              <Stat
-                label="VOLUME"
-                value={fmtThousands(volumeKg(s.exercises))}
-              />
+              <Stat label="VOLUME" value={fmtThousands(volumeKg(s.exercises))} />
               <Stat label="SÉRIES" value={String(sets)} />
-              <Stat
-                label="CARGA"
-                value={s.load != null ? String(Math.round(s.load)) : "—"}
-              />
+              <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} />
             </View>
           </View>
         }
@@ -184,20 +143,13 @@ function SummaryRow({
   const drag = useReorderableDrag();
   const ex = exerciseById(item.exerciseId);
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={drag}
-      delayLongPress={250}
-      style={styles.row}
-    >
+    <Pressable onPress={onPress} onLongPress={drag} delayLongPress={250} style={styles.row}>
       <View style={styles.rowHead}>
         <Text style={styles.rowName} numberOfLines={1}>
           {ex.name}
         </Text>
         <Text style={[styles.rowRight, record && { color: colors.highlight }]}>
-          {record
-            ? "RECORDE"
-            : `${item.sets.length} ${item.sets.length === 1 ? "SÉRIE" : "SÉRIES"}`}
+          {record ? 'RECORDE' : `${item.sets.length} ${item.sets.length === 1 ? 'SÉRIE' : 'SÉRIES'}`}
         </Text>
       </View>
       {open
@@ -205,8 +157,8 @@ function SummaryRow({
             <View key={i} style={styles.setRow}>
               <Text style={styles.setN}>{i + 1}</Text>
               <Text style={styles.setVal}>
-                {set.kg !== null ? `${formatKg(set.kg)} kg × ` : ""}
-                {set.reps ?? "—"}
+                {set.kg !== null ? `${formatKg(set.kg)} kg × ` : ''}
+                {set.reps ?? '—'}
               </Text>
             </View>
           ))
@@ -215,7 +167,7 @@ function SummaryRow({
   );
 }
 
-const mono = "DMMono_400Regular";
+const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   day: {
@@ -225,7 +177,7 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
     marginBottom: 2,
   },
-  stats: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
+  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   stat: {
     flex: 1,
     backgroundColor: colors.surface,
@@ -251,14 +203,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   rowHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.md,
   },
   rowName: {
     flex: 1,
-    fontFamily: "DMSans_400Regular",
+    fontFamily: 'DMSans_400Regular',
     fontSize: 16,
     color: colors.text,
   },
@@ -269,8 +221,8 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
   },
   setRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginTop: 8,
     paddingRight: 4,
   },

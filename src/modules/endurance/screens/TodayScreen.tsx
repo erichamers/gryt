@@ -49,7 +49,7 @@ export default function TodayScreen() {
       fetchActivitiesBetween(daysRange([loadWindowStart(now)]).from, to),
       fetchGarminConnection().catch(() => null),
       fetchPlannedBetween(loadWindowStart(now), now).catch(() => [] as PlannedWorkout[]),
-      other ? other.fetchDone(loadWindowStart(now), now).catch(() => [] as DayEntry[]) : Promise.resolve([] as DayEntry[]),
+      other ? other.fetchDays(loadWindowStart(now), now).catch(() => [] as DayEntry[]) : Promise.resolve([] as DayEntry[]),
     ])
       .then(([history, conn, planned, extra]) =>
         setLoadData({ history, planned, connectedAt: conn?.connectedAt ?? null, extra }),
