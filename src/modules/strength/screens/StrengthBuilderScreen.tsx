@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { animateLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -287,7 +288,7 @@ export default function StrengthBuilderScreen() {
               item={item}
               mode="plan"
               expanded={expanded === item.key}
-              onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
+              onToggle={() => (animateLayout(), setExpanded(expanded === item.key ? null : item.key))}
               onChange={updateItem}
               onRemove={() => removeExercise(item)}
               onThumb={() => setViewing(item.exerciseId)}

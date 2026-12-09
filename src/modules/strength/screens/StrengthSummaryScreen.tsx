@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { animateLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -112,7 +113,7 @@ export default function StrengthSummaryScreen() {
             item={item}
             record={recs.has(item.exerciseId)}
             open={open === item.key}
-            onPress={() => setOpen(open === item.key ? null : item.key)}
+            onPress={() => (animateLayout(), setOpen(open === item.key ? null : item.key))}
           />
         )}
       />
