@@ -1,0 +1,221 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing } from '../../../core/theme';
+import WorkoutChart from '../components/WorkoutChart';
+import { keyOf, weekOf, type DayKey } from '../domain/calendar';
+import { formatClock, formatTotalKm, totals } from '../domain/workout';
+import { getDraft, type ImportedWorkout } from '../data/workoutImport';
+import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
+import { useTrainingContext } from '../hooks/useTrainingContext';
+import type { EnduranceStackParamList } from '../navigation/types';
+
+type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'ImportReview'>;
+
+const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+function addDays(key: DayKey, n: number): DayKey {
+  const [y, m, d] = key.split('-').map(Number);
+  const x = new Date(y, m - 1, d + n);
+  return keyOf(x.getFullYear(), x.getMonth(), x.getDate());
+}
+
+const parts = (key: DayKey) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return { weekday: WEEKDAYS[new Date(y, m - 1, d).getDay()], day: d, month: MONTHS[m - 1] };
+};
+
+/** "14–20 DEZ" ou "28 DEZ–3 JAN" */
+function rangeLabel(from: DayKey, to: DayKey): string {
+  const a = parts(from);
+  const b = parts(to);
+  return a.month === b.month ? `${a.day}–${b.day} ${b.month}` : `${a.day} ${a.month}–${b.day} ${b.month}`;
+}
+
+// Revisão dos treinos lidos pela IA: desmarca o que não quer, muda a semana, toca para editar.
+export default function ImportReviewScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<Nav>();
+  const { keys } = useRoute<RouteProp<EnduranceStackParamList, 'ImportReview'>>().params;
+  const ctx = useTrainingContext();
+  const [items, setItems] = useState<ImportedWorkout[]>([]);
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [weeks, setWeeks] = useState(0);
+  const [saving, setSaving] = useState(false);
+
+  // Recarrega ao voltar do editor (o rascunho pode ter mudado).
+  useFocusEffect(
+    useCallback(() => {
+      setItems(keys.map(getDraft).filter((w): w is ImportedWorkout => !!w));
+    }, [keys]),
+  );
+
+  const dayOf = (w: ImportedWorkout) => (w.day ? addDays(w.day, weeks * 7) : null);
+  const dated = items.filter((w) => w.day).map((w) => dayOf(w)!).sort();
+  const chosen = items.filter((w) => !off.has(w.key));
+  const allDated = chosen.length > 0 && chosen.every((w) => w.day);
+  const n = chosen.length;
+  const cta = `${allDated ? 'Agendar' : 'Salvar'} ${n} ${n === 1 ? 'treino' : 'treinos'}`;
+
+  function toggle(key: string) {
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function save() {
+    if (!n || saving) return;
+    setSaving(true);
+    try {
+      for (const w of chosen) {
+        const day = dayOf(w);
+        if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.steps }, [day]);
+        else await saveWorkout({ name: w.name, steps: w.steps });
+      }
+      navigation.goBack();
+    } catch (e) {
+      console.warn('salvar importação falhou', e);
+      Alert.alert('Não foi possível salvar os treinos.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
+        <Text style={styles.backText}>‹</Text>
+      </Pressable>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {items.length} {items.length === 1 ? 'TREINO' : 'TREINOS'}
+        </Text>
+        {dated.length > 0 && (
+          <View style={styles.week}>
+            <Pressable onPress={() => setWeeks((w) => w - 1)} hitSlop={12}>
+              <Ionicons name="chevron-back" size={16} color={colors.textSubtle} />
+            </Pressable>
+            <Text style={styles.weekText}>
+              {rangeLabel(weekOf(dated[0])[0], weekOf(dated[dated.length - 1])[6])}
+            </Text>
+            <Pressable onPress={() => setWeeks((w) => w + 1)} hitSlop={12}>
+              <Ionicons name="chevron-forward" size={16} color={colors.textSubtle} />
+            </Pressable>
+          </View>
+        )}
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false}>
+        {items.map((w) => {
+          const day = dayOf(w);
+          const p = day ? parts(day) : null;
+          const t = totals(w.steps, ctx);
+          const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
+          const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '';
+          const on = !off.has(w.key);
+          return (
+            <Pressable
+              key={w.key}
+              onPress={() => navigation.navigate('WorkoutBuilder', { draft: w.key, keepDraft: true })}
+              style={({ pressed }) => [styles.card, !on && { opacity: 0.45 }, pressed && { opacity: 0.7 }]}
+            >
+              {p && (
+                <View style={styles.date}>
+                  <Text style={styles.dateWeekday}>{p.weekday}</Text>
+                  <Text style={styles.dateDay}>{p.day}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {w.name}
+                </Text>
+                <Text style={styles.sub}>{[time, dist.toUpperCase()].filter(Boolean).join(' · ')}</Text>
+                <View style={{ marginTop: spacing.sm }}>
+                  <WorkoutChart steps={w.steps} ctx={ctx} height={28} />
+                </View>
+              </View>
+              <Pressable onPress={() => toggle(w.key)} hitSlop={12} style={[styles.check, !on && styles.checkOff]}>
+                {on && <Ionicons name="checkmark" size={15} color={colors.background} />}
+              </Pressable>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Pressable
+        onPress={save}
+        disabled={!n || saving}
+        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!n || saving) && { opacity: 0.35 }]}
+      >
+        {saving ? <ActivityIndicator color={colors.background} /> : <Text style={styles.ctaText}>{cta}</Text>}
+      </Pressable>
+    </View>
+  );
+}
+
+const mono = 'DMMono_400Regular';
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  back: { paddingTop: spacing.md, alignSelf: 'flex-start' },
+  backText: { color: colors.textMuted, fontSize: 30, lineHeight: 34 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+  },
+  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, color: colors.text },
+  week: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 10 },
+  weekText: { fontFamily: mono, fontSize: 14, color: colors.text },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: spacing.md,
+    paddingRight: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  date: {
+    width: 54,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateWeekday: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primary },
+  dateDay: { fontFamily: 'BebasNeue_400Regular', fontSize: 28, color: colors.text, lineHeight: 30 },
+  name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: 2 },
+  sub: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, marginTop: 4 },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  checkOff: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.borderStrong },
+  cta: {
+    marginTop: spacing.md,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaText: { fontFamily: 'DMSans_400Regular', fontSize: 18, color: colors.background },
+});

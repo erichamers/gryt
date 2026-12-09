@@ -1,0 +1,244 @@
+// Importa treinos de texto livre (WhatsApp, planilha, mensagem do treinador) com IA.
+// Corpo: { text: string, today: 'YYYY-MM-DD' }  (today = data local do aparelho)
+// Resposta: { workouts: { name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }[] }
+// Nada é salvo aqui: o app mostra uma tela de revisão e salva/agenda só o que o atleta confirmar.
+// Para a IA vai só o texto que o atleta escolheu importar (nenhum dado da Garmin ou do perfil).
+// O texto não é guardado; ai_imports registra só tokens e quantidade, para o limite diário e o custo.
+import Anthropic from 'npm:@anthropic-ai/sdk@^1.18.0';
+import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
+
+// Modelo barato de propósito (decisão do Eric): só trocar para o Sonnet se o Haiku errar nos testes reais.
+const MODEL = Deno.env.get('IMPORT_MODEL') ?? 'claude-haiku-5-5';
+const MAX_TEXT = 6000;
+const DAILY_LIMIT = 30;
+
+const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+
+// ---------- Formato que a IA devolve (plano, fácil para um modelo pequeno) ----------
+
+const DURATION = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['type', 'value'],
+  properties: {
+    type: { type: 'string', enum: ['time', 'distance', 'lap'] },
+    value: { type: ['number', 'null'], description: 'time: segundos; distance: metros; lap: null' },
+  },
+};
+
+const TARGET = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['type', 'low', 'high', 'zone'],
+  properties: {
+    type: {
+      type: 'string',
+      enum: ['open', 'hr', 'pace', 'pct_max_hr', 'pct_threshold_hr', 'pct_threshold_pace', 'hr_zone', 'pace_zone'],
+    },
+    low: { type: ['number', 'null'] },
+    high: { type: ['number', 'null'] },
+    zone: { type: ['string', 'null'] },
+  },
+};
+
+const STEP = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['kind', 'name', 'duration', 'target'],
+  properties: {
+    kind: { type: 'string', enum: ['step'] },
+    name: { type: 'string' },
+    duration: DURATION,
+    target: TARGET,
+  },
+};
+
+const REPEAT = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['kind', 'count', 'steps'],
+  properties: {
+    kind: { type: 'string', enum: ['repeat'] },
+    count: { type: 'integer' },
+    steps: { type: 'array', items: STEP },
+  },
+};
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['workouts'],
+  properties: {
+    workouts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'date', 'weekday', 'blocks'],
+        properties: {
+          name: { type: 'string' },
+          date: { type: ['string', 'null'], description: 'YYYY-MM-DD, só se o texto der a data' },
+          weekday: { type: ['integer', 'null'], description: '1=segunda ... 7=domingo, se o texto der o dia da semana' },
+          blocks: { type: 'array', items: { anyOf: [STEP, REPEAT] } },
+        },
+      },
+    },
+  },
+};
+
+const SYSTEM = `Você converte treinos de corrida escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria) em treinos estruturados.
+
+Regras:
+- Um item em "workouts" por dia/treino de corrida. Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida (musculação, bike, natação).
+- name: nome curto do treino, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve"). Use × para repetições.
+- weekday: o dia da semana que o texto indica (seg=1, ter=2, qua=3, qui=4, sex=5, sáb=6, dom=7). date: só quando o texto traz a data. Sem dia: ambos null.
+- blocks: etapas em ordem. Séries ("10x400m c/ 1'30 trote", "3x2km rec 2'") viram {kind:"repeat", count, steps:[esforço, recuperação]}. A recuperação depois da última série também entra no repeat.
+- name da etapa: curto, em português, máximo 30 caracteres: "Aquecimento", "Forte", "Trote", "Recuperação", "Desaquecimento", "Corrida", ou o que o texto disser ("Pace de prova", "Parado").
+- duration: tempo em segundos (15' = 900, 1'30 = 90, 40min = 2400), distância em metros (400m = 400, 2km = 2000). Use "lap" só se o texto mandar ir até apertar o lap ou não der duração.
+- target: use exatamente o que o texto diz, sem inventar.
+  - pace absoluto em segundos por km (4:00/km = 240). Faixa "5:40-6:00" → low 340, high 360. Valor único → low = high.
+  - FC em bpm → "hr". "% da FC máx" → pct_max_hr. "% da FC de limiar" → pct_threshold_hr. "% do pace de limiar" → pct_threshold_pace (low ≤ high, em %).
+  - "no limiar" sem número → pct_threshold_pace low 100 high 100.
+  - Zona ("Z2", "zona 3") → hr_zone com zone "Z2", a não ser que o texto diga zona de pace (pace_zone).
+  - Intensidade só em palavras ("leve", "forte", "pace de prova", "confortável") → open, e a palavra vai no name da etapa.
+  - Campos que não se aplicam = null.
+- Treino corrido sem divisão ("40' leve Z2") vira uma etapa só.
+- Distância total com trecho final diferente ("18km, últimos 3km no pace de prova") → duas etapas (15 km e 3 km).`;
+
+// ---------- Conversão para o formato do app (src/modules/endurance/domain/workout.ts) ----------
+
+type AiTarget = { type: string; low: number | null; high: number | null; zone: string | null };
+type AiStep = { kind: 'step'; name: string; duration: { type: string; value: number | null }; target: AiTarget };
+type AiRepeat = { kind: 'repeat'; count: number; steps: AiStep[] };
+type AiWorkout = { name: string; date: string | null; weekday: number | null; blocks: (AiStep | AiRepeat)[] };
+
+let seq = 0;
+const newId = () => `${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const clip = (s: string, n: number) => (s ?? '').trim().slice(0, n);
+
+function toDuration(d: AiStep['duration']) {
+  const v = Math.round(Number(d?.value) || 0);
+  if (d?.type === 'time' && v > 0) return { type: 'time', seconds: Math.min(v, 6 * 3600) };
+  if (d?.type === 'distance' && v > 0) return { type: 'distance', meters: Math.min(v, 100000) };
+  return { type: 'lap' };
+}
+
+function toTarget(t: AiTarget) {
+  const num = (n: number | null) => (n == null || !isFinite(n) ? null : Math.round(n));
+  let low = num(t?.low);
+  let high = num(t?.high);
+  if (low == null) low = high;
+  if (high == null) high = low;
+  if (low != null && high != null && low > high) [low, high] = [high, low];
+  switch (t?.type) {
+    case 'hr':
+    case 'pace':
+    case 'pct_max_hr':
+    case 'pct_threshold_hr':
+    case 'pct_threshold_pace':
+      return low != null && high != null && low > 0 ? { type: t.type, low, high } : { type: 'open' };
+    case 'hr_zone':
+    case 'pace_zone': {
+      const zone = clip(t.zone ?? '', 4).toUpperCase().replace(/^ZONA\s*/, 'Z');
+      return zone ? { type: t.type, zone: /^\d/.test(zone) ? `Z${zone}` : zone } : { type: 'open' };
+    }
+    default:
+      return { type: 'open' };
+  }
+}
+
+function toStep(s: AiStep) {
+  return {
+    id: newId(),
+    kind: 'step',
+    name: clip(s.name, 40) || 'Corrida',
+    duration: toDuration(s.duration),
+    target: toTarget(s.target),
+  };
+}
+
+function toBlocks(blocks: AiWorkout['blocks']) {
+  const out = [];
+  for (const b of blocks ?? []) {
+    if (b.kind === 'repeat') {
+      const steps = (b.steps ?? []).map(toStep);
+      if (!steps.length) continue;
+      out.push({ id: newId(), kind: 'repeat', count: Math.min(Math.max(1, Math.round(b.count) || 1), 50), steps });
+    } else out.push(toStep(b as AiStep));
+  }
+  return out;
+}
+
+// ---------- Datas ----------
+
+const DAY_MS = 86400000;
+const parseDay = (k: string) => new Date(`${k}T12:00:00Z`);
+const keyOf = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Dia da semana → data. Colado na segunda: esta semana. Nos outros dias: a semana que vem
+ * (quem recebe a planilha no fim de semana quer agendar a próxima). O atleta ajusta na revisão.
+ */
+function dayFor(w: AiWorkout, today: string): string | null {
+  if (w.date && /^\d{4}-\d{2}-\d{2}$/.test(w.date)) return w.date;
+  if (!w.weekday || w.weekday < 1 || w.weekday > 7) return null;
+  const t = parseDay(today);
+  const dow = ((t.getUTCDay() + 6) % 7) + 1; // 1 = segunda
+  const monday = new Date(t.getTime() - (dow - 1) * DAY_MS + (dow === 1 ? 0 : 7 * DAY_MS));
+  return keyOf(new Date(monday.getTime() + (w.weekday - 1) * DAY_MS));
+}
+
+// ---------- Handler ----------
+
+Deno.serve(handler(async (req) => {
+  const user = await requireUser(req);
+  const body = (await req.json().catch(() => ({}))) as { text?: string; today?: string };
+  const text = (body.text ?? '').trim();
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today ?? '') ? body.today! : keyOf(new Date());
+  if (!text) throw new HttpError(400, 'Texto vazio');
+  if (text.length > MAX_TEXT) throw new HttpError(413, 'Texto longo demais. Importe uma semana por vez.');
+
+  const since = new Date(Date.now() - DAY_MS).toISOString();
+  const { count } = await admin
+    .from('ai_imports')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .gte('created_at', since);
+  if ((count ?? 0) >= DAILY_LIMIT) throw new HttpError(429, 'Limite de importações de hoje atingido.');
+
+  const weekday = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][parseDay(today).getUTCDay()];
+  const response = await anthropic.messages.create({
+    model: MODEL,
+    max_tokens: 16000,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+    system: SYSTEM,
+    messages: [{ role: 'user', content: `Hoje é ${weekday}, ${today}.\n\n<texto>\n${text}\n</texto>` }],
+  });
+
+  const usage = { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens };
+  const log = (ok: boolean, workouts: number) =>
+    admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, ok, workouts, ...usage });
+
+  const textBlock = response.content.find((b) => b.type === 'text');
+  if (response.stop_reason !== 'end_turn' || !textBlock || textBlock.type !== 'text') {
+    console.error('import-workouts: resposta inesperada', response.stop_reason);
+    await log(false, 0);
+    throw new HttpError(502, 'Não foi possível ler o treino.');
+  }
+
+  let parsed: { workouts: AiWorkout[] };
+  try {
+    parsed = JSON.parse(textBlock.text);
+  } catch {
+    await log(false, 0);
+    throw new HttpError(502, 'Não foi possível ler o treino.');
+  }
+
+  const workouts = (parsed.workouts ?? [])
+    .map((w) => ({ name: clip(w.name, 60) || 'Treino importado', day: dayFor(w, today), steps: toBlocks(w.blocks) }))
+    .filter((w) => w.steps.length > 0)
+    .sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
+
+  await log(true, workouts.length);
+  return json({ workouts, model: MODEL, usage });
+}));

@@ -58,3 +58,10 @@ T=$(openssl rand -hex 32) && npx supabase@latest secrets set GARMIN_WEBHOOK_TOKE
   && printf %s "https://vueoehpextmueaxzeznh.supabase.co/functions/v1/garmin-webhook/$T" | pbcopy; unset T
 ```
 Depois, colar a URL nova nos 5 endpoints do portal (Endpoint Configuration). Pushes que tomarem 403 nesse meio-tempo são reenviados pela Garmin.
+
+## Importar treinos com IA (`functions/import-workouts`)
+
+- Recebe texto livre (WhatsApp, planilha) e devolve rascunhos de treinos estruturados; nada é salvo na função.
+- Modelo barato de propósito: Claude Haiku 5.5 (troca com o secret `IMPORT_MODEL`, ex.: `claude-sonnet-5-5`).
+- Só o texto escolhido pelo atleta vai para a IA. O texto não é guardado; `ai_imports` registra tokens e quantidade (limite de 30 por dia por usuário e custo real).
+- Deploy: rodar `migrations/20261209130000_ai_imports.sql`, `supabase secrets set ANTHROPIC_API_KEY=...` e `supabase functions deploy import-workouts`.

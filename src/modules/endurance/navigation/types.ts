@@ -7,5 +7,9 @@ export type EnduranceStackParamList = {
   ActivityShare: { id: string };
   ActivityAdvanced: { id: string };
   /** Sem id: treino novo. Com day: agenda o treino novo nesse dia ao salvar. Com plannedId: aberto a partir de um dia agendado. */
-  WorkoutBuilder: { id?: string; day?: string; plannedId?: string };
+  /** draft: rascunho importado (preenche um treino novo); com keepDraft, salvar volta para a revisão da importação. */
+  WorkoutBuilder: { id?: string; day?: string; plannedId?: string; draft?: string; keepDraft?: boolean };
+  Import: undefined;
+  /** Rascunhos lidos pela IA (chaves em data/workoutImport). */
+  ImportReview: { keys: string[] };
 };

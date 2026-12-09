@@ -35,6 +35,7 @@ import {
   type WorkoutBlock,
   type WorkoutStep,
 } from '../domain/workout';
+import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 
@@ -56,8 +57,11 @@ export default function WorkoutBuilderScreen() {
   const plannedId = params?.plannedId;
   const [id, setId] = useState<string | undefined>(params?.id);
   const [templateId, setTemplateId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [blocks, setBlocks] = useState<WorkoutBlock[]>([]);
+  // Rascunho importado: preenche o treino. Com keepDraft, salvar grava de volta no rascunho (revisão).
+  const draft = params?.draft ? getDraft(params.draft) : null;
+  const keepDraft = !!draft && !!params?.keepDraft;
+  const [name, setName] = useState(draft?.name ?? '');
+  const [blocks, setBlocks] = useState<WorkoutBlock[]>(draft?.steps ?? []);
   const [loading, setLoading] = useState(!!params?.id || !!plannedId);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -66,7 +70,7 @@ export default function WorkoutBuilderScreen() {
   const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
   const [done, setDone] = useState(false);
   const nameRef = useRef<TextInput>(null);
-  const dirty = useRef(false);
+  const dirty = useRef(!!draft && !keepDraft);
   const leaving = useRef(false);
 
   useEffect(() => {
@@ -194,7 +198,10 @@ export default function WorkoutBuilderScreen() {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
       const finalName = name.trim() || 'Novo treino';
       let savedId: string;
-      if (plannedId) {
+      if (keepDraft) {
+        updateDraft(params!.draft!, { name: finalName, steps: cleaned });
+        savedId = params!.draft!;
+      } else if (plannedId) {
         await updatePlanned(plannedId, { name: finalName, steps: cleaned });
         savedId = plannedId;
       } else {
