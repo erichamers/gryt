@@ -75,6 +75,6 @@ async function pushToStudentWatch(studentId: string, p: PlannedWorkout, ctx: Con
   try {
     await sendWorkoutToGarmin(toExport({ ...p.workout, id: p.id }, ctx), p.day, studentId);
   } catch (e) {
-    if (!(e instanceof MissingProfileError)) console.warn('enviar ao relógio do aluno falhou', e);
+    if (!(e instanceof MissingProfileError) && !String(e).includes('Conecte a Garmin')) console.warn('enviar ao relógio do aluno falhou', e);
   }
 }

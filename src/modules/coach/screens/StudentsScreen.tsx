@@ -89,6 +89,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
             placeholderTextColor={colors.textSubtle}
             selectionColor={colors.primary}
             autoCorrect={false}
+            autoCapitalize="none"
             returnKeyType="search"
             clearButtonMode="while-editing"
           />
