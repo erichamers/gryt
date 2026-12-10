@@ -35,7 +35,18 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.erichamers.gryt"
+      "package": "com.erichamers.gryt",
+      "version": "1.5.0",
+      "permissions": [
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_DISTANCE",
+        "android.permission.health.READ_ELEVATION_GAINED",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_EXERCISE_ROUTES",
+        "android.permission.health.READ_HEALTH_DATA_HISTORY",
+        "android.permission.health.READ_HEART_RATE",
+        "android.permission.health.READ_STEPS"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -64,6 +75,15 @@
         {
           "NSHealthShareUsageDescription": "O Gryt lê suas corridas do Apple Watch e do iPhone para mostrar os dados de cada sessão.",
           "NSHealthUpdateUsageDescription": "O Gryt pode gravar no Saúde treinos registrados no app."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

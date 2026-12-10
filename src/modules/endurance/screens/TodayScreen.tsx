@@ -9,6 +9,7 @@ import { colors, headings, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import { isHealthKitConnected, syncHealthKit } from '../data/healthkit';
+import { isHealthConnectConnected, syncHealthConnect } from '../data/healthconnect';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
 import { pairDone, withManualDone } from '../domain/done';
@@ -42,8 +43,12 @@ export default function TodayScreen() {
   const { width } = useWindowDimensions();
   const [noWatch, setNoWatch] = useState(false);
   useEffect(() => {
-    Promise.all([fetchGarminConnection().catch(() => null), isHealthKitConnected().catch(() => false)])
-      .then(([c, hk]) => setNoWatch(!c && !hk))
+    Promise.all([
+      fetchGarminConnection().catch(() => null),
+      isHealthKitConnected().catch(() => false),
+      isHealthConnectConnected().catch(() => false),
+    ])
+      .then(([c, hk, hc]) => setNoWatch(!c && !hk && !hc))
       .catch(() => {});
   }, []);
   const hint = useFirstTimeHint('home-watch', noWatch);
@@ -89,13 +94,17 @@ export default function TodayScreen() {
     useCallback(() => {
       load();
       void syncHealthKit();
+      void syncHealthConnect();
     }, [load]),
   );
 
-  // Corridas novas do Apple Watch: lidas do Saúde quando o app volta para a frente.
+  // Corridas novas do Apple Watch e do Android: lidas do Saúde / Health Connect quando o app volta para a frente.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void syncHealthKit();
+      if (s === 'active') {
+        void syncHealthKit();
+        void syncHealthConnect();
+      }
     });
     return () => sub.remove();
   }, []);
@@ -104,7 +113,7 @@ export default function TodayScreen() {
 
   async function refresh() {
     setRefreshing(true);
-    await syncHealthKit({ force: true });
+    await Promise.all([syncHealthKit({ force: true }), syncHealthConnect({ force: true })]);
     await load();
     setRefreshing(false);
   }

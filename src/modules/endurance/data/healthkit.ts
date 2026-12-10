@@ -231,7 +231,7 @@ async function doSync(): Promise<number> {
   for (let i = 0; i < fresh.length; i += 10) {
     const batch = await Promise.all(fresh.slice(i, i + 10).map((w) => readRun(mod, w)));
     const rows = batch
-      .map(toActivityRow)
+      .map((r) => toActivityRow(r))
       .filter((r) => (r.distance_m ?? 0) > 0 || (r.duration_s ?? 0) >= 60)
       .map((r) => ({ ...r, user_id: userId }));
     if (!rows.length) continue;

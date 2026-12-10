@@ -1,0 +1,27 @@
+diff --git a/node_modules/react-native-health-connect/android/src/main/java/dev/matinzd/healthconnect/permissions/PermissionUtils.kt b/node_modules/react-native-health-connect/android/src/main/java/dev/matinzd/healthconnect/permissions/PermissionUtils.kt
+index 0d9d342..a18b9f7 100644
+--- a/node_modules/react-native-health-connect/android/src/main/java/dev/matinzd/healthconnect/permissions/PermissionUtils.kt
++++ b/node_modules/react-native-health-connect/android/src/main/java/dev/matinzd/healthconnect/permissions/PermissionUtils.kt
+@@ -19,6 +19,11 @@ class PermissionUtils {
+           return@mapNotNull HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE
+         }
+ 
++        // Gryt: leitura de trajetos gravados por outros apps (Samsung Health etc.) sem pedir corrida a corrida.
++        if (accessType == "read" && recordType == "ExerciseRoute") {
++          return@mapNotNull "android.permission.health.READ_EXERCISE_ROUTES"
++        }
++
+         if (accessType == "read" && recordType == "ReadHealthDataHistory") {
+           return@mapNotNull HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
+         }
+@@ -62,6 +67,10 @@ class PermissionUtils {
+           pushMap(ReactPermission(AccessType.WRITE, "ExerciseRoute").toReadableMap())
+         }
+ 
++        if (grantedPermissions.contains("android.permission.health.READ_EXERCISE_ROUTES")) {
++          pushMap(ReactPermission(AccessType.READ, "ExerciseRoute").toReadableMap())
++        }
++
+         if (grantedPermissions.contains(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND)
+         ) {
+           pushMap(ReactPermission(AccessType.READ, "BackgroundAccessPermission").toReadableMap())

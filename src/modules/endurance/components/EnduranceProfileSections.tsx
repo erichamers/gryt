@@ -1,4 +1,5 @@
 import AppleWatchCard from './AppleWatchCard';
+import HealthConnectCard from './HealthConnectCard';
 import AthleteProfileCard from './AthleteProfileCard';
 import DeletedActivitiesCard from './DeletedActivitiesCard';
 import GarminConnectionCard from './GarminConnectionCard';
@@ -10,6 +11,7 @@ export default function EnduranceProfileSections() {
       <AthleteProfileCard />
       <GarminConnectionCard />
       <AppleWatchCard />
+      <HealthConnectCard />
       <DeletedActivitiesCard />
     </>
   );

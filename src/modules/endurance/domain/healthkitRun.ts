@@ -1,4 +1,4 @@
-// Converte uma corrida lida do Apple Saúde (HealthKit) numa linha da tabela activities,
+// Converte uma corrida lida do Apple Saúde (HealthKit) ou do Health Connect (Android) numa linha da tabela activities,
 // no mesmo formato que o garmin-webhook grava (laps, trajeto, resumo).
 
 export type HkPoint = { t: number; lat: number; lon: number; alt: number | null };
@@ -125,13 +125,13 @@ export function simplifyRoute(points: HkPoint[]): [number, number][] | null {
 }
 
 /** Linha pronta para a tabela activities (sem user_id). */
-export function toActivityRow(run: HkRun) {
+export function toActivityRow(run: HkRun, source: 'healthkit' | 'healthconnect' = 'healthkit') {
   const distanceM = run.distanceM ?? (run.distance.reduce((s, d) => s + d.value, 0) || null);
   const hr = hrStats(run.hr, run.start, run.end + 1);
   const steps = run.steps.reduce((s, d) => s + d.value, 0);
   const elapsedS = (run.end - run.start) / 1000;
   return {
-    source: 'healthkit' as const,
+    source,
     source_id: run.uuid,
     sport: run.indoor ? 'treadmill_running' : 'running',
     name: null,
