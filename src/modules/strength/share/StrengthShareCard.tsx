@@ -85,7 +85,7 @@ export default function StrengthShareCard({ session: s, records, layout, width }
     );
   }
   const sh = shadow(u);
-  const setsW = 54 * u;
+  const setsW = 66 * u;
   const kgW = 64 * u;
   const anyRecord = s.exercises.some((e) => records.has(e.exerciseId));
   return (
@@ -112,7 +112,7 @@ export default function StrengthShareCard({ session: s, records, layout, width }
             key={e.key}
             style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'baseline', height: 34 * u }}
           >
-            <Text style={[sh, { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15 * u, color }]} numberOfLines={1}>
+            <Text style={[sh, { flex: 1, marginRight: 10 * u, fontFamily: 'DMSans_400Regular', fontSize: 15 * u, color }]} numberOfLines={1}>
               {exerciseById(e.exerciseId).name}
             </Text>
             <Text style={[sh, { width: setsW, fontFamily: MONO, fontSize: 14 * u, color }]} numberOfLines={1}>
