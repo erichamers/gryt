@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
@@ -25,6 +26,9 @@ const TAB_ICONS: Record<keyof RootTabParamList, [IconName, IconName]> = {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
+const TAB_ROOTS = new Set(['Today', 'Calendar', 'WorkoutLibrary', 'Profile']);
+const isTabRoot = (name: string | undefined) => name === undefined || TAB_ROOTS.has(name);
+
 export default function RootTabs() {
   const insets = useSafeAreaInsets();
   const strength = useFeature('strength');
@@ -40,6 +44,9 @@ export default function RootTabs() {
             backgroundColor: colors.surface,
             borderTopWidth: 0.5,
             borderTopColor: colors.border,
+            // Barra de abas só na raiz de cada aba; telas empilhadas (corrida, montador...) ocupam a tela toda,
+            // como as telas de força, que abrem por cima das abas.
+            display: isTabRoot(getFocusedRouteNameFromRoute(route)) ? 'flex' : 'none',
           },
           tabBarLabelStyle: {
             ...(typography.tiny as object),
