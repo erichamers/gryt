@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { G, Polyline as SvgPolyline } from 'react-native-svg';
 import { colors } from '../../../core/theme';
+import { Label, MONO, StatRow, Value, Wordmark, shadow, type Stat } from '../../../core/share/ShareParts';
 import type { ActivityDetail, Lap } from '../data/activities';
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import { projectRoute, toSvgPoints } from '../domain/route';
@@ -25,10 +26,7 @@ export function availableLayouts(a: ActivityDetail): ShareLayout[] {
 }
 
 type Props = { activity: ActivityDetail; layout: ShareLayout; width: number };
-type Stat = { label: string; value: string; unit?: string };
 
-const DISPLAY = 'BebasNeue_400Regular';
-const MONO = 'DMMono_400Regular';
 
 function distanceStat(a: ActivityDetail): Stat {
   return { label: 'DISTÂNCIA', value: formatKm(a.distanceM), unit: 'KM' };
@@ -62,13 +60,6 @@ const ShareCard = forwardRef<View, Props>(function ShareCard({ activity, layout,
 export default ShareCard;
 
 type LayoutProps = { a: ActivityDetail; u: number; width: number };
-
-/** Sombra de texto proporcional à escala. */
-const shadow = (u: number, strong = false) => ({
-  textShadowColor: strong ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.65)',
-  textShadowOffset: { width: 0, height: 1 * u },
-  textShadowRadius: (strong ? 3 : 4) * u,
-});
 
 // ---------- Trajeto: GRYT, três números e o desenho ----------
 
@@ -192,60 +183,6 @@ const LapsLayout = forwardRef<View, LayoutProps>(function LapsLayout({ a, u, wid
     </View>
   );
 });
-
-// ---------- Peças ----------
-
-function Label({ text, u, size = 11 }: { text: string; u: number; size?: number }) {
-  return (
-    <Text
-      style={[
-        shadow(u, true),
-        { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary },
-      ]}
-    >
-      {text}
-    </Text>
-  );
-}
-
-function Value({ stat, u, size }: { stat: Stat; u: number; size: number }) {
-  return (
-    <Text
-      style={[shadow(u), { fontFamily: DISPLAY, fontSize: size * u, lineHeight: size * 1.05 * u, color: colors.text }]}
-      numberOfLines={1}
-    >
-      {stat.value}
-      {stat.unit && stat.value !== '—' ? <Text style={{ fontSize: size * 0.42 * u }}>{` ${stat.unit}`}</Text> : null}
-    </Text>
-  );
-}
-
-function StatRow({ stats, u }: { stats: Stat[]; u: number }) {
-  return (
-    <View style={{ flexDirection: 'row', alignSelf: 'stretch' }}>
-      {stats.map((s) => (
-        <View key={s.label} style={{ flex: 1, alignItems: 'center' }}>
-          <Label text={s.label} u={u} />
-          <Value stat={s} u={u} size={32} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Wordmark({ u }: { u: number }) {
-  const fs = 34 * u;
-  return (
-    <Text
-      style={[
-        shadow(u),
-        { fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text },
-      ]}
-    >
-      GR<Text style={{ color: colors.primary }}>Y</Text>T
-    </Text>
-  );
-}
 
 function RoutePath({
   route,

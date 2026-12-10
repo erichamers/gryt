@@ -6,4 +6,5 @@ export type StrengthStackParamList = {
   ExercisePicker: { target: string };
   StrengthSession: undefined;
   StrengthSummary: { id: string };
+  StrengthShare: { id: string };
 };

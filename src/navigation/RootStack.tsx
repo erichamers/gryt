@@ -36,7 +36,7 @@ export default function RootStack() {
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
         <Stack.Screen name="Tabs" component={RootTabs} />
         {strength &&
-          STRENGTH_SCREENS.map((s) => <Stack.Screen key={s.name} name={s.name} component={s.component} />)}
+          STRENGTH_SCREENS.map((s) => <Stack.Screen key={s.name} name={s.name} component={s.component} options={s.options} />)}
       </Stack.Navigator>
     </ModuleSlotsProvider>
   );

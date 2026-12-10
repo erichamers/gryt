@@ -4,6 +4,8 @@ import { expandIn, expandOut, listItemLayout } from '../../../core/animateLayout
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
 import { colors, spacing } from '../../../core/theme';
 import BodyHeatmap from '../components/BodyHeatmap';
@@ -30,7 +32,7 @@ const fmtThousands = (n: number) => Math.round(n).toLocaleString('pt-BR');
 // Resumo da sessão de força: corpo com os músculos trabalhados, números e exercícios (toque expande).
 export default function StrengthSummaryScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<StrengthStackParamList, 'StrengthSummary'>>();
   const { params } = useRoute<Route>();
   const [s, setS] = useState<StrengthSession | null>(null);
   const [recs, setRecs] = useState<Set<string>>(new Set());
@@ -98,6 +100,13 @@ export default function StrengthSummaryScreen() {
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
         <BackButton onPress={() => navigation.goBack()} />
+        <Pressable
+          onPress={() => navigation.navigate('StrengthShare', { id: s.id })}
+          hitSlop={16}
+          accessibilityLabel="Compartilhar"
+        >
+          <Ionicons name="share-outline" size={24} color={colors.text} />
+        </Pressable>
       </View>
       <ReorderableList
         itemLayoutAnimation={listItemLayout}
