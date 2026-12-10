@@ -342,7 +342,7 @@ export default function StrengthBuilderScreen() {
               ) : null}
               <TextInput
                 ref={nameRef}
-                style={styles.name}
+                style={[styles.name, styles.nameInput]}
                 value={name}
                 onChangeText={(v) => {
                   setName(v);
@@ -493,8 +493,9 @@ export const builderStyles = StyleSheet.create({
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  name: { ...headings.screenTitle, paddingVertical: 0 },
   // Altura fixa: no iOS 26 o campo dentro da lista reordenável desenhava o texto acima da caixa (título cortado).
-  name: { ...headings.screenTitle, height: 48, paddingVertical: 0 },
+  nameInput: { height: 48 },
   totals: {
     flexDirection: 'row',
     marginTop: spacing.sm,
