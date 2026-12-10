@@ -25,6 +25,7 @@ import {
   updatePlannedSession,
 } from '../data/workouts';
 import { formatDayTitle, localDayKey } from '../domain/day';
+import { searchExercises } from '../domain/catalog';
 import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
@@ -36,6 +37,15 @@ type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
 
 const PICK_TARGET = 'builder';
+
+/** Busca inicial do Escolher: o texto importado sem números e sem palavras curtas; se não achar nada, a palavra mais longa que ache. */
+function searchFor(label = ''): string {
+  const words = label
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length >= 3 && !/^(com|sem|para|por)$/i.test(w));
+  const tries = [words.join(' '), ...[...words].sort((a, b) => b.length - a.length)];
+  return tries.find((q) => q && searchExercises(q, null).length > 0) ?? '';
+}
 const REPLACE_TARGET = 'builder-replace';
 
 // Montar treino de força: nome, totais e exercícios (toque abre as séries, segurar arrasta).
@@ -350,7 +360,7 @@ export default function StrengthBuilderScreen() {
                 onPress={() => {
                   Keyboard.dismiss();
                   replacing.current = item.key;
-                  navigation.navigate('ExercisePicker', { target: REPLACE_TARGET, query: item.label });
+                  navigation.navigate('ExercisePicker', { target: REPLACE_TARGET, query: searchFor(item.label) });
                 }}
                 onLongPress={() => removeExercise(item)}
               >

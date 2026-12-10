@@ -128,8 +128,8 @@ Regras gerais:
 
 Musculação (exercises, na ordem do texto):
 - name: o exercício como o texto escreve, com a primeira letra maiúscula ("Supino reto").
-- catalogId: o id do mesmo exercício no catálogo abaixo. Sem equipamento dito, use a variação mais comum (supino reto e agachamento livre com barra, rosca direta com barra, leg press 45°). null se não houver exercício equivalente (mobilidade, alongamento, aquecimento na esteira).
-- sets: um item por série. "4x8 60kg" → 4 séries {reps 8, kg 60}. "4x12/10/8/6" → reps 12, 10, 8, 6. "3x até a falha" ou por tempo ("prancha 3x30s") → reps null. Sem peso → kg null. Sem número de séries → 3 séries.
+- catalogId: o id do mesmo exercício no catálogo abaixo. Nomes de academia contam: crucifixo máquina ou peck deck = Voador; remada baixa = remada sentada na polia; puxada alta = puxada frontal. Sem equipamento dito, use a variação mais comum (supino reto e agachamento livre com barra, rosca direta com barra, leg press 45°). null só se não houver exercício equivalente (mobilidade, alongamento, aquecimento na esteira).
+- sets: um item por série. "4x8 60kg" → 4 séries {reps 8, kg 60}. "4x12/10/8/6" → reps 12, 10, 8, 6. "3x até a falha" ou por tempo ("prancha 3x30s") → reps null. Sem peso → kg null. Sem número de séries → 3 séries, mas exercício só por tempo ("mobilidade de ombro 5'") → 1 série.
 - restS: descanso em segundos se o texto disser ("desc 1'30" → 90); senão null.
 - Bi-set, tri-set e circuito: cada exercício entra separado, na ordem.
 

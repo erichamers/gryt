@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -64,6 +64,21 @@ export default function ImportReviewScreen() {
   const [off, setOff] = useState<Set<string>>(new Set());
   const [weeks, setWeeks] = useState(0);
   const [saving, setSaving] = useState(false);
+  const saved = useRef(false);
+
+  // Sair sem agendar descarta o que a IA leu: pede confirmação (botão voltar e gesto).
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (saved.current) return;
+        e.preventDefault();
+        Alert.alert('Descartar treinos lidos?', undefined, [
+          { text: 'Continuar', style: 'cancel' },
+          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        ]);
+      }),
+    [navigation],
+  );
 
   // Recarrega ao voltar do editor (o rascunho pode ter mudado).
   useFocusEffect(
@@ -98,6 +113,7 @@ export default function ImportReviewScreen() {
         else if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.run.steps }, [day]);
         else await saveWorkout({ name: w.name, steps: w.run.steps });
       }
+      saved.current = true;
       navigation.goBack();
     } catch (e) {
       console.warn('salvar importação falhou', e);
