@@ -31,8 +31,8 @@ export function exerciseById(id: string): Exercise {
 
 const GIF_BASE = 'https://pub-9814bad083004175811888db2045da5c.r2.dev';
 export const gifUrl = (id: string) => `${GIF_BASE}/${id}.gif`;
-/** Primeiro quadro em JPG pequeno (~10 KB), para listas. */
-export const thumbUrl = (id: string) => `${GIF_BASE}/thumbs/${id}.jpg`;
+/** Primeiro quadro em WebP pequeno (~6 KB), fundo transparente, para listas. */
+export const thumbUrl = (id: string) => `${GIF_BASE}/thumbs/${id}.webp`;
 
 export const MUSCLE_LABEL: Record<Muscle, string> = {
   chest: 'Peito',
