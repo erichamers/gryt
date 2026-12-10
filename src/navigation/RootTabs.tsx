@@ -14,6 +14,7 @@ import {
   UndoToastHost,
 } from '../modules/endurance';
 import { ActiveSessionBanner } from '../modules/strength';
+import ShareIntentHandler from './ShareIntentHandler';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -65,6 +66,7 @@ export default function RootTabs() {
       </Tab.Navigator>
       {strength && <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />}
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
+      <ShareIntentHandler />
     </View>
   );
 }

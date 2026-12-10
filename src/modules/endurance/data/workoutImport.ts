@@ -14,6 +14,13 @@ export type ImportInput =
   | { kind: 'image'; data: string; mediaType: string; uri: string }
   | { kind: 'pdf'; data: string };
 
+/** Conteúdo recebido pelo Compartilhar de outro app (id muda a cada envio). */
+export type SharedImport = { id: string } & (
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; uri: string }
+  | { kind: 'pdf'; uri: string; name: string; size: number | null }
+);
+
 type Result =
   | { sport: 'run'; name: string; day: DayKey | null; steps: WorkoutBlock[] }
   | { sport: 'strength'; name: string; day: DayKey | null; exercises: Omit<ImportedExercise, 'key'>[] };
