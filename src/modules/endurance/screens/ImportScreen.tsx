@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -23,7 +23,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, headings, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
-import { importWorkouts, setDrafts, type ImportInput } from '../data/workoutImport';
+import { importWorkouts, setDrafts, type ImportInput, type SharedImport } from '../data/workoutImport';
 import { setStrengthDrafts } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -41,6 +41,7 @@ type Preview = { kind: 'image'; uri: string } | { kind: 'pdf'; name: string } | 
 export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+  const shared = useRoute<RouteProp<EnduranceStackParamList, 'Import'>>().params?.shared;
   const { importer } = useModuleSlots();
   const [text, setText] = useState('');
   const [reading, setReading] = useState(false);
@@ -117,14 +118,17 @@ export default function ImportScreen() {
   async function pdf() {
     const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
     const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
-    if ((asset.size ?? 0) > 5 * 1024 * 1024) {
+    if (asset) await readPdf(asset.uri, asset.name, asset.size ?? null);
+  }
+
+  async function readPdf(uri: string, name: string, size: number | null) {
+    if ((size ?? 0) > 5 * 1024 * 1024) {
       Alert.alert('PDF grande demais.');
       return;
     }
-    setPreview({ kind: 'pdf', name: asset.name });
+    setPreview({ kind: 'pdf', name });
     try {
-      const data = await new File(asset.uri).base64();
+      const data = await new File(uri).base64();
       await read({ kind: 'pdf', data });
     } catch (e) {
       console.warn('ler PDF falhou', e);
@@ -132,6 +136,46 @@ export default function ImportScreen() {
       setPreview(null);
     }
   }
+
+  // Foto compartilhada de outro app: pode vir em HEIC e grande; vira JPEG de até 1568 px (o que a IA usa).
+  async function readSharedImage(uri: string) {
+    setPreview({ kind: 'image', uri });
+    let image: { base64: string; uri: string };
+    try {
+      // Import tardio: o módulo nativo só existe a partir do build que trouxe o Compartilhar.
+      const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
+      const ctx = ImageManipulator.manipulate(uri);
+      let ref = await ctx.renderAsync();
+      if (Math.max(ref.width, ref.height) > 1568) {
+        ctx.resize(ref.width >= ref.height ? { width: 1568 } : { height: 1568 });
+        ref = await ctx.renderAsync();
+      }
+      const saved = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+      if (!saved.base64) throw new Error('sem base64');
+      image = { base64: saved.base64, uri: saved.uri };
+    } catch (e) {
+      console.warn('abrir imagem compartilhada falhou', e);
+      Alert.alert('Não foi possível abrir a imagem.');
+      setPreview(null);
+      return;
+    }
+    setPreview({ kind: 'image', uri: image.uri });
+    await read({ kind: 'image', data: image.base64, mediaType: 'image/jpeg', uri: image.uri });
+  }
+
+  async function readShared(s: SharedImport) {
+    if (s.kind === 'text') {
+      setPreview(null);
+      setText(s.text);
+      await read({ kind: 'text', text: s.text });
+    } else if (s.kind === 'image') await readSharedImage(s.uri);
+    else await readPdf(s.uri, s.name, s.size);
+  }
+
+  // Conteúdo vindo do Compartilhar de outro app: já começa a ler.
+  useEffect(() => {
+    if (shared) readShared(shared);
+  }, [shared?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canRead = !!text.trim() && !reading && !preview;
 
