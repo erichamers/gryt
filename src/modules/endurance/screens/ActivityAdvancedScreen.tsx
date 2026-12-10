@@ -297,7 +297,7 @@ function Laps({ data }: { data: AdvancedData }) {
       <View style={[styles.card, { padding: spacing.lg }]}>
         <View style={[styles.lapRow, styles.lapHead]}>
           {cols.map((c, i) => (
-            <Text key={c} style={[styles.lapCell, i === 0 && styles.lapIndex, styles.lapHeadText]}>
+            <Text key={c} style={[styles.lapCell, i === 0 && styles.lapIndex, c === 'PACE' && styles.lapPace, styles.lapHeadText]}>
               {c}
             </Text>
           ))}
@@ -307,7 +307,7 @@ function Laps({ data }: { data: AdvancedData }) {
             <Text style={[styles.lapCell, styles.lapIndex]}>{l.index}</Text>
             <Text style={styles.lapCell}>{formatKm(l.distanceM)}</Text>
             <Text style={styles.lapCell}>{formatDuration(l.timerS)}</Text>
-            <Text style={[styles.lapCell, l.index === fastest && { color: colors.highlight }]}>
+            <Text style={[styles.lapCell, styles.lapPace, l.index === fastest && { color: colors.highlight }]}>
               {formatPaceFromSpeed(l.speedMps)}
             </Text>
             <Text style={styles.lapCell}>{int(l.avgHr) ?? '—'}</Text>
@@ -350,6 +350,7 @@ const styles = StyleSheet.create({
   zoneTime: { width: 52, textAlign: 'right', fontFamily: mono, fontSize: 13, color: colors.text },
   lapRow: { flexDirection: 'row', paddingVertical: spacing.sm },
   lapHead: { paddingTop: 0 },
+  lapPace: { flex: 1.3 },
   lapHeadText: { color: colors.textSubtle, fontSize: 11, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 14, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
