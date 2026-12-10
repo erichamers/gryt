@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTime
 import { colors, headings, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
+import { isHealthKitConnected, syncHealthKit } from '../data/healthkit';
 import ActivityRow from '../components/ActivityRow';
 import WorkoutCard from '../components/WorkoutCard';
 import { pairDone, withManualDone } from '../domain/done';
@@ -41,8 +42,8 @@ export default function TodayScreen() {
   const { width } = useWindowDimensions();
   const [noWatch, setNoWatch] = useState(false);
   useEffect(() => {
-    fetchGarminConnection()
-      .then((c) => setNoWatch(!c))
+    Promise.all([fetchGarminConnection().catch(() => null), isHealthKitConnected().catch(() => false)])
+      .then(([c, hk]) => setNoWatch(!c && !hk))
       .catch(() => {});
   }, []);
   const hint = useFirstTimeHint('home-watch', noWatch);
@@ -87,13 +88,23 @@ export default function TodayScreen() {
   useFocusEffect(
     useCallback(() => {
       load();
+      void syncHealthKit();
     }, [load]),
   );
+
+  // Corridas novas do Apple Watch: lidas do Saúde quando o app volta para a frente.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void syncHealthKit();
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => onActivitiesChanged(() => void load()), [load]);
 
   async function refresh() {
     setRefreshing(true);
+    await syncHealthKit({ force: true });
     await load();
     setRefreshing(false);
   }

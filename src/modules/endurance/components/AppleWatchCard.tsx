@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { colors, spacing, typography } from '../../../core/theme';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import {
+  connectHealthKit,
+  disconnectHealthKit,
+  isHealthKitAvailable,
+  isHealthKitConnected,
+} from '../data/healthkit';
+
+// Card do Apple Watch (lê do app Saúde): conectar, ver status, desconectar. Mesmo formato do card da Garmin.
+export default function AppleWatchCard() {
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+
+  const refresh = useCallback(async () => {
+    setConnected(await isHealthKitConnected().catch(() => false));
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  if (!isHealthKitAvailable()) return null;
+
+  async function connect() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const n = await connectHealthKit();
+      setMessage({
+        text: n === 1 ? '1 corrida importada.' : n > 1 ? `${n} corridas importadas.` : 'Apple Watch conectado.',
+      });
+      await refresh();
+    } catch {
+      setMessage({ text: 'Não foi possível conectar.', error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect(deleteData: boolean) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await disconnectHealthKit(deleteData);
+      setMessage({ text: deleteData ? 'Apple Watch desconectado e dados apagados.' : 'Apple Watch desconectado.' });
+      await refresh();
+    } catch {
+      setMessage({ text: 'Não foi possível desconectar.', error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmDisconnect() {
+    Alert.alert('Desconectar Apple Watch', 'O Gryt para de receber suas corridas do app Saúde.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Desconectar', onPress: () => disconnect(false) },
+      { text: 'Desconectar e apagar dados', style: 'destructive', onPress: () => disconnect(true) },
+    ]);
+  }
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>APPLE WATCH</Text>
+      {connected === null ? (
+        <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
+      ) : connected ? (
+        <>
+          <View style={styles.statusRow}>
+            <View style={styles.dot} />
+            <Text style={styles.status}>Conectado</Text>
+          </View>
+          <Text style={styles.detail}>✓ Receber corridas</Text>
+          <TouchableOpacity style={styles.secondaryButton} onPress={confirmDisconnect} disabled={busy}>
+            {busy ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryText}>Desconectar</Text>}
+          </TouchableOpacity>
+        </>
+      ) : (
+        <TouchableOpacity style={styles.button} onPress={connect} disabled={busy}>
+          {busy ? (
+            <ActivityIndicator color={colors.background} />
+          ) : (
+            <Text style={styles.buttonText}>Conectar Apple Watch</Text>
+          )}
+        </TouchableOpacity>
+      )}
+      {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: spacing.lg,
+    marginBottom: spacing.xxxl,
+  },
+  cardLabel: {
+    ...typography.tiny,
+    fontFamily: 'DMMono_400Regular',
+    letterSpacing: 2,
+    color: colors.primary,
+    marginBottom: spacing.sm,
+  },
+  statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: spacing.sm },
+  status: { ...typography.label, color: colors.text },
+  detail: { ...typography.small, color: colors.textMuted, lineHeight: 22 },
+  button: { ...primaryButtonStyle, marginTop: spacing.lg },
+  buttonText: primaryButtonText,
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
+  secondaryText: { ...typography.label, color: colors.text },
+  message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
+  error: { color: colors.danger },
+});
