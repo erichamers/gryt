@@ -13,6 +13,7 @@ import {
   deleteSession,
   fetchDoneSessions,
   fetchSession,
+  fetchStudentSessions,
   updateSessionEffort,
   updateSessionExercises,
 } from '../data/workouts';
@@ -40,14 +41,31 @@ export default function StrengthSummaryScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const [editRpe, setEditRpe] = useState(false);
 
+  // Treinador vendo a sessão do aluno: só leitura, com o prescrito ao lado do feito.
+  const student = params.student;
+
   useEffect(() => {
+    if (student && params.day) {
+      const day = params.day;
+      fetchStudentSessions(student.id, '2000-01-01', day)
+        .then((all) => {
+          const session = all.find((x) => x.id === params.id) ?? null;
+          setS(session);
+          const done = all
+            .filter((x) => x.status === 'done')
+            .sort((a, b) => (b.endedAt ?? b.day).localeCompare(a.endedAt ?? a.day));
+          if (session) setRecs(records(session, done));
+        })
+        .catch(() => Alert.alert('Não foi possível carregar.'));
+      return;
+    }
     fetchSession(params.id)
       .then(async (session) => {
         setS(session);
         if (session) setRecs(records(session, await fetchDoneSessions()));
       })
       .catch(() => Alert.alert('Não foi possível carregar.'));
-  }, [params.id]);
+  }, [params.id, student?.id, params.day]);
 
   if (!s) {
     return (
@@ -59,9 +77,17 @@ export default function StrengthSummaryScreen() {
 
   const duration = s.startedAt && s.endedAt ? (Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 1000 : 0;
   const sets = s.exercises.reduce((n, e) => n + e.sets.length, 0);
+  // Prescrito pelo treinador (só quem foi agendado por ele tem). Exercícios que o aluno não fez entram no fim.
+  const prescribed = student ? s.prescribed ?? null : null;
+  const planOf = new Map((prescribed ?? []).map((e) => [e.key, e]));
+  const skipped = (prescribed ?? [])
+    .filter((p) => !s.exercises.some((e) => e.key === p.key))
+    .map((p) => ({ ...p, sets: [] }));
+  const rows = [...s.exercises, ...skipped];
+  const prescribedSets = (prescribed ?? []).reduce((n, e) => n + e.sets.length, 0);
 
   function reorder(from: number, to: number) {
-    if (!s) return;
+    if (!s || student) return;
     const exercises = reorderItems(s.exercises, from, to);
     setS({ ...s, exercises });
     updateSessionExercises(s.id, exercises).catch(() => {});
@@ -101,6 +127,7 @@ export default function StrengthSummaryScreen() {
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
         <BackButton onPress={() => navigation.goBack()} />
+        {student ? null : (
         <Pressable
           onPress={() => navigation.navigate('StrengthShare', { id: s.id })}
           hitSlop={16}
@@ -108,38 +135,49 @@ export default function StrengthSummaryScreen() {
         >
           <Ionicons name="share-outline" size={24} color={colors.text} />
         </Pressable>
+        )}
       </View>
       <ReorderableList
         itemLayoutAnimation={listItemLayout}
-        data={s.exercises}
+        data={rows}
         keyExtractor={(e) => e.key}
         onReorder={({ from, to }) => reorder(from, to)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
         ListHeaderComponent={
           <View>
-            <Text style={styles.day}>{formatDayLine(s.day, s.startedAt ? clockOf(s.startedAt) : undefined)}</Text>
+            <Text style={styles.day}>
+              {formatDayLine(s.day, s.startedAt ? clockOf(s.startedAt) : undefined)}
+              {student ? ` · ${student.name.toUpperCase()}` : ''}
+            </Text>
             <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
             <View style={styles.hero}>
               <BodyHeatmap work={muscleWork(s.exercises)} height={200} />
               <View style={styles.stats}>
                 <Stat label="TEMPO" value={formatClock(duration)} />
                 <Stat label="VOLUME" value={`${fmtThousands(volumeKg(s.exercises))} kg`} />
-                <Stat label="SÉRIES" value={String(sets)} />
-                <Stat label="RPE" value={s.rpe != null ? String(s.rpe) : '—'} onPress={() => setEditRpe(true)} />
+                <Stat label="SÉRIES" value={prescribed ? `${sets}/${prescribedSets}` : String(sets)} />
+                <Stat
+                  label="RPE"
+                  value={s.rpe != null ? String(s.rpe) : '—'}
+                  onPress={student ? undefined : () => setEditRpe(true)}
+                />
                 <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} last />
               </View>
             </View>
           </View>
         }
         ListFooterComponent={
-          <Pressable style={builderStyles.deleteBtn} onPress={remove}>
-            <Text style={builderStyles.deleteText}>Excluir treino</Text>
-          </Pressable>
+          student ? null : (
+            <Pressable style={builderStyles.deleteBtn} onPress={remove}>
+              <Text style={builderStyles.deleteText}>Excluir treino</Text>
+            </Pressable>
+          )
         }
         renderItem={({ item }) => (
           <SummaryRow
             item={item}
+            plan={prescribed ? planOf.get(item.key) ?? null : undefined}
             record={recs.has(item.exerciseId)}
             open={open === item.key}
             onPress={() => setOpen(open === item.key ? null : item.key)}
@@ -170,19 +208,62 @@ function Stat({ label, value, onPress, last }: { label: string; value: string; o
   );
 }
 
+/** plan: prescrito pelo treinador (null = o aluno acrescentou; undefined = sem prescrição para comparar). */
 function SummaryRow({
   item,
+  plan,
   record,
   open,
   onPress,
 }: {
   item: WorkoutExercise;
+  plan?: WorkoutExercise | null;
   record: boolean;
   open: boolean;
   onPress: () => void;
 }) {
   const drag = useReorderableDrag();
   const ex = exerciseById(item.exerciseId);
+  const fmt = (x?: { kg: number | null; reps: number | null }) =>
+    x ? `${x.kg !== null ? `${formatKg(x.kg)} kg × ` : ''}${x.reps ?? '—'}` : '—';
+  const right = record
+    ? 'RECORDE'
+    : plan === null
+      ? 'ADICIONADO PELO ALUNO'
+      : plan
+        ? `${item.sets.length}/${plan.sets.length} SÉRIES`
+        : `${item.sets.length} ${item.sets.length === 1 ? 'SÉRIE' : 'SÉRIES'}`;
+  if (plan) {
+    const n = Math.max(plan.sets.length, item.sets.length);
+    return (
+      <Animated.View layout={listItemLayout} style={styles.clip}>
+        <Pressable onPress={onPress} style={styles.row}>
+          <View style={styles.rowHead}>
+            <Text style={styles.rowName} numberOfLines={1}>
+              {ex.name}
+            </Text>
+            <Text style={[styles.rowRight, record && { color: colors.highlight }]}>{right}</Text>
+          </View>
+          {open ? (
+            <Animated.View entering={expandIn} exiting={expandOut} style={styles.sets}>
+              <View style={[styles.setRow, styles.cmpRow]}>
+                <Text style={styles.setN} />
+                <Text style={[styles.cmpHead, { flex: 1 }]}>PRESCRITO</Text>
+                <Text style={[styles.cmpHead, { flex: 1, textAlign: 'right' }]}>FEITO</Text>
+              </View>
+              {Array.from({ length: n }, (_, i) => (
+                <TableRow key={i} index={i} style={[styles.setRow, styles.cmpRow]}>
+                  <Text style={styles.setN}>{i + 1}</Text>
+                  <Text style={[styles.setVal, styles.cmpPlan]}>{fmt(plan.sets[i])}</Text>
+                  <Text style={[styles.setVal, styles.cmpDone]}>{fmt(item.sets[i])}</Text>
+                </TableRow>
+              ))}
+            </Animated.View>
+          ) : null}
+        </Pressable>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View layout={listItemLayout} style={styles.clip}>
       <Pressable onPress={onPress} onLongPress={drag} delayLongPress={250} style={styles.row}>
@@ -190,9 +271,7 @@ function SummaryRow({
           <Text style={styles.rowName} numberOfLines={1}>
             {ex.name}
           </Text>
-          <Text style={[styles.rowRight, record && { color: colors.highlight }]}>
-            {record ? 'RECORDE' : `${item.sets.length} ${item.sets.length === 1 ? 'SÉRIE' : 'SÉRIES'}`}
-          </Text>
+          <Text style={[styles.rowRight, record && { color: colors.highlight }]}>{right}</Text>
         </View>
         {open ? (
           <Animated.View entering={expandIn} exiting={expandOut} style={styles.sets}>
@@ -261,4 +340,8 @@ const styles = StyleSheet.create({
   sets: { marginTop: spacing.sm },
   setN: { fontFamily: mono, fontSize: 14, color: colors.textSubtle },
   setVal: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
+  cmpRow: { gap: spacing.md },
+  cmpHead: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle },
+  cmpPlan: { flex: 1, color: colors.textSubtle },
+  cmpDone: { flex: 1, textAlign: 'right', color: colors.text },
 });

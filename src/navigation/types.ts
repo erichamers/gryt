@@ -6,5 +6,6 @@ export type RootTabParamList = {
   TodayTab: NavigatorScreenParams<EnduranceStackParamList>;
   CalendarTab: NavigatorScreenParams<EnduranceStackParamList>;
   PlannerTab: NavigatorScreenParams<EnduranceStackParamList>;
+  StudentsTab: undefined;
   ProfileTab: undefined;
 };

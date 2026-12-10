@@ -11,6 +11,8 @@ import {
   fetchStrengthDays,
 } from '../modules/strength';
 import RootTabs from './RootTabs';
+import { ENDURANCE_STUDENT_SCREENS } from '../modules/endurance';
+import { AcceptInviteScreen } from '../modules/coach';
 
 const Stack = createNativeStackNavigator();
 
@@ -25,7 +27,7 @@ const STRENGTH_SLOTS: ModuleSlots = {
     DayItems: StrengthDayItems,
     label: 'Força',
     PickerList: StrengthPickerList,
-    onNew: (navigation, day) => navigation.navigate('StrengthBuilder', { day }),
+    onNew: (navigation, day, student) => navigation.navigate('StrengthBuilder', { day, student }),
   },
   importer: {
     CardBody: StrengthImportCardBody,
@@ -42,6 +44,11 @@ export default function RootStack() {
     <ModuleSlotsProvider value={strength ? STRENGTH_SLOTS : NO_SLOTS}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
         <Stack.Screen name="Tabs" component={RootTabs} />
+        {/* Treinador: calendário e telas de corrida de um aluno. Aluno: aceitar convite. */}
+        {ENDURANCE_STUDENT_SCREENS.map((s) => (
+          <Stack.Screen key={s.name} name={s.name} component={s.component} />
+        ))}
+        <Stack.Screen name="CoachInvite" component={AcceptInviteScreen} />
         {strength &&
           STRENGTH_SCREENS.map((s) => <Stack.Screen key={s.name} name={s.name} component={s.component} options={s.options} />)}
       </Stack.Navigator>

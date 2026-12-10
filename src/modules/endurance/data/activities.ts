@@ -46,7 +46,7 @@ function num(v: unknown): number | null {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toSummary(r: any): ActivitySummary {
+export function toSummary(r: any): ActivitySummary {
   return {
     id: r.id,
     sport: r.sport,
@@ -75,6 +75,11 @@ export async function fetchActivity(id: string): Promise<ActivityDetail> {
   // '*' para não quebrar se uma coluna nova (ex.: route) ainda não existir no banco.
   const { data, error } = await supabase.from('activities').select('*').eq('id', id).single();
   if (error) throw error;
+  return toDetail(data);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function toDetail(data: any): ActivityDetail {
   return {
     ...toSummary(data),
     movingDurationS: num(data.moving_duration_s),

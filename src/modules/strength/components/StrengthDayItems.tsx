@@ -1,24 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { fetchSessionsBetween } from '../data/workouts';
+import { fetchSessionsBetween, fetchStudentSessions } from '../data/workouts';
+import { useCoachLabel, type StudentRef } from '../../../core/coach';
 import { formatClock } from '../domain/stats';
 import type { StrengthSession } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
 
 // Sessões de força do dia (calendário e Home). Agendada abre o treino do dia; feita abre o resumo.
-export default function StrengthDayItems({ day, reloadKey }: { day: string; reloadKey: number }) {
+// Com student: o treinador no calendário do aluno.
+export default function StrengthDayItems({ day, reloadKey, student }: { day: string; reloadKey: number; student?: StudentRef }) {
+  const coachLabel = useCoachLabel();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const navigation = useNavigation<any>();
   const [list, setList] = useState<StrengthSession[]>([]);
   useEffect(() => {
     let alive = true;
-    fetchSessionsBetween(day, day)
+    (student ? fetchStudentSessions(student.id, day, day) : fetchSessionsBetween(day, day))
       .then((l) => alive && setList(l))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [day, reloadKey]);
+  }, [day, reloadKey, student?.id]);
 
   return (
     <>
@@ -31,12 +34,12 @@ export default function StrengthDayItems({ day, reloadKey }: { day: string; relo
             name={s.name}
             exercises={s.exercises}
             time={done ? formatClock(duration) : undefined}
-            label="PLANEJADO"
+            label={s.coachId && coachLabel && !student ? coachLabel : 'PLANEJADO'}
             done={done}
             onPress={() =>
               done
-                ? navigation.navigate('StrengthSummary', { id: s.id })
-                : navigation.navigate('StrengthBuilder', { plannedId: s.id })
+                ? navigation.navigate('StrengthSummary', { id: s.id, student, day: s.day })
+                : navigation.navigate('StrengthBuilder', { plannedId: s.id, student, day: student ? s.day : undefined })
             }
           />
         );

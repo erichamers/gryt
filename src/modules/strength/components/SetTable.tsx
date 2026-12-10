@@ -21,6 +21,8 @@ const mono = 'DMMono_400Regular';
 // Tabela de séries com peso e repetições digitáveis.
 export default function SetTable({ sets, onChange, mode, planned, previous, onDone }: Props) {
   const live = mode === 'live';
+  // ANTERIOR: treinando, e também montando quando há histórico (treinador montando para o aluno).
+  const showPrev = live || !!previous;
   const update = (i: number, patch: Partial<SetEntry>) =>
     onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   // Montando: mudar peso/reps de uma série leva junto as seguintes que estavam iguais a ela (ou vazias).
@@ -40,7 +42,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
     <View>
       <View style={styles.row}>
         <Text style={[styles.th, styles.colN]}>SÉRIE</Text>
-        {live && <Text style={[styles.th, styles.colPrev]}>ANTERIOR</Text>}
+        {showPrev && <Text style={[styles.th, styles.colPrev]}>ANTERIOR</Text>}
         <Text style={[styles.th, styles.colIn]}>KG</Text>
         <Text style={[styles.th, styles.colIn]}>REPS</Text>
         <View style={styles.colAct} />
@@ -52,7 +54,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
         return (
           <View key={i} style={styles.row}>
             <Text style={[styles.cell, styles.colN]}>{i + 1}</Text>
-            {live && (
+            {showPrev && (
               <Text style={[styles.cell, styles.colPrev, styles.prev]}>
                 {prev && prev.kg !== null && prev.reps !== null ? `${formatKg(prev.kg)}×${prev.reps}` : '—'}
               </Text>

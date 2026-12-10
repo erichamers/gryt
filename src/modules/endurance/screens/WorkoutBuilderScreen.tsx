@@ -38,6 +38,9 @@ import {
 } from '../domain/workout';
 import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
+import { deleteStudentPlanned, fetchStudentActivity, fetchStudentEndurance, saveStudentPlanned } from '../data/student';
+import type { ActivityDetail } from '../data/activities';
+import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
@@ -57,7 +60,13 @@ export default function WorkoutBuilderScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Route>();
-  const ctx = useTrainingContext();
+  const ownCtx = useTrainingContext();
+  // Treinador montando para um aluno: alvos em % pelos limiares do aluno, grava no calendário dele.
+  const student = params?.student;
+  const [studentCtx, setStudentCtx] = useState<Context | null>(null);
+  const ctx = student ? studentCtx ?? ownCtx : ownCtx;
+  const [prescribed, setPrescribed] = useState<WorkoutBlock[] | null>(null);
+  const [activity, setActivity] = useState<ActivityDetail | null>(null);
   // Duas visões: treino da biblioteca (id) ou cópia agendada num dia (plannedId), independentes.
   const plannedId = params?.plannedId;
   const [id, setId] = useState<string | undefined>(params?.id);
@@ -82,6 +91,35 @@ export default function WorkoutBuilderScreen() {
   const leaving = useRef(false);
 
   useEffect(() => {
+    if (!student) return;
+    const day = params?.day;
+    if (!day) return;
+    fetchStudentEndurance(student.id, day, day)
+      .then((d) => {
+        setStudentCtx(d.ctx);
+        const p = plannedId ? d.planned.find((x) => x.id === plannedId) : null;
+        if (p) {
+          setName(p.workout.name);
+          setBlocks(p.workout.steps);
+          setPlannedDay(p.day);
+          setDone(!!p.doneAt);
+          setPrescribed(p.prescribed);
+        }
+      })
+      .catch((e) => {
+        console.warn('fetchStudentEndurance falhou', e);
+        Alert.alert('Não foi possível carregar o treino.');
+      })
+      .finally(() => setLoading(false));
+    if (params?.activityId)
+      fetchStudentActivity(student.id, params.activityId)
+        .then(setActivity)
+        .catch((e) => console.warn('fetchStudentActivity falhou', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student?.id, plannedId]);
+
+  useEffect(() => {
+    if (student) return;
     if (!params?.id && !plannedId) return;
     const load = plannedId
       ? fetchPlanned(plannedId).then((p) => {
@@ -208,7 +246,14 @@ export default function WorkoutBuilderScreen() {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
       const finalName = name.trim() || 'Novo treino';
       let savedId: string;
-      if (keepDraft) {
+      if (student) {
+        const day = plannedDay ?? params?.day;
+        if (!day) throw new Error('Sem dia');
+        // Treino novo montado para o aluno também fica na biblioteca do treinador, como no próprio calendário.
+        if (!plannedId) await saveWorkout({ name: finalName, steps: cleaned });
+        const p = await saveStudentPlanned(student, { id: plannedId, day, name: finalName, steps: cleaned }, ctx);
+        savedId = p.id;
+      } else if (keepDraft) {
         updateDraft(params!.draft!, { name: finalName, steps: cleaned });
         savedId = params!.draft!;
       } else if (plannedId) {
@@ -249,7 +294,8 @@ export default function WorkoutBuilderScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await unscheduleWorkout(plannedId);
+            if (student) await deleteStudentPlanned(student, plannedId);
+            else await unscheduleWorkout(plannedId);
             leaving.current = true;
             navigation.goBack();
           } catch (e) {
@@ -318,6 +364,8 @@ export default function WorkoutBuilderScreen() {
   }
 
   const t = totals(blocks, ctx);
+  // O aluno pode mudar o treino que o treinador mandou; o treinador vê que mudou.
+  const altered = !!student && !!prescribed && JSON.stringify(prescribed) !== JSON.stringify(blocks) && !dirty.current;
   const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
   // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia e o rascunho importado não.
@@ -346,7 +394,10 @@ export default function WorkoutBuilderScreen() {
           showsVerticalScrollIndicator={false}
         >
           {plannedDay ?? params?.day ? (
-            <Text style={styles.day}>{formatDayLine((plannedDay ?? params?.day)!)}</Text>
+            <Text style={styles.day}>
+              {formatDayLine((plannedDay ?? params?.day)!)}
+              {student ? ` · ${student.name.toUpperCase()}` : ''}
+            </Text>
           ) : null}
           <TextInput
             ref={nameRef}
@@ -374,6 +425,19 @@ export default function WorkoutBuilderScreen() {
               value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '—'}
             />
           </View>
+
+          {activity ? (
+            <DoneCard
+              activity={activity}
+              planned={t}
+              altered={altered}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              onOpen={() => (navigation as any).navigate('StudentActivity', { id: activity.id, student })}
+            />
+          ) : altered ? (
+            <Text style={styles.altered}>ALTERADO PELO ALUNO</Text>
+          ) : null}
+          {activity ? <Text style={styles.plannedLabel}>PLANEJADO</Text> : null}
 
           {blocks.length > 0 && (
             <View style={styles.chartCard}>
@@ -441,7 +505,7 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           </View>
 
-          {plannedId && plannedDay && plannedDay <= todayKey() ? (
+          {plannedId && plannedDay && plannedDay <= todayKey() && !student ? (
             <Pressable
               style={({ pressed }) => [styles.doneBtn, done ? styles.doneBtnOn : styles.doneBtnOff, pressed && { opacity: 0.7 }]}
               onPress={toggleDone}
@@ -583,7 +647,67 @@ function OriginalThumb({ uri }: { uri: string }) {
   );
 }
 
+/** Realizado (corrida do aluno no dia) sobre o planejado: valores do relógio, e o planejado embaixo em cinza. */
+function DoneCard({
+  activity,
+  planned,
+  altered,
+  onOpen,
+}: {
+  activity: ActivityDetail;
+  planned: ReturnType<typeof totals>;
+  altered: boolean;
+  onOpen: () => void;
+}) {
+  const plannedKm = planned.hasMeters && planned.meters > 0 ? `~${formatTotalKm(planned.meters)}` : '';
+  const plannedTime = planned.hasSeconds ? formatClock(planned.seconds) : '';
+  const plannedPace =
+    planned.hasSeconds && planned.hasMeters && planned.meters > 0
+      ? formatPaceFromSpeed(planned.meters / planned.seconds)
+      : '';
+  const items: [string, string, string][] = [
+    ['DISTÂNCIA', activity.distanceM ? `${formatKm(activity.distanceM)} km` : '—', plannedKm],
+    ['TEMPO', formatDuration(activity.durationS), plannedTime],
+    ['PACE', formatPaceFromSpeed(activity.avgSpeedMps), plannedPace],
+    ['FC MÉDIA', formatInt(activity.avgHr), ''],
+    ['ELEVAÇÃO', activity.elevationGainM != null ? `${formatInt(activity.elevationGainM)} m` : '—', ''],
+    ['LAPS', String(activity.laps.length || '—'), ''],
+  ];
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }) => [styles.doneCard, pressed && { opacity: 0.7 }]}>
+      <View style={styles.doneHead}>
+        <Text style={styles.doneLabel}>REALIZADO</Text>
+        {altered ? <Text style={styles.alteredInline}>ALTERADO PELO ALUNO</Text> : null}
+      </View>
+      <View style={styles.doneGrid}>
+        {items.map(([label, value, sub]) => (
+          <View key={label} style={styles.doneItem}>
+            <Text style={styles.doneItemLabel}>{label}</Text>
+            <Text style={styles.doneItemValue} numberOfLines={1}>
+              {value}
+            </Text>
+            <Text style={styles.doneItemSub}>{sub}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.doneOpen}>Ver corrida ›</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  doneCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
+  doneHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+  doneLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primary },
+  alteredInline: { fontFamily: mono, fontSize: 10, letterSpacing: 1.5, color: colors.textSubtle },
+  altered: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle, marginBottom: spacing.md },
+  plannedLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  doneGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
+  doneItem: { width: '33.33%' },
+  doneItemLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 1.5, color: colors.primary },
+  doneItemValue: { fontFamily: mono, fontSize: 18, color: colors.text, marginTop: 2 },
+  doneItemSub: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, minHeight: 14 },
+  doneOpen: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary, textAlign: 'right', marginTop: spacing.md },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },

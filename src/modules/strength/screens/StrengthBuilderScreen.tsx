@@ -18,7 +18,10 @@ import { missingStyles } from '../components/ImportCardBody';
 import {
   deleteSession,
   deleteStrengthWorkout,
+  deleteStudentSession,
   fetchSession,
+  fetchStudentSessions,
+  saveStudentSession,
   fetchStrengthWorkout,
   saveStrengthWorkout,
   scheduleStrengthWorkout,
@@ -27,8 +30,8 @@ import {
 import { localDayKey } from '../domain/day';
 import { formatDayLine, formatDayText } from '../../../core/format/dayLine';
 import { searchExercises } from '../domain/catalog';
-import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
-import type { WorkoutExercise } from '../domain/types';
+import { estimatedSeconds, formatClock, newWorkoutExercise, previousSets, totalSets } from '../domain/stats';
+import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
@@ -81,6 +84,20 @@ export default function StrengthBuilderScreen() {
   // Rascunho da importação: abre preenchido e salva de volta no rascunho (a revisão agenda tudo junto).
   const importKey = params?.importKey;
   const replacing = useRef<string | null>(null);
+  // Treinador montando para um aluno: grava no calendário dele e mostra o ANTERIOR dele.
+  const student = params?.student;
+  const [history, setHistory] = useState<StrengthSession[] | null>(null);
+
+  useEffect(() => {
+    if (!student) return;
+    fetchStudentSessions(student.id, '2000-01-01', localDayKey())
+      .then((l) =>
+        setHistory(
+          l.filter((x) => x.status === 'done').sort((a, b) => (b.endedAt ?? b.day).localeCompare(a.endedAt ?? a.day)),
+        ),
+      )
+      .catch(() => setHistory([]));
+  }, [student?.id]);
 
   useEffect(() => {
     if (!importKey) return;
@@ -93,7 +110,10 @@ export default function StrengthBuilderScreen() {
 
   useEffect(() => {
     if (!plannedId) return;
-    fetchSession(plannedId)
+    const load = student && params?.day
+      ? fetchStudentSessions(student.id, params.day, params.day).then((l) => l.find((x) => x.id === plannedId) ?? null)
+      : fetchSession(plannedId);
+    load
       .then((s) => {
         if (s) {
           setName(s.name);
@@ -148,7 +168,7 @@ export default function StrengthBuilderScreen() {
 
   const canSave = items.length > 0 && !saving;
   // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia não.
-  const canSchedule = !plannedId && !params?.day;
+  const canSchedule = !plannedId && !params?.day && !student;
 
   async function save(): Promise<string | null> {
     if (!canSave) return null;
@@ -161,6 +181,18 @@ export default function StrengthBuilderScreen() {
         markDirty(false);
         navigation.goBack();
         return importKey;
+      }
+      if (student) {
+        const day = plannedDay ?? params?.day;
+        if (!day) throw new Error('Sem dia');
+        // Treino novo montado para o aluno também fica na biblioteca do treinador, como no próprio calendário.
+        if (!plannedId) await saveStrengthWorkout({ name: finalName, exercises: items });
+        const sid = plannedId ?? Crypto.randomUUID();
+        await saveStudentSession(student.id, { id: sid, day, name: finalName, exercises: items });
+        markDirty(false);
+        leaving.current = true;
+        navigation.goBack();
+        return sid;
       }
       if (plannedId) {
         await updatePlannedSession(plannedId, finalName, items);
@@ -274,7 +306,8 @@ export default function StrengthBuilderScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteSession(plannedId);
+            if (student) await deleteStudentSession(student.id, plannedId);
+            else await deleteSession(plannedId);
             leaving.current = true;
             navigation.goBack();
           } catch {
@@ -338,7 +371,10 @@ export default function StrengthBuilderScreen() {
           ListHeaderComponent={
             <View>
               {(plannedDay ?? params?.day) ? (
-                <Text style={styles.day}>{formatDayLine((plannedDay ?? params?.day)!)}</Text>
+                <Text style={styles.day}>
+                  {formatDayLine((plannedDay ?? params?.day)!)}
+                  {student ? ` · ${student.name.toUpperCase()}` : ''}
+                </Text>
               ) : null}
               <TextInput
                 ref={nameRef}
@@ -405,6 +441,7 @@ export default function StrengthBuilderScreen() {
               onRemove={() => removeExercise(item)}
               onThumb={() => setViewing(item.exerciseId)}
               onRest={() => setRestFor(item.key)}
+              previous={history ? previousSets(item.exerciseId, history) : undefined}
             />
             )
           }
@@ -435,7 +472,7 @@ export default function StrengthBuilderScreen() {
         />
       )}
 
-      {items.length > 0 && !importKey ? (
+      {items.length > 0 && !importKey && !student ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <View style={styles.ctaRow}>
             {canSchedule ? (

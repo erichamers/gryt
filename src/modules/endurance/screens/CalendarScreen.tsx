@@ -16,18 +16,33 @@ import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, type PlannedWorkout } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
+import { BackButton } from '../../../core/components/BackButton';
+import { useCoachLabel } from '../../../core/coach';
+import LoadCard from '../components/LoadCard';
+import { computeLoad, loadWindowStart } from '../domain/load';
+import { formatPace } from '../data/athleteProfile';
+import { fetchStudentEndurance, saveStudentPlanned } from '../data/student';
+import type { Context } from '../domain/workout';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { formatDayLine } from '../../../core/format/dayLine';
 import { activityDayKey, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
+import * as Crypto from 'expo-crypto';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
 
 // Aba Calendário: calendário do mês com atividades feitas e treinos planejados; tocar num dia lista os dois.
+// Com student (treinador abrindo um aluno): carga e limiares do aluno no topo, e o calendário dele.
 export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<Nav>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const navigation = useNavigation<Nav>() as any;
   const route = useRoute<RouteProp<EnduranceStackParamList, 'Calendar'>>();
+  const student = route.params?.student;
+  const screens = student
+    ? { builder: 'StudentWorkoutBuilder', activity: 'StudentActivity' }
+    : { builder: 'WorkoutBuilder', activity: 'ActivityDetail' };
+  const coachLabel = useCoachLabel();
   const [today, setToday] = useState<DayKey>(todayKey);
   const [view, setView] = useState(() => {
     const d = new Date();
@@ -40,7 +55,16 @@ export default function CalendarScreen() {
   const [planned, setPlanned] = useState<PlannedWorkout[]>([]);
   const [picking, setPicking] = useState(false);
   const pendingIds = useRef<Record<string, Record<DayKey, string>>>({});
-  const ctx = useTrainingContext();
+  const ownCtx = useTrainingContext();
+  const [studentCtx, setStudentCtx] = useState<Context | null>(null);
+  const ctx = student ? studentCtx ?? ownCtx : ownCtx;
+  // Carga do aluno (só com student): histórico de ~6 meses.
+  const [studentLoad, setStudentLoad] = useState<{
+    history: ActivitySummary[];
+    planned: PlannedWorkout[];
+    connectedAt: string | null;
+    extra: DayEntry[];
+  } | null>(null);
   // Sessões de outros módulos (força) no mês: marca no dia e cards na lista do dia.
   const { days: other } = useModuleSlots();
   const [otherDone, setOtherDone] = useState<DayEntry[]>([]);
@@ -60,7 +84,7 @@ export default function CalendarScreen() {
   );
   const hint = useFirstTimeHint(
     'calendar-plus',
-    hasLibrary && activities !== null && planned.length === 0 && !otherDone.some((e) => !e.done),
+    !student && hasLibrary && activities !== null && planned.length === 0 && !otherDone.some((e) => !e.done),
   );
 
   // Só a carga mais recente vale: a do mês anterior pode terminar depois e apagar a do mês novo.
@@ -73,9 +97,38 @@ export default function CalendarScreen() {
     setReloadKey((k) => k + 1);
     if (other)
       other
-        .fetchDays(firstDay, lastDay)
+        .fetchDays(firstDay, lastDay, student?.id)
         .then((d) => seq === loadSeq.current && setOtherDone(d))
         .catch(() => {});
+    if (student) {
+      const now = todayKey();
+      const start = loadWindowStart(now) < firstDay ? loadWindowStart(now) : firstDay;
+      const end = lastDay > now ? lastDay : now;
+      try {
+        const [d, extra] = await Promise.all([
+          fetchStudentEndurance(student.id, start, end),
+          other ? other.fetchDays(loadWindowStart(now), now, student.id).catch(() => [] as DayEntry[]) : [],
+        ]);
+        if (seq !== loadSeq.current) return;
+        const inGrid = d.activities.filter((a) => a.startTime >= from && a.startTime < to);
+        setActivities(inGrid);
+        setPlanned(d.planned.filter((p) => p.day >= firstDay && p.day <= lastDay));
+        setStudentCtx(d.ctx);
+        setStudentLoad({
+          history: d.activities.filter((a) => activityDayKey(a.startTime, a.utcOffsetS) <= now),
+          planned: d.planned.filter((p) => p.day <= now),
+          connectedAt: d.connectedAt,
+          extra,
+        });
+        setFailed(false);
+      } catch (e) {
+        console.warn('fetchStudentEndurance falhou', e);
+        if (seq !== loadSeq.current) return;
+        setFailed(true);
+        setActivities((prev) => prev ?? []);
+      }
+      return;
+    }
     try {
       const [acts, plans] = await Promise.all([
         fetchActivitiesBetween(from, to),
@@ -94,7 +147,7 @@ export default function CalendarScreen() {
       setFailed(true);
       setActivities((prev) => prev ?? []);
     }
-  }, [weeks, other]);
+  }, [weeks, other, student]);
 
   useFocusEffect(
     useCallback(() => {
@@ -183,7 +236,12 @@ export default function CalendarScreen() {
       // Mesmo treino no mesmo dia reaproveita o id: tentar de novo depois de erro não duplica.
       const key = `${w.id}|${selected}`;
       pendingIds.current[key] ??= {};
-      await scheduleWorkoutOnDays({ templateId: w.id, name: w.name, steps: w.steps }, [selected], pendingIds.current[key]);
+      if (student) {
+        pendingIds.current[key][selected] ??= Crypto.randomUUID();
+        await saveStudentPlanned(student, { id: pendingIds.current[key][selected], day: selected, name: w.name, steps: w.steps }, ctx);
+      } else {
+        await scheduleWorkoutOnDays({ templateId: w.id, name: w.name, steps: w.steps }, [selected], pendingIds.current[key]);
+      }
       delete pendingIds.current[key];
       await load();
     } catch (e) {
@@ -192,6 +250,20 @@ export default function CalendarScreen() {
     }
   }
 
+  const studentLoadSummary = useMemo(
+    () =>
+      student && studentLoad && studentCtx
+        ? computeLoad(
+            withManualDone(studentLoad.history, studentLoad.planned, studentCtx),
+            studentCtx.profile,
+            today,
+            studentLoad.connectedAt,
+            studentLoad.extra,
+          )
+        : null,
+    [student, studentLoad, studentCtx, today],
+  );
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
@@ -199,9 +271,30 @@ export default function CalendarScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
-        <View style={styles.header}>
-          <Text style={styles.title}>CALENDÁRIO</Text>
-        </View>
+        {student ? (
+          <>
+            <BackButton onPress={() => navigation.goBack()} />
+            <Text style={styles.studentName} numberOfLines={2}>
+              {student.name.toUpperCase()}
+            </Text>
+            <LoadCard load={studentLoadSummary} />
+            <View style={styles.thresholds}>
+              <Text style={styles.cardLabel}>LIMIARES</Text>
+              <View style={styles.thresholdRow}>
+                <Threshold value={studentCtx?.profile.maxHr} label="FC MÁX" />
+                <Threshold value={studentCtx?.profile.thresholdHr} label="FC LIMIAR" />
+                <Threshold
+                  value={studentCtx?.profile.thresholdPaceSPerKm ? formatPace(studentCtx.profile.thresholdPaceSPerKm) : null}
+                  label="PACE LIMIAR"
+                />
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={styles.header}>
+            <Text style={styles.title}>CALENDÁRIO</Text>
+          </View>
+        )}
         <View style={styles.calendarCard}>
           <MonthCalendar
             year={view.year}
@@ -243,17 +336,19 @@ export default function CalendarScreen() {
             <WorkoutCard
               workout={p.workout}
               ctx={ctx}
-              label="PLANEJADO"
+              label={p.coachId && coachLabel && !student ? coachLabel : 'PLANEJADO'}
               done={!!doneBy[p.id] || !!p.doneAt}
               onPress={() =>
-                doneBy[p.id]
-                  ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })
-                  : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
+                student
+                  ? navigation.navigate(screens.builder, { plannedId: p.id, day: p.day, student, activityId: doneBy[p.id]?.id })
+                  : doneBy[p.id]
+                    ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })
+                    : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
               }
             />
           </View>
         ))}
-        {other ? <other.DayItems day={selected} reloadKey={reloadKey} /> : null}
+        {other ? <other.DayItems day={selected} reloadKey={reloadKey} student={student} /> : null}
         {activities === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
@@ -263,7 +358,7 @@ export default function CalendarScreen() {
         ) : (
           loose.map((a) => (
             <View key={a.id} style={{ marginBottom: spacing.md }}>
-              <ActivityRow activity={a} onPress={() => navigation.navigate('ActivityDetail', { id: a.id })} />
+              <ActivityRow activity={a} onPress={() => navigation.navigate(screens.activity, { id: a.id, student })} />
             </View>
           ))
         )}
@@ -275,7 +370,7 @@ export default function CalendarScreen() {
         onPick={pick}
         onNew={() => {
           setPicking(false);
-          navigation.navigate('WorkoutBuilder', { day: selected });
+          navigation.navigate(screens.builder, { day: selected, student });
         }}
         onClose={() => setPicking(false)}
         other={
@@ -283,13 +378,14 @@ export default function CalendarScreen() {
             ? {
                 slot: other,
                 day: selected,
+                student,
                 onPicked: () => {
                   setPicking(false);
                   load();
                 },
                 onNew: () => {
                   setPicking(false);
-                  other.onNew(navigation, selected);
+                  other.onNew(navigation, selected, student);
                 },
               }
             : undefined
@@ -299,7 +395,22 @@ export default function CalendarScreen() {
   );
 }
 
+function Threshold({ value, label }: { value: number | string | null | undefined; label: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={[styles.thresholdValue, value == null && { color: colors.textSubtle }]}>{value ?? '—'}</Text>
+      <Text style={styles.thresholdLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  studentName: { ...headings.screenTitle, marginBottom: spacing.lg },
+  thresholds: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
+  cardLabel: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  thresholdRow: { flexDirection: 'row' },
+  thresholdValue: { fontFamily: 'DMMono_400Regular', fontSize: 20, color: colors.text },
+  thresholdLabel: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   header: { marginBottom: spacing.lg },
   title: headings.tabTitle,

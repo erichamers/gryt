@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gryt · Convite do treinador</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Convite do treinador · Gryt">
+<meta property="og:description" content="Abra no Gryt para treinar com seu treinador.">
+<meta property="og:image" content="https://gryt.com.br/img/hero-rua.jpg">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<script>
+// Link de convite: gryt.com.br/c/?CODIGO. Abre o app (com.erichamers.gryt://convite/CODIGO);
+// sem o app, os botões levam à loja. Depois de instalar, é só tocar no link de novo.
+var CODE = (location.search.slice(1).match(/^[A-Za-z0-9]{6}/) || [''])[0].toUpperCase();
+var APP = 'com.erichamers.gryt://convite/' + CODE;
+var IOS = 'https://apps.apple.com/br/app/id6773316020';
+if (CODE) setTimeout(function () { location.href = APP; }, 200);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#000;color:#fff;font-family:'DM Sans',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 24px}
+  main{width:100%;max-width:340px;text-align:center}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:96px;line-height:1;letter-spacing:2px;color:#fff;text-decoration:none;display:inline-block}
+  .logo span{color:#3DFF5C}
+  .tag{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;margin:4px 0 40px}
+  .btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;font-size:17px;font-weight:500;text-decoration:none;margin-top:12px}
+  .btn.primary{background:#3DFF5C;color:#000}
+  .btn.ghost{border:1px solid #333;color:#fff}
+  .btn:active{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/" aria-label="Gryt">GR<span>Y</span>T</a>
+  <div class="tag">Convite do treinador</div>
+  <a class="btn primary" id="open" href="#">Abrir no Gryt</a>
+  <a class="btn ghost" id="get" href="https://apps.apple.com/br/app/id6773316020">Baixar o Gryt</a>
+</main>
+<script>
+document.getElementById('open').href = APP;
+if (/Android/i.test(navigator.userAgent)) document.getElementById('get').href = '/#beta';
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "82006761ad9141eaa0c753c9d4ff7fc9"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

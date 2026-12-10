@@ -57,4 +57,7 @@ export type StrengthSession = {
   load: number | null;
   /** Esforço da sessão, 1–10. */
   rpe: number | null;
+  /** Agendada pelo treinador; prescribed = exercícios como ele mandou (o aluno pode mudar). */
+  coachId?: string | null;
+  prescribed?: WorkoutExercise[] | null;
 };

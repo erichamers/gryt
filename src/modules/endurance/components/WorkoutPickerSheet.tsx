@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
+import type { StudentRef } from '../../../core/coach';
 import { fetchWorkouts } from '../data/workouts';
 import type { Context, Workout } from '../domain/workout';
 import WorkoutCard from './WorkoutCard';
@@ -15,7 +16,7 @@ type Props = {
   onNew: () => void;
   onClose: () => void;
   /** Outro módulo (força): segmento Corrida | Força com a lista dele para o dia. */
-  other?: { slot: DaysSlot; day: string; onPicked: () => void; onNew: () => void };
+  other?: { slot: DaysSlot; day: string; onPicked: () => void; onNew: () => void; student?: StudentRef };
 };
 
 // Folha para escolher um treino da biblioteca e agendar no dia.
@@ -71,7 +72,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
           ) : null}
           <ScrollView showsVerticalScrollIndicator={false}>
             {onOther ? (
-              <other.slot.PickerList day={other!.day} onPicked={other!.onPicked} />
+              <other.slot.PickerList day={other!.day} onPicked={other!.onPicked} student={other!.student} />
             ) : workouts === null ? (
               <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.xxxl }} />
             ) : workouts.length === 0 ? (

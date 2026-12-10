@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react';
+import { supabase } from './supabase';
+
+// Vínculo treinador–aluno (tabelas coach_*, funções no banco em supabase/migrations/*_coach.sql).
+// Fica na base comum porque corrida e força também precisam: o selo "TREINADOR · NOME" nos cards
+// e as telas do treinador abertas para um aluno.
+
+/** Aluno aberto pelo treinador. Telas e dados de corrida e força recebem isto para agir no calendário dele. */
+export type StudentRef = { id: string; name: string };
+
+export type Person = { id: string; name: string; avatarUrl: string | null; since: string };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const toPerson = (id: string, r: any): Person => ({
+  id,
+  name: r.name ?? '',
+  avatarUrl: r.avatar_url ?? null,
+  since: r.since ?? '',
+});
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+
+// ---------- Aluno ----------
+
+let coachCache: Promise<Person | null> | null = null;
+
+/** Treinador do usuário (null sem treinador). Guardado até entrar ou sair de um treinador. */
+export function fetchMyCoach(): Promise<Person | null> {
+  coachCache ??= (async () => {
+    const { data, error } = await supabase.rpc('my_coach');
+    if (error) throw error;
+    const r = Array.isArray(data) ? data[0] : null;
+    return r ? toPerson(r.coach_id, r) : null;
+  })();
+  coachCache.catch(() => (coachCache = null));
+  return coachCache;
+}
+
+/** Rótulo do card de um treino agendado pelo treinador ("TREINADOR · ERIC"). */
+export async function coachLabel(): Promise<string | null> {
+  const c = await fetchMyCoach().catch(() => null);
+  return c ? `TREINADOR · ${firstName(c.name).toUpperCase()}` : null;
+}
+
+/** Rótulo dos cards de treino agendado pelo treinador (null sem treinador). */
+export function useCoachLabel(): string | null {
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    coachLabel().then((l) => alive && setLabel(l));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return label;
+}
+
+export async function fetchInvite(code: string): Promise<Person | null> {
+  const { data, error } = await supabase.rpc('coach_invite_info', { p_code: code });
+  if (error) throw error;
+  const r = Array.isArray(data) ? data[0] : null;
+  return r ? toPerson(r.coach_id, r) : null;
+}
+
+export async function acceptInvite(code: string): Promise<void> {
+  const { error } = await supabase.rpc('coach_accept', { p_code: code });
+  coachCache = null;
+  if (error) throw error;
+}
+
+export async function leaveCoach(): Promise<void> {
+  const { error } = await supabase.rpc('coach_leave');
+  coachCache = null;
+  if (error) throw error;
+}
+
+// ---------- Treinador ----------
+
+export async function fetchStudents(): Promise<Person[]> {
+  const { data, error } = await supabase.rpc('coach_students');
+  if (error) throw error;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return ((data ?? []) as any[]).map((r) => toPerson(r.student_id, r));
+}
+
+/** Link de convite do treinador (o mesmo para todos os alunos). */
+export async function fetchInviteLink(): Promise<string> {
+  const { data, error } = await supabase.rpc('coach_invite_code');
+  if (error) throw error;
+  return `https://gryt.com.br/c/?${data}`;
+}
+
+/** Código no link de convite: https://gryt.com.br/c/?K7M2QX ou com.erichamers.gryt://convite/K7M2QX. */
+export function inviteCodeFrom(url: string | null): string | null {
+  if (!url) return null;
+  const m = /gryt\.com\.br\/c\/?\?([A-Z0-9]{6})/i.exec(url) ?? /:\/\/convite\/([A-Z0-9]{6})/i.exec(url);
+  return m ? m[1].toUpperCase() : null;
+}

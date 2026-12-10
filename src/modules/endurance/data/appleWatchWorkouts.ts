@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { toAppleWorkout } from '../domain/appleWorkout';
 import { MissingProfileError, toExport } from '../domain/garminExport';
@@ -87,5 +88,35 @@ export async function removeAllFromAppleWatch(): Promise<void> {
     await wk()?.removeAll();
   } catch (e) {
     console.warn('removeAllFromAppleWatch falhou', e);
+  }
+}
+
+const COACH_SYNC_KEY = 'gryt:applewatch-coach-synced';
+
+/**
+ * Treinos que o treinador agendou (ou mudou) desde a última vez vão para o Apple Watch quando o aluno abre o app:
+ * o envio ao relógio só acontece no iPhone do aluno.
+ */
+export async function syncCoachPlannedToAppleWatch(
+  items: { id: string; day: DayKey; workout: Workout; coachId: string | null }[],
+): Promise<void> {
+  if (!wk()) return;
+  const today = todayKey();
+  const coach = items.filter((p) => p.coachId && p.day >= today);
+  if (!coach.length) return;
+  try {
+    if ((await wk()!.authorizationState()) !== 'authorized') return;
+    const raw = await AsyncStorage.getItem(COACH_SYNC_KEY);
+    const synced: Record<string, string> = raw ? JSON.parse(raw) : {};
+    const pending = coach.filter((p) => synced[p.id] !== p.workout.updatedAt);
+    if (!pending.length) return;
+    await syncPlannedToAppleWatch(pending);
+    for (const p of pending) synced[p.id] = p.workout.updatedAt ?? '';
+    // Só guarda os que ainda vêm pela frente.
+    const keep: Record<string, string> = {};
+    for (const p of coach) if (synced[p.id] !== undefined) keep[p.id] = synced[p.id];
+    await AsyncStorage.setItem(COACH_SYNC_KEY, JSON.stringify(keep));
+  } catch (e) {
+    console.warn('syncCoachPlannedToAppleWatch falhou', e);
   }
 }

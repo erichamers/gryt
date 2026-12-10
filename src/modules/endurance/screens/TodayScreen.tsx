@@ -20,6 +20,8 @@ import { activityDayKey, daysRange, todayKey, type DayKey } from '../domain/cale
 import { formatDayLine } from '../../../core/format/dayLine';
 import WeekPanel from '../components/WeekPanel';
 import LoadCard from '../components/LoadCard';
+import { useCoachLabel } from '../../../core/coach';
+import { syncCoachWorkouts } from '../data/coachWorkouts';
 import { fetchGarminConnection } from '../data/garmin';
 import { computeLoad, loadWindowStart } from '../domain/load';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -53,6 +55,7 @@ export default function TodayScreen() {
   }, []);
   const hint = useFirstTimeHint('home-watch', noWatch);
   const ctx = useTrainingContext();
+  const coachLabel = useCoachLabel();
   // Sessões de outros módulos (força): entram na carga e no treino do dia.
   const { days: other } = useModuleSlots();
 
@@ -95,6 +98,7 @@ export default function TodayScreen() {
       load();
       void syncHealthKit();
       void syncHealthConnect();
+      void syncCoachWorkouts();
     }, [load]),
   );
 
@@ -178,7 +182,7 @@ export default function TodayScreen() {
                 <WorkoutCard
                   workout={p.workout}
                   ctx={ctx}
-                  label="PLANEJADO"
+                  label={p.coachId && coachLabel ? coachLabel : 'PLANEJADO'}
                   done={!!doneBy[p.id] || !!p.doneAt}
                   onPress={() =>
                     doneBy[p.id] ? open(doneBy[p.id].id) : navigation.navigate('WorkoutBuilder', { plannedId: p.id })

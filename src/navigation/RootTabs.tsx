@@ -12,7 +12,9 @@ import {
   EnduranceTodayStack,
   EnduranceWorkoutsStack,
   UndoToastHost,
+  StudentCard,
 } from '../modules/endurance';
+import { InviteLinkHandler, makeCoachStack } from '../modules/coach';
 import { ActiveSessionBanner } from '../modules/strength';
 import ShareIntentHandler from './ShareIntentHandler';
 
@@ -22,17 +24,22 @@ const TAB_ICONS: Record<keyof RootTabParamList, [IconName, IconName]> = {
   TodayTab: ['home', 'home-outline'],
   CalendarTab: ['calendar', 'calendar-outline'],
   PlannerTab: ['list', 'list-outline'],
+  StudentsTab: ['people', 'people-outline'],
   ProfileTab: ['person', 'person-outline'],
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
-const TAB_ROOTS = new Set(['Today', 'Calendar', 'WorkoutLibrary', 'Profile']);
+const TAB_ROOTS = new Set(['Today', 'Calendar', 'WorkoutLibrary', 'Students', 'Profile']);
+
+// Aba Alunos (treinador): lista com o card de cada aluno vindo da corrida.
+const CoachStack = makeCoachStack(StudentCard);
 const isTabRoot = (name: string | undefined) => name === undefined || TAB_ROOTS.has(name);
 
 export default function RootTabs() {
   const insets = useSafeAreaInsets();
   const strength = useFeature('strength');
+  const coach = useFeature('coach');
 
   return (
     <View style={{ flex: 1 }}>
@@ -62,11 +69,13 @@ export default function RootTabs() {
         <Tab.Screen name="TodayTab" component={EnduranceTodayStack} options={{ tabBarLabel: 'Home' }} />
         <Tab.Screen name="CalendarTab" component={EnduranceCalendarStack} options={{ tabBarLabel: 'Calendário' }} />
         <Tab.Screen name="PlannerTab" component={EnduranceWorkoutsStack} options={{ tabBarLabel: 'Treinos' }} />
+        {coach && <Tab.Screen name="StudentsTab" component={CoachStack} options={{ tabBarLabel: 'Alunos' }} />}
         <Tab.Screen name="ProfileTab" component={ProfileStack} options={{ tabBarLabel: 'Perfil' }} />
       </Tab.Navigator>
       {strength && <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />}
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
       <ShareIntentHandler />
+      <InviteLinkHandler />
     </View>
   );
 }

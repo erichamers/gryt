@@ -52,7 +52,7 @@ export async function deleteStrengthWorkout(id: string): Promise<void> {
   if (error) throw error;
 }
 
-const SESSION_COLUMNS = 'id, workout_id, status, day, name, exercises, started_at, ended_at, load, rpe';
+const SESSION_COLUMNS = 'id, workout_id, status, day, name, exercises, started_at, ended_at, load, rpe, coach_id, prescribed';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toSession(r: any): StrengthSession {
@@ -67,6 +67,8 @@ function toSession(r: any): StrengthSession {
     endedAt: r.ended_at ?? null,
     load: r.load ?? null,
     rpe: r.rpe ?? null,
+    coachId: r.coach_id ?? null,
+    prescribed: r.prescribed ? parseExercises(r.prescribed) : null,
   };
 }
 
@@ -143,7 +145,12 @@ export async function deleteSession(id: string): Promise<void> {
 export async function fetchDays(
   from: string,
   to: string,
+  studentId?: string,
 ): Promise<{ id: string; day: string; load: number | null; done: boolean }[]> {
+  if (studentId) {
+    const list = await fetchStudentSessions(studentId, from, to);
+    return list.map((s) => ({ id: s.id, day: s.day, load: s.status === 'done' ? s.load : null, done: s.status === 'done' }));
+  }
   const { data, error } = await supabase
     .from('strength_sessions')
     .select('id, day, load, status')
@@ -184,5 +191,34 @@ export async function updatePlannedSession(id: string, name: string, exercises: 
     .from('strength_sessions')
     .update({ name, exercises, updated_at: new Date().toISOString() })
     .eq('id', id);
+  if (error) throw error;
+}
+
+// ---------- Treinador: força de um aluno (funções coach_* no banco conferem o vínculo) ----------
+
+export async function fetchStudentSessions(studentId: string, from: string, to: string): Promise<StrengthSession[]> {
+  const { data, error } = await supabase.rpc('coach_student_strength', { p_student: studentId, p_from: from, p_to: to });
+  if (error) throw error;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return ((data ?? []) as any[]).map(toSession);
+}
+
+/** Agenda ou edita (só enquanto não foi feita) a sessão no dia do aluno. */
+export async function saveStudentSession(
+  studentId: string,
+  s: { id: string; day: string; name: string; exercises: WorkoutExercise[] },
+): Promise<void> {
+  const { error } = await supabase.rpc('coach_save_strength', {
+    p_student: studentId,
+    p_id: s.id,
+    p_day: s.day,
+    p_name: s.name,
+    p_exercises: s.exercises,
+  });
+  if (error) throw error;
+}
+
+export async function deleteStudentSession(studentId: string, id: string): Promise<void> {
+  const { error } = await supabase.rpc('coach_delete_strength', { p_student: studentId, p_id: id });
   if (error) throw error;
 }

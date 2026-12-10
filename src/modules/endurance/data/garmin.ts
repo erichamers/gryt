@@ -64,10 +64,10 @@ export const canSendWorkouts = (c: GarminConnection | null) => !!c?.permissions.
  * Envia o treino (alvos já resolvidos) para a Garmin. Com date, agenda no calendário da Garmin nesse dia.
  * Reenviar o mesmo id substitui a versão anterior. Erros vêm com a mensagem da função, quando houver.
  */
-export async function sendWorkoutToGarmin(workout: ExportWorkout, date?: string): Promise<string> {
+export async function sendWorkoutToGarmin(workout: ExportWorkout, date?: string, student?: string): Promise<string> {
   const { data, error } = await supabase.functions.invoke<{ sent_at: string }>('garmin-push-workout', {
     method: 'POST',
-    body: { workout, date },
+    body: { workout, date, student },
   });
   if (error) {
     // FunctionsHttpError traz a resposta da função em error.context.
@@ -78,10 +78,10 @@ export async function sendWorkoutToGarmin(workout: ExportWorkout, date?: string)
 }
 
 /** Apaga da Garmin o que foi enviado com este id (sem efeito se nada foi enviado). */
-export async function removeWorkoutFromGarmin(grytWorkoutId: string): Promise<void> {
+export async function removeWorkoutFromGarmin(grytWorkoutId: string, student?: string): Promise<void> {
   const { error } = await supabase.functions.invoke('garmin-push-workout', {
     method: 'POST',
-    body: { remove: grytWorkoutId },
+    body: { remove: grytWorkoutId, student },
   });
   if (error) throw error;
 }

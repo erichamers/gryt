@@ -8,6 +8,7 @@ import { colors, headings, spacing, typography } from '../../../core/theme';
 import { notifyActivitiesChanged, showUndoToast } from '../data/activityEvents';
 import RouteMap from '../components/RouteMap';
 import { deleteActivity, fetchActivity, restoreActivity, type ActivityDetail } from '../data/activities';
+import { fetchStudentActivity } from '../data/student';
 import {
   formatActivityTime,
   formatDuration,
@@ -25,12 +26,12 @@ import TableRow from '../../../core/components/TableRow';
 export default function ActivityDetailScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<EnduranceStackParamList>>();
-  const { id } = useRoute<RouteProp<EnduranceStackParamList, 'ActivityDetail'>>().params;
+  const { id, student } = useRoute<RouteProp<EnduranceStackParamList, 'ActivityDetail'>>().params;
   const [activity, setActivity] = useState<ActivityDetail | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    fetchActivity(id)
+    (student ? fetchStudentActivity(student.id, id) : fetchActivity(id))
       .then(setActivity)
       .catch((e) => {
         console.warn('fetchActivity falhou', e);
@@ -72,7 +73,7 @@ export default function ActivityDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
         <BackButton onPress={() => navigation.goBack()} />
-        {activity && (
+        {activity && !student && (
           <Pressable
             onPress={() => navigation.navigate('ActivityShare', { id })}
             hitSlop={16}
@@ -113,7 +114,7 @@ export default function ActivityDetailScreen() {
             <Stat label="CADÊNCIA" value={formatInt(activity.avgCadenceSpm)} unit="spm" />
           </View>
 
-          {activity.fitPath && (
+          {activity.fitPath && !student && (
             <Pressable style={styles.linkRow} onPress={() => navigation.navigate('ActivityAdvanced', { id })}>
               <Text style={styles.linkText}>DADOS AVANÇADOS</Text>
               <Text style={styles.linkChevron}>›</Text>
@@ -144,9 +145,12 @@ export default function ActivityDetailScreen() {
 
           {activity.deviceName && <Text style={styles.device}>{activity.deviceName}</Text>}
 
-          <Pressable style={styles.deleteBtn} onPress={remove}>
-            <Text style={styles.deleteText}>Excluir</Text>
-          </Pressable>
+          {/* Do aluno: o treinador só vê (excluir, compartilhar e dados avançados ficam com o aluno). */}
+          {!student && (
+            <Pressable style={styles.deleteBtn} onPress={remove}>
+              <Text style={styles.deleteText}>Excluir</Text>
+            </Pressable>
+          )}
         </ScrollView>
       )}
     </View>

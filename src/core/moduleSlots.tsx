@@ -1,5 +1,6 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type { ImportedStrength } from './importedStrength';
+import type { StudentRef } from './coach';
 
 // Pontos onde um módulo mostra conteúdo dentro de telas de outro, sem importar um do outro.
 // A navegação raiz (src/navigation) preenche com o que cada módulo ativo oferece.
@@ -14,17 +15,18 @@ export type LibrarySlot = {
 /** Sessão de outro módulo num dia: feita (com a carga, mesma escala da corrida) ou só agendada. */
 export type DayEntry = { id: string; day: string; load: number | null; done: boolean };
 
+// Com student: o treinador olhando e agendando no calendário de um aluno.
 export type DaysSlot = {
   /** Sessões entre dois dias (YYYY-MM-DD, inclusive): marcas do calendário e carga. */
-  fetchDays: (from: string, to: string) => Promise<DayEntry[]>;
+  fetchDays: (from: string, to: string, studentId?: string) => Promise<DayEntry[]>;
   /** Cards das sessões do dia (lista do dia no calendário e treino do dia na Home). */
-  DayItems: ComponentType<{ day: string; reloadKey: number }>;
+  DayItems: ComponentType<{ day: string; reloadKey: number; student?: StudentRef }>;
   /** Nome do segmento na folha de agendar (ex.: "Força"). */
   label: string;
   /** Lista para agendar no dia (dentro da folha do + do calendário). */
-  PickerList: ComponentType<{ day: string; onPicked: () => void }>;
+  PickerList: ComponentType<{ day: string; onPicked: () => void; student?: StudentRef }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onNew: (navigation: any, day: string) => void;
+  onNew: (navigation: any, day: string, student?: StudentRef) => void;
 };
 
 /** Treinos de força na importação com IA (revisão da corrida). */

@@ -3,6 +3,7 @@
 // Corpo: { workout: ExportWorkout, date?: 'YYYY-MM-DD' }. Alvos já vêm resolvidos pelo app (bpm e s/km).
 // Se o mesmo treino (mesmo id do Gryt) já foi enviado, a versão antiga é apagada na Garmin e substituída.
 // Corpo { remove: '<id do Gryt>' }: apaga da Garmin o que foi enviado com esse id (treino excluído no Gryt).
+// Com student (id do aluno): o treinador envia ou apaga no relógio do aluno (confere o vínculo em coach_links).
 import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
 import { accessTokenFor, garminFetch } from '../_shared/garmin.ts';
 import { type ExportWorkout, toGarminWorkout, WorkoutError } from '../_shared/workout.ts';
@@ -53,12 +54,24 @@ async function removeExports(token: string, userId: string, grytId: string) {
 }
 
 Deno.serve(handler(async (req) => {
-  const user = await requireUser(req);
-  const { workout, date, remove } = (await req.json().catch(() => ({}))) as {
+  const caller = await requireUser(req);
+  const { workout, date, remove, student } = (await req.json().catch(() => ({}))) as {
     workout?: ExportWorkout;
     date?: string;
     remove?: string;
+    student?: string;
   };
+  let user = caller;
+  if (student) {
+    const { data: link } = await admin
+      .from('coach_links')
+      .select('student_id')
+      .eq('student_id', student)
+      .eq('coach_id', caller.id)
+      .maybeSingle();
+    if (!link) throw new HttpError(403, 'Aluno não encontrado');
+    user = { id: student } as typeof caller;
+  }
 
   if (remove) {
     const { count } = await admin

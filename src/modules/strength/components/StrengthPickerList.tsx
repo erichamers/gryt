@@ -2,12 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { colors, headings, spacing } from '../../../core/theme';
-import { fetchStrengthWorkouts, scheduleStrengthWorkout } from '../data/workouts';
+import { fetchStrengthWorkouts, saveStudentSession, scheduleStrengthWorkout } from '../data/workouts';
+import type { StudentRef } from '../../../core/coach';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
 
 // Treinos de força na folha do + do calendário: tocar agenda no dia.
-export default function StrengthPickerList({ day, onPicked }: { day: string; onPicked: () => void }) {
+// Com student: agenda no dia do aluno (o treinador escolhe da própria biblioteca).
+export default function StrengthPickerList({
+  day,
+  onPicked,
+  student,
+}: {
+  day: string;
+  onPicked: () => void;
+  student?: StudentRef;
+}) {
   const [list, setList] = useState<StrengthWorkout[] | null>(null);
   // Mesmo treino no mesmo dia reaproveita o id: tentar de novo depois de erro não duplica.
   const pending = useRef<Record<string, string>>({});
@@ -22,7 +32,9 @@ export default function StrengthPickerList({ day, onPicked }: { day: string; onP
     const key = `${w.id}|${day}`;
     pending.current[key] ??= Crypto.randomUUID();
     try {
-      await scheduleStrengthWorkout(w, day, pending.current[key]);
+      if (student)
+        await saveStudentSession(student.id, { id: pending.current[key], day, name: w.name, exercises: w.exercises });
+      else await scheduleStrengthWorkout(w, day, pending.current[key]);
       delete pending.current[key];
       onPicked();
     } catch {

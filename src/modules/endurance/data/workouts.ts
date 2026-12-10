@@ -51,16 +51,26 @@ export async function deleteWorkout(id: string): Promise<void> {
 
 /** Treino agendado: cópia independente (nome e etapas próprios) do treino da biblioteca de onde veio. */
 /** doneAt: marcado como feito à mão (quando o relógio não registrou a corrida). */
-export type PlannedWorkout = { id: string; day: DayKey; workout: Workout; doneAt: string | null };
+/** coachId: agendado pelo treinador; prescribed: etapas como o treinador mandou (o aluno pode mudar). */
+export type PlannedWorkout = {
+  id: string;
+  day: DayKey;
+  workout: Workout;
+  doneAt: string | null;
+  coachId: string | null;
+  prescribed: Workout['steps'] | null;
+};
 
-const PLANNED_COLUMNS = 'id, day, name, steps, workout_id, updated_at, done_at';
+const PLANNED_COLUMNS = 'id, day, name, steps, workout_id, updated_at, done_at, coach_id, prescribed';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toPlanned(r: any): PlannedWorkout {
+export function toPlanned(r: any): PlannedWorkout {
   return {
     id: r.id,
     day: r.day,
     doneAt: r.done_at ?? null,
+    coachId: r.coach_id ?? null,
+    prescribed: r.prescribed ? parseBlocks(r.prescribed) : null,
     workout: {
       id: r.id,
       templateId: r.workout_id ?? null,

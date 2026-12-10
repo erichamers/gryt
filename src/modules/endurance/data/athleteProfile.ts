@@ -26,6 +26,12 @@ export async function fetchAthleteProfile(): Promise<{ profile: AthleteProfile; 
   // select('*') para não quebrar se alguma coluna nova ainda não existir no banco.
   const { data, error } = await supabase.from('athlete_profiles').select('*').maybeSingle();
   if (error) throw error;
+  return profileFromRow(data);
+}
+
+/** Linha de athlete_profiles (ou null) para perfil + metodologia de zonas. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function profileFromRow(data: any): { profile: AthleteProfile; methods: ZoneMethods } {
   if (!data) return { profile: EMPTY_PROFILE, methods: DEFAULT_METHODS };
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   return {
