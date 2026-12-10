@@ -11,6 +11,7 @@ import { GROUPS, searchExercises, type Group } from '../domain/catalog';
 import type { Exercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 type Route = RouteProp<StrengthStackParamList, 'ExercisePicker'>;
 
@@ -184,15 +185,6 @@ const styles = StyleSheet.create({
     right: spacing.screenHorizontal,
     bottom: 0,
   },
-  cta: {
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  ctaText: {
-    fontFamily: 'DMSans_500Medium',
-    fontSize: 17,
-    color: colors.background,
-  },
+  cta: primaryButtonStyle,
+  ctaText: primaryButtonText,
 });

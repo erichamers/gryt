@@ -206,7 +206,7 @@ export default function StrengthSessionScreen() {
       navigation.replace('StrengthSummary', { id: session.id });
     } catch {
       setFinishing(false);
-      Alert.alert('Não foi possível salvar. Tente de novo.');
+      Alert.alert('Não foi possível salvar o treino.');
     }
   }
 

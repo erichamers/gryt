@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import { fetchDeletedActivities, restoreActivity, type ActivitySummary } from '../data/activities';
 import { notifyActivitiesChanged } from '../data/activityEvents';
 import { formatActivityDate, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
@@ -96,8 +96,8 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 36, color: colors.text, marginBottom: spacing.lg },
-  empty: { ...typography.small, color: colors.textSubtle },
+  title: { ...headings.screenTitle, marginBottom: spacing.lg },
+  empty: headings.empty,
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   date: { ...typography.tiny, fontFamily: mono, color: colors.textMuted, marginBottom: 2 },

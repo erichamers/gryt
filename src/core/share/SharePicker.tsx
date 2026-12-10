@@ -9,6 +9,8 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { colors, spacing } from '../theme';
+import { BackButton } from '../components/BackButton';
+import { PRIMARY_BUTTON_HEIGHT } from '../components/PrimaryButton';
 
 /** Largura de referência da imagem exportada (×3 no iPhone = 1080 px). */
 const EXPORT_WIDTH = 360;
@@ -82,11 +84,11 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
       )}
 
       <View
-        style={[styles.container, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }]}
+        style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}
       >
-        <Pressable onPress={() => navigation.goBack()} hitSlop={16} style={styles.close} accessibilityLabel="Fechar">
-          <Ionicons name="close" size={28} color={colors.text} />
-        </Pressable>
+        <View style={styles.close}>
+          <BackButton onPress={() => navigation.goBack()} />
+        </View>
 
         <View
           style={styles.area}
@@ -150,7 +152,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
             ) : (
               <>
                 <Ionicons name="share-outline" size={20} color={colors.background} />
-                <Text style={styles.shareText}>COMPARTILHAR</Text>
+                <Text style={styles.shareText}>Compartilhar</Text>
               </>
             )}
           </Pressable>
@@ -180,7 +182,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   exportHost: { position: 'absolute', top: 0, left: 0 },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  close: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.md },
+  close: { marginBottom: spacing.md },
   area: { flex: 1, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: GAP },
   cell: {
@@ -206,9 +208,9 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xl },
   copy: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
+    width: PRIMARY_BUTTON_HEIGHT,
+    height: PRIMARY_BUTTON_HEIGHT,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -216,14 +218,14 @@ const styles = StyleSheet.create({
   },
   share: {
     flex: 1,
-    height: 56,
-    borderRadius: 12,
+    height: PRIMARY_BUTTON_HEIGHT,
+    borderRadius: 14,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  shareText: { fontFamily: 'DMMono_500Medium', fontSize: 15, letterSpacing: 2, color: colors.background },
+  shareText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   pressed: { opacity: 0.7 },
 });

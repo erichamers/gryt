@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import BodyHeatmap from '../components/BodyHeatmap';
 import {
   deleteSession,
@@ -18,12 +18,13 @@ import {
 } from '../data/workouts';
 import RpeSheet from '../components/RpeSheet';
 import { exerciseById } from '../domain/catalog';
-import { formatDayTitle } from '../domain/day';
+import { formatDayLine } from '../../../core/format/dayLine';
 import { formatClock, formatKg, muscleWork, records, sessionLoad, volumeKg } from '../domain/stats';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
+import TableRow from '../../../core/components/TableRow';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -117,7 +118,7 @@ export default function StrengthSummaryScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
         ListHeaderComponent={
           <View>
-            <Text style={styles.day}>{formatDayTitle(s.day)}</Text>
+            <Text style={styles.day}>{formatDayLine(s.day)}</Text>
             <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
             <View style={styles.hero}>
               <BodyHeatmap work={muscleWork(s.exercises)} height={200} />
@@ -188,15 +189,15 @@ function SummaryRow({
           </Text>
         </View>
         {open ? (
-          <Animated.View entering={expandIn} exiting={expandOut}>
+          <Animated.View entering={expandIn} exiting={expandOut} style={styles.sets}>
             {item.sets.map((set, i) => (
-              <View key={i} style={styles.setRow}>
+              <TableRow key={i} index={i} style={styles.setRow}>
                 <Text style={styles.setN}>{i + 1}</Text>
                 <Text style={styles.setVal}>
                   {set.kg !== null ? `${formatKg(set.kg)} kg × ` : ''}
                   {set.reps ?? '—'}
                 </Text>
-              </View>
+              </TableRow>
             ))}
           </Animated.View>
         ) : null}
@@ -209,13 +210,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
-  day: {
-    fontFamily: mono,
-    fontSize: 12,
-    letterSpacing: 2,
-    color: colors.textSubtle,
-    marginBottom: 2,
-  },
+  day: headings.dayLine,
   hero: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl },
   stats: { flex: 1, marginLeft: spacing.md },
   stat: {
@@ -253,11 +248,11 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
   },
   setRow: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
-    paddingRight: 4,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.sm,
   },
+  sets: { marginTop: spacing.sm },
   setN: { fontFamily: mono, fontSize: 14, color: colors.textSubtle },
   setVal: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
 });

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SwipeableRow } from '../../../core/components/SwipeableRow';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Logo } from '../../../core/components/Logo';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
@@ -15,11 +13,12 @@ import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { pairDone, withManualDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
-import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
+import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, type PlannedWorkout } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
-import { activityDayKey, formatDayTitle, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
+import { formatDayLine } from '../../../core/format/dayLine';
+import { activityDayKey, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
@@ -193,17 +192,6 @@ export default function CalendarScreen() {
     }
   }
 
-  async function unschedule(id: string) {
-    setPlanned((prev) => prev.filter((p) => p.id !== id));
-    try {
-      await unscheduleWorkout(id);
-    } catch (e) {
-      console.warn('unscheduleWorkout falhou', e);
-      Alert.alert('Não foi possível tirar o treino do dia.');
-      load();
-    }
-  }
-
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
@@ -212,7 +200,7 @@ export default function CalendarScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         <View style={styles.header}>
-          <Logo />
+          <Text style={styles.title}>CALENDÁRIO</Text>
         </View>
         <View style={styles.calendarCard}>
           <MonthCalendar
@@ -229,7 +217,7 @@ export default function CalendarScreen() {
         </View>
 
         <View style={styles.dayHeader}>
-          <Text style={styles.dayTitle}>{formatDayTitle(selected).toUpperCase()}</Text>
+          <Text style={styles.dayTitle}>{formatDayLine(selected)}</Text>
           <Pressable
             style={styles.plus}
             onPress={() => {
@@ -252,19 +240,17 @@ export default function CalendarScreen() {
         </View>
         {dayPlanned.map((p) => (
           <View key={p.id} style={{ marginBottom: spacing.md }}>
-            <SwipeableRow onDelete={() => unschedule(p.id)}>
-              <WorkoutCard
-                workout={p.workout}
-                ctx={ctx}
-                label="PLANEJADO"
-                done={!!doneBy[p.id] || !!p.doneAt}
-                onPress={() =>
-                  doneBy[p.id]
-                    ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })
-                    : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
-                }
-              />
-            </SwipeableRow>
+            <WorkoutCard
+              workout={p.workout}
+              ctx={ctx}
+              label="PLANEJADO"
+              done={!!doneBy[p.id] || !!p.doneAt}
+              onPress={() =>
+                doneBy[p.id]
+                  ? navigation.navigate('ActivityDetail', { id: doneBy[p.id].id })
+                  : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
+              }
+            />
           </View>
         ))}
         {other ? <other.DayItems day={selected} reloadKey={reloadKey} /> : null}
@@ -284,7 +270,7 @@ export default function CalendarScreen() {
       </ScrollView>
       <WorkoutPickerSheet
         visible={picking}
-        title={formatDayTitle(selected).toUpperCase()}
+        title={formatDayLine(selected)}
         ctx={ctx}
         onPick={pick}
         onNew={() => {
@@ -316,6 +302,7 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   header: { marginBottom: spacing.lg },
+  title: headings.tabTitle,
   calendarCard: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -339,5 +326,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  empty: { ...typography.small, color: colors.textSubtle, marginTop: spacing.sm },
+  empty: headings.empty,
 });

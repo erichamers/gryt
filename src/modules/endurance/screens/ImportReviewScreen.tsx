@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import WorkoutChart from '../components/WorkoutChart';
 import { keyOf, weekOf, type DayKey } from '../domain/calendar';
 import { formatClock, formatTotalKm, totals } from '../domain/workout';
@@ -15,6 +15,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import { getStrengthDraft, type ImportedStrength } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 /** Corrida (deste módulo) ou força (do módulo de força, pelo slot de importação). */
 type Item = { key: string; name: string; day: DayKey | null } & (
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
   },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, color: colors.text },
+  title: headings.screenTitle,
   week: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 10 },
   weekText: { fontFamily: mono, fontSize: 14, color: colors.text },
   card: {
@@ -256,13 +257,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   checkOff: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.borderStrong },
-  cta: {
-    marginTop: spacing.md,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { fontFamily: 'DMSans_400Regular', fontSize: 18, color: colors.background },
+  cta: { ...primaryButtonStyle, marginTop: spacing.md },
+  ctaText: primaryButtonText,
 });

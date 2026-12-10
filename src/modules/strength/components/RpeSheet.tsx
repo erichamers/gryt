@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 const RPE_LABELS: Record<number, string> = {
   1: 'Muito leve',
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
   slider: { width: '100%', height: 40, marginTop: spacing.lg },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xl },
   end: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle },
-  btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
-  btnText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
+  btn: primaryButtonStyle,
+  btnText: primaryButtonText,
   skip: { alignItems: 'center', paddingVertical: spacing.lg },
   skipText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textSubtle },
 });

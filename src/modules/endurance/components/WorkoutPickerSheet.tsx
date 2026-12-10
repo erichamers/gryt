@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
 import { fetchWorkouts } from '../data/workouts';
 import type { Context, Workout } from '../domain/workout';
@@ -131,5 +131,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   title: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primary },
   new: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary },
-  empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textSubtle, marginVertical: spacing.xl },
+  empty: { ...headings.empty, marginTop: 0, marginVertical: spacing.lg },
 });

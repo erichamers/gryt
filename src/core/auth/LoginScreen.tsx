@@ -24,7 +24,7 @@ export default function LoginScreen() {
       setLoading(true);
       await signInWithApple();
     } catch (e) {
-      if (!isAppleCanceled(e)) Alert.alert('Erro', 'Não foi possível fazer login. Tente novamente.');
+      if (!isAppleCanceled(e)) Alert.alert('Não foi possível entrar.');
     } finally {
       setLoading(false);
     }
@@ -35,7 +35,7 @@ export default function LoginScreen() {
       setLoading(true);
       await signInWithGoogle();
     } catch (e) {
-      Alert.alert('Erro', 'Não foi possível fazer login. Tente novamente.');
+      Alert.alert('Não foi possível entrar.');
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../theme';
+import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // semana começa na segunda
@@ -193,12 +194,6 @@ const styles = StyleSheet.create({
   dayOff: { color: colors.textHint },
   dayToday: { color: colors.primary },
   dayOn: { color: colors.background },
-  btn: {
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  btnText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
+  btn: { ...primaryButtonStyle, marginTop: spacing.lg },
+  btnText: primaryButtonText,
 });

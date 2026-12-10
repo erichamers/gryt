@@ -8,7 +8,7 @@ export default function BugReportRow() {
   return (
     <Pressable
       onPress={() => navigation.navigate('BugReport')}
-      style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surfaceAlt }]}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
     >
       <Text style={styles.label}>REPORTAR PROBLEMA</Text>
       <Text style={styles.chevron}>›</Text>

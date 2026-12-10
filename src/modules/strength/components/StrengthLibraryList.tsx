@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts } from '../data/workouts';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
@@ -46,5 +46,5 @@ export default function StrengthLibraryList() {
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textSubtle, marginTop: spacing.sm },
+  empty: headings.empty,
 });

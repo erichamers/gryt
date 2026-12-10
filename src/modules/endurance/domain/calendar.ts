@@ -73,14 +73,6 @@ export function gridRange(weeks: GridDay[][]): { from: string; to: string } {
   };
 }
 
-/** "sábado, 5 de dezembro" */
-export function formatDayTitle(key: DayKey): string {
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  const weekday = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][date.getDay()];
-  return `${weekday}, ${d} de ${MONTH_NAMES[m - 1].toLowerCase()}`;
-}
-
 /** Os 7 dias (segunda a domingo) da semana que contém `key`. */
 export function weekOf(key: DayKey): DayKey[] {
   const [y, m, d] = key.split('-').map(Number);

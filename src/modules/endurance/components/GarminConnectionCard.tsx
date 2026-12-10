@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import { connectGarmin, disconnectGarmin, fetchGarminConnection, type GarminConnection } from '../data/garmin';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 // Card de conexão com a Garmin: conectar, ver status e permissões, desconectar.
 export default function GarminConnectionCard() {
@@ -32,7 +33,7 @@ export default function GarminConnectionCard() {
       if (result === 'connected')
         setMessage({ text: 'Garmin conectada. Suas próximas corridas vão aparecer no Gryt.' });
       if (result === 'denied') setMessage({ text: 'Você não autorizou o acesso na Garmin.', error: true });
-      if (result === 'failed') setMessage({ text: 'Não foi possível conectar. Tente de novo.', error: true });
+      if (result === 'failed') setMessage({ text: 'Não foi possível conectar.', error: true });
       await refresh();
     } catch {
       setMessage({ text: 'A conexão com a Garmin ainda não está disponível.', error: true });
@@ -49,7 +50,7 @@ export default function GarminConnectionCard() {
       setMessage({ text: deleteData ? 'Garmin desconectada e dados apagados.' : 'Garmin desconectada.' });
       await refresh();
     } catch {
-      setMessage({ text: 'Não foi possível desconectar. Tente de novo.', error: true });
+      setMessage({ text: 'Não foi possível desconectar.', error: true });
     } finally {
       setBusy(false);
     }
@@ -92,9 +93,6 @@ export default function GarminConnectionCard() {
         </>
       ) : (
         <>
-          <Text style={styles.detail}>
-            Conecte sua conta Garmin para receber suas corridas e enviar treinos ao relógio.
-          </Text>
           <TouchableOpacity style={styles.button} onPress={connect} disabled={busy}>
             {busy ? (
               <ActivityIndicator color={colors.background} />
@@ -128,14 +126,8 @@ const styles = StyleSheet.create({
   status: { ...typography.label, color: colors.text },
   detail: { ...typography.small, color: colors.textMuted, lineHeight: 22 },
   hint: { ...typography.tiny, color: colors.textSubtle, marginTop: spacing.sm },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  buttonText: { ...typography.label, color: colors.background },
+  button: { ...primaryButtonStyle, marginTop: spacing.lg },
+  buttonText: primaryButtonText,
   secondaryButton: {
     borderWidth: 1,
     borderColor: colors.border,

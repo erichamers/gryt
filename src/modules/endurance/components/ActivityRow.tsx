@@ -58,7 +58,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
-  cardPressed: { backgroundColor: colors.surfaceAlt },
+  cardPressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   time: { ...typography.tiny, fontFamily: mono, color: colors.textMuted, marginBottom: 2 },
   name: { ...typography.label, color: colors.text },

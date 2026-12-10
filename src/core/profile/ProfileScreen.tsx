@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
 import { deleteAccount, signOut } from '../auth/auth';
-import { colors, spacing, typography } from '../theme';
+import { colors, headings, spacing, typography } from '../theme';
 import BugReportRow from '../feedback/BugReportRow';
 import { onBugReported } from '../feedback/bugReport';
 
@@ -50,11 +50,12 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
 
       <BugReportRow />
 
-      <TouchableOpacity style={styles.signOutButton} onPress={signOut}>
+      <TouchableOpacity style={styles.signOutButton} onPress={signOut} hitSlop={8}>
         <Text style={styles.signOutText}>Sair</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.deleteButton} onPress={confirmDeleteAccount} hitSlop={8}>
+      {/* Excluir: botão vermelho de contorno no fim da página, com confirmação (padrão do app). */}
+      <TouchableOpacity style={styles.deleteButton} onPress={confirmDeleteAccount}>
         <Text style={styles.deleteText}>Excluir conta</Text>
       </TouchableOpacity>
 
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: spacing.screenHorizontal,
   },
-  title: { ...typography.appTitle, color: colors.text, marginBottom: spacing.xl },
+  title: { ...headings.tabTitle, marginBottom: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xxl },
   headerText: { flex: 1, marginLeft: spacing.lg },
   name: { ...typography.sectionTitle, color: colors.text, marginBottom: 2 },
@@ -163,16 +164,17 @@ const styles = StyleSheet.create({
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
   avatarInitials: { fontFamily: 'BebasNeue_400Regular', fontSize: 32, color: colors.primary, letterSpacing: 1 },
-  signOutButton: {
+  signOutButton: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
+  signOutText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
+  deleteButton: {
+    marginTop: spacing.xxxl,
     borderWidth: 1,
     borderColor: colors.dangerBorder,
-    borderRadius: 12,
-    paddingVertical: spacing.md,
+    borderRadius: 14,
+    paddingVertical: 13,
     alignItems: 'center',
   },
-  signOutText: { ...typography.label, color: colors.danger },
-  deleteButton: { alignSelf: 'center', marginTop: spacing.xl },
-  deleteText: { ...typography.small, color: colors.textSubtle },
+  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   toast: {
     position: 'absolute',
     left: spacing.screenHorizontal,

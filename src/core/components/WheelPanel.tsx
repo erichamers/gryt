@@ -6,13 +6,29 @@ import { colors } from '../theme';
 
 // Painel que sobe da parte de baixo da tela, como o teclado do sistema, com rodinhas nativas
 // do iOS (UIPickerView). Usado no tempo da etapa e no número de repetições.
-export function WheelPanel({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+export function WheelPanel({
+  visible,
+  onClose,
+  children,
+  destructive,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  /** Ação de apagar o item aberto, em texto vermelho à esquerda (ex.: "Excluir repetição"). */
+  destructive?: { label: string; onPress: () => void };
+}) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.fill} onPress={onClose} />
       <View style={[styles.panel, { paddingBottom: insets.bottom }]}>
-        <View style={styles.toolbar}>
+        <View style={[styles.toolbar, destructive && { justifyContent: 'space-between' }]}>
+          {destructive ? (
+            <Pressable onPress={destructive.onPress} hitSlop={12}>
+              <Text style={styles.destructive}>{destructive.label}</Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={onClose} hitSlop={12}>
             <Text style={styles.ok}>OK</Text>
           </Pressable>
@@ -63,6 +79,7 @@ const styles = StyleSheet.create({
     borderColor: '#3A3A3C',
   },
   ok: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  destructive: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   row: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8 },
   col: { flex: 1, maxWidth: 200, flexDirection: 'row', alignItems: 'center' },
   picker: { flex: 1 },

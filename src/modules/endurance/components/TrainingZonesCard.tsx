@@ -11,6 +11,7 @@ import {
   type Zone,
   type ZoneResult,
 } from '../domain/zones';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 type Inputs = { maxHr: number | null; thresholdHr: number | null; thresholdPaceSPerKm: number | null };
 
@@ -188,13 +189,7 @@ const styles = StyleSheet.create({
     width: 52,
   },
   error: { ...typography.small, color: colors.danger },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  buttonText: { ...typography.label, color: colors.background },
+  button: { ...primaryButtonStyle, marginTop: spacing.lg },
+  buttonText: primaryButtonText,
   empty: { ...typography.mono, color: colors.textMuted },
 });

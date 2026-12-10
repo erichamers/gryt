@@ -4,12 +4,11 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import { notifyActivitiesChanged, showUndoToast } from '../data/activityEvents';
 import RouteMap from '../components/RouteMap';
 import { deleteActivity, fetchActivity, restoreActivity, type ActivityDetail } from '../data/activities';
 import {
-  formatActivityDay,
   formatActivityTime,
   formatDuration,
   formatInt,
@@ -17,6 +16,8 @@ import {
   formatPaceFromSpeed,
 } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { formatDayLine } from '../../../core/format/dayLine';
+import { activityDayKey } from '../domain/calendar';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 
@@ -90,8 +91,7 @@ export default function ActivityDetailScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>
           <Text style={styles.day}>
-            {formatActivityDay(activity.startTime, activity.utcOffsetS)} ·{' '}
-            {formatActivityTime(activity.startTime, activity.utcOffsetS)}
+            {formatDayLine(activityDayKey(activity.startTime, activity.utcOffsetS), formatActivityTime(activity.startTime, activity.utcOffsetS))}
           </Text>
           <Text style={styles.title}>{activity.name ?? 'Corrida'}</Text>
 
@@ -171,8 +171,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
-  day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs },
+  day: headings.dayLine,
+  title: headings.screenTitle,
   hero: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.lg, marginBottom: spacing.xl },
   heroValue: { fontFamily: mono, fontSize: 56, color: colors.primary },
   heroEmpty: { color: colors.textSubtle },

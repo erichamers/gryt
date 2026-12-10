@@ -29,6 +29,7 @@ import {
   type WorkoutStep,
 } from '../domain/workout';
 import { hrZones, paceZones } from '../domain/zones';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 type Props = {
   step: WorkoutStep | null;
@@ -405,8 +406,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.lg,
   },
-  btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
-  btnText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
+  btn: primaryButtonStyle,
+  btnText: primaryButtonText,
   delete: { alignItems: 'center', paddingVertical: spacing.lg },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 });

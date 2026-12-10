@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
 import * as Crypto from 'expo-crypto';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import ExerciseCard from '../components/ExerciseCard';
 import ExerciseViewer from '../components/ExerciseViewer';
 import RestWheel from '../components/RestWheel';
@@ -24,7 +24,8 @@ import {
   scheduleStrengthWorkout,
   updatePlannedSession,
 } from '../data/workouts';
-import { formatDayTitle, localDayKey } from '../domain/day';
+import { localDayKey } from '../domain/day';
+import { formatDayLine, formatDayText } from '../../../core/format/dayLine';
 import { searchExercises } from '../domain/catalog';
 import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
@@ -32,6 +33,7 @@ import type { StrengthStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -64,6 +66,13 @@ export default function StrengthBuilderScreen() {
   const [loading, setLoading] = useState(!!params?.id || !!plannedId);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // Espelho do dirty para o aviso de sair (o listener não enxerga o estado novo).
+  const dirtyRef = useRef(false);
+  const leaving = useRef(false);
+  const markDirty = (v: boolean) => {
+    dirtyRef.current = v;
+    setDirty(v);
+  };
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
@@ -119,7 +128,7 @@ export default function StrengthBuilderScreen() {
         const key = replacing.current;
         replacing.current = null;
         setItems((prev) => prev.map((x) => (x.key === key ? { ...x, exerciseId: chosen[0], label: undefined } : x)));
-        setDirty(true);
+        markDirty(true);
         return;
       }
       const ids = takePicked(PICK_TARGET);
@@ -127,13 +136,13 @@ export default function StrengthBuilderScreen() {
       const added = ids.map(newWorkoutExercise);
       setItems((prev) => [...prev, ...added]);
       setExpanded(added[0].key);
-      setDirty(true);
+      markDirty(true);
     }, []),
   );
 
   const change = (next: WorkoutExercise[]) => {
     setItems(next);
-    setDirty(true);
+    markDirty(true);
   };
   const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
 
@@ -149,13 +158,13 @@ export default function StrengthBuilderScreen() {
     try {
       if (importKey) {
         updateStrengthDraft(importKey, { name: finalName, exercises: toImportedExercises(items) });
-        setDirty(false);
+        markDirty(false);
         navigation.goBack();
         return importKey;
       }
       if (plannedId) {
         await updatePlannedSession(plannedId, finalName, items);
-        setDirty(false);
+        markDirty(false);
         return plannedId;
       }
       const newId = await saveStrengthWorkout({ id, name: finalName, exercises: items });
@@ -168,7 +177,7 @@ export default function StrengthBuilderScreen() {
         );
       }
       setId(newId);
-      setDirty(false);
+      markDirty(false);
       if (!id && params?.day) navigation.goBack();
       return newId;
     } catch {
@@ -223,7 +232,7 @@ export default function StrengthBuilderScreen() {
         await scheduleStrengthWorkout({ id: saved, name: finalName, exercises: items }, day, Crypto.randomUUID());
       setScheduling(false);
       setToast({
-        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayTitle(days[0])}`,
+        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayText(days[0])}`,
         action: 'Ver',
         onAction: () =>
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -234,17 +243,19 @@ export default function StrengthBuilderScreen() {
     }
   }
 
-  function back() {
-    if (!dirty) return navigation.goBack();
-    Alert.alert('Descartar alterações?', undefined, [
-      { text: 'Continuar editando', style: 'cancel' },
-      {
-        text: 'Descartar',
-        style: 'destructive',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
-  }
+  // Sair com alterações não salvas pede confirmação (botão voltar, gesto e voltar do Android), igual à corrida.
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (!dirtyRef.current || leaving.current) return;
+        e.preventDefault();
+        Alert.alert('Descartar alterações?', undefined, [
+          { text: 'Continuar editando', style: 'cancel' },
+          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        ]);
+      }),
+    [navigation],
+  );
 
   function removeExercise(it: WorkoutExercise) {
     Alert.alert('Remover exercício?', undefined, [
@@ -264,9 +275,10 @@ export default function StrengthBuilderScreen() {
         onPress: async () => {
           try {
             await deleteSession(plannedId);
+            leaving.current = true;
             navigation.goBack();
           } catch {
-            Alert.alert('Não foi possível excluir.');
+            Alert.alert('Não foi possível excluir do dia.');
           }
         },
       },
@@ -283,6 +295,7 @@ export default function StrengthBuilderScreen() {
         onPress: async () => {
           try {
             await deleteStrengthWorkout(id);
+            leaving.current = true;
             navigation.goBack();
           } catch {
             Alert.alert('Não foi possível excluir o treino.');
@@ -297,7 +310,7 @@ export default function StrengthBuilderScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <BackButton onPress={back} />
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={styles.topRight}>
           <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
             {saving ? (
@@ -325,7 +338,7 @@ export default function StrengthBuilderScreen() {
           ListHeaderComponent={
             <View>
               {(plannedDay ?? params?.day) ? (
-                <Text style={styles.day}>{formatDayTitle((plannedDay ?? params?.day)!)}</Text>
+                <Text style={styles.day}>{formatDayLine((plannedDay ?? params?.day)!)}</Text>
               ) : null}
               <TextInput
                 ref={nameRef}
@@ -333,7 +346,7 @@ export default function StrengthBuilderScreen() {
                 value={name}
                 onChangeText={(v) => {
                   setName(v);
-                  setDirty(true);
+                  markDirty(true);
                 }}
                 placeholder="NOVO TREINO"
                 placeholderTextColor={colors.textHint}
@@ -355,29 +368,33 @@ export default function StrengthBuilderScreen() {
           }
           renderItem={({ item }) =>
             !item.exerciseId ? (
-              <Pressable
-                style={({ pressed }) => [styles.missing, pressed && { opacity: 0.6 }]}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  replacing.current = item.key;
-                  navigation.navigate('ExercisePicker', { target: REPLACE_TARGET, query: searchFor(item.label) });
-                }}
-                onLongPress={() => removeExercise(item)}
-              >
-                <View style={styles.missingThumb}>
-                  <Text style={[missingStyles.q, { fontSize: 18 }]}>?</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.missingName} numberOfLines={2}>
-                    {item.label}
-                  </Text>
-                  <Text style={styles.missingSub}>
-                    {item.sets.length}
-                    {item.sets[0]?.reps != null ? ` × ${item.sets[0].reps}` : ''}
-                  </Text>
-                </View>
-                <Text style={styles.missingPick}>Escolher</Text>
-              </Pressable>
+              <View style={styles.missingWrap}>
+                <Pressable
+                  style={({ pressed }) => [styles.missing, pressed && { opacity: 0.6 }]}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    replacing.current = item.key;
+                    navigation.navigate('ExercisePicker', { target: REPLACE_TARGET, query: searchFor(item.label) });
+                  }}
+                >
+                  <View style={styles.missingThumb}>
+                    <Text style={[missingStyles.q, { fontSize: 18 }]}>?</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.missingName} numberOfLines={2}>
+                      {item.label}
+                    </Text>
+                    <Text style={styles.missingSub}>
+                      {item.sets.length}
+                      {item.sets[0]?.reps != null ? ` × ${item.sets[0].reps}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={styles.missingPick}>Escolher</Text>
+                </Pressable>
+                <Pressable onPress={() => removeExercise(item)} style={styles.missingRemove} hitSlop={8}>
+                  <Text style={styles.deleteText}>Remover exercício</Text>
+                </Pressable>
+              </View>
             ) : (
             <ExerciseCard
               item={item}
@@ -476,13 +493,7 @@ export const builderStyles = StyleSheet.create({
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
-  name: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 38,
-    letterSpacing: 1,
-    color: colors.text,
-    paddingVertical: 0,
-  },
+  name: { ...headings.screenTitle, paddingVertical: 0 },
   totals: {
     flexDirection: 'row',
     marginTop: spacing.sm,
@@ -512,7 +523,7 @@ export const builderStyles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle, marginBottom: 2 },
+  day: headings.dayLine,
   // Igual ao excluir da corrida: botão vermelho no fim da página.
   deleteBtn: {
     marginTop: spacing.xxxl,
@@ -538,8 +549,9 @@ export const builderStyles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    marginBottom: spacing.md,
   },
+  missingWrap: { marginBottom: spacing.md },
+  missingRemove: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.xs },
   missingThumb: { ...missingStyles.box, width: 44, height: 44, borderRadius: 9 },
   missingName: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
   missingSub: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
@@ -551,25 +563,14 @@ export const builderStyles = StyleSheet.create({
     bottom: 0,
     paddingTop: spacing.md,
   },
-  cta: {
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  ctaText: {
-    fontFamily: 'DMSans_500Medium',
-    fontSize: 17,
-    color: colors.background,
-  },
+  cta: primaryButtonStyle,
+  ctaText: primaryButtonText,
   ctaRow: { flexDirection: 'row', gap: 10 },
   ctaAlt: {
+    ...primaryButtonStyle,
     flex: 1,
     borderWidth: 1,
     borderColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
     backgroundColor: colors.background,
   },
   ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },

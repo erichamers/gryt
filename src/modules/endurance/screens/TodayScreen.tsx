@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
@@ -14,7 +14,8 @@ import { pairDone, withManualDone } from '../domain/done';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, fetchLatestActivity, type ActivitySummary } from '../data/activities';
-import { activityDayKey, daysRange, formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
+import { activityDayKey, daysRange, todayKey, type DayKey } from '../domain/calendar';
+import { formatDayLine } from '../../../core/format/dayLine';
 import WeekPanel from '../components/WeekPanel';
 import LoadCard from '../components/LoadCard';
 import { fetchGarminConnection } from '../data/garmin';
@@ -133,7 +134,7 @@ export default function TodayScreen() {
         <View style={styles.header}>
           <Logo />
         </View>
-        <Text style={styles.date}>{formatDayTitle(today).toUpperCase()}</Text>
+        <Text style={styles.date}>{formatDayLine(today)}</Text>
 
         {data === null ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
@@ -207,7 +208,7 @@ const mono = 'DMMono_400Regular';
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { marginBottom: spacing.md },
-  date: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.textMuted, marginBottom: spacing.lg },
+  date: { ...headings.dayLine, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   sectionLabel: {
     ...typography.tiny,
@@ -218,5 +219,5 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   emptyCard: { paddingVertical: spacing.xl },
-  empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center' },
+  empty: { ...headings.empty, marginTop: 0, textAlign: 'center' },
 });

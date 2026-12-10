@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts, scheduleStrengthWorkout } from '../data/workouts';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
@@ -48,5 +48,5 @@ export default function StrengthPickerList({ day, onPicked }: { day: string; onP
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textSubtle, marginVertical: spacing.lg },
+  empty: { ...headings.empty, marginTop: 0, marginVertical: spacing.lg },
 });

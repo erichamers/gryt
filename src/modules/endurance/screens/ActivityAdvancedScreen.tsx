@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import SeriesChart from '../components/SeriesChart';
 import { fetchActivity, fetchAdvancedData, type ActivityDetail } from '../data/activities';
 import { fetchAthleteProfile } from '../data/athleteProfile';
 import { timeInHrZones, type AdvancedData, type SeriesPoint } from '../domain/advancedData';
-import { formatActivityDay, formatActivityTime, formatDuration, formatKm, formatPaceFromSpeed } from '../domain/format';
+import { formatActivityTime, formatDuration, formatKm, formatPaceFromSpeed } from '../domain/format';
 import { hrZones, type Zone } from '../domain/zones';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { formatDayLine } from '../../../core/format/dayLine';
+import { activityDayKey } from '../domain/calendar';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 
@@ -59,8 +61,7 @@ export default function ActivityAdvancedScreen() {
       {activity && (
         <>
           <Text style={styles.day}>
-            {formatActivityDay(activity.startTime, activity.utcOffsetS)} ·{' '}
-            {formatActivityTime(activity.startTime, activity.utcOffsetS)}
+            {formatDayLine(activityDayKey(activity.startTime, activity.utcOffsetS), formatActivityTime(activity.startTime, activity.utcOffsetS))}
           </Text>
           <Text style={styles.title}>Dados avançados</Text>
         </>
@@ -326,8 +327,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
-  day: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textMuted },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, color: colors.text, marginTop: spacing.xs, marginBottom: spacing.lg },
+  day: headings.dayLine,
+  title: { ...headings.screenTitle, marginBottom: spacing.lg },
   section: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary, marginBottom: 10, marginLeft: 2 },
   card: { backgroundColor: colors.surface, borderRadius: 12, marginBottom: spacing.xxl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: spacing.sm },

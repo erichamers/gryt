@@ -13,6 +13,7 @@ import {
   type ZoneMethods,
 } from '../data/athleteProfile';
 import TrainingZonesCard from './TrainingZonesCard';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 // Card do perfil do atleta: FC máxima, FC de limiar e pace de limiar, editáveis.
 export default function AthleteProfileCard() {
@@ -129,7 +130,7 @@ export default function AthleteProfileCard() {
       setMessage({ text: 'Perfil salvo.' });
     } catch {
       setMessage({
-        text: 'Não foi possível salvar. Tente de novo.',
+        text: 'Não foi possível salvar.',
         error: true,
       });
     } finally {
@@ -282,12 +283,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   error: { color: colors.danger },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  buttonText: { ...typography.label, color: colors.background },
+  button: { ...primaryButtonStyle, marginTop: spacing.lg },
+  buttonText: primaryButtonText,
 });

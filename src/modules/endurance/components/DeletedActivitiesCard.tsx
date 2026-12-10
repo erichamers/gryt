@@ -24,7 +24,7 @@ export default function DeletedActivitiesCard() {
   return (
     <Pressable
       onPress={() => navigation.navigate('DeletedActivities')}
-      style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surfaceAlt }]}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
     >
       <View style={{ flex: 1 }}>
         <Text style={styles.label}>CORRIDAS EXCLUÍDAS</Text>

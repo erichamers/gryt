@@ -3,11 +3,12 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
-import { formatDayTitle, todayKey, type DayKey } from '../domain/calendar';
+import { todayKey, type DayKey } from '../domain/calendar';
+import { formatDayLine, formatDayText } from '../../../core/format/dayLine';
 import {
   deleteWorkout,
   fetchPlanned,
@@ -41,6 +42,7 @@ import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -183,16 +185,18 @@ export default function WorkoutBuilderScreen() {
     update(next);
   }
 
-  function repeatMenu(i: number) {
-    const r = blocks[i];
-    if (!isRepeat(r)) return;
-    Alert.alert(`${r.count}×`, undefined, [
-      {
-        text: 'Adicionar etapa',
-        onPress: () => openEditor({ step: defaultStep(60), block: i, inner: r.steps.length, isNew: true }),
-      },
-      { text: 'Excluir repetição', style: 'destructive', onPress: () => update(blocks.filter((_, k) => k !== i)) },
+  // Excluir a repetição fica no próprio item aberto (painel do número de vezes), com confirmação.
+  function removeRepeat(i: number) {
+    Alert.alert('Excluir repetição?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: () => {
+          setCountFor(null);
+          update(blocks.filter((_, k) => k !== i));
+        },
+      },
     ]);
   }
 
@@ -238,7 +242,7 @@ export default function WorkoutBuilderScreen() {
   // Exclui só a cópia agendada; o treino da biblioteca continua.
   function removeFromDay() {
     if (!plannedId) return;
-    Alert.alert('Excluir treino?', undefined, [
+    Alert.alert('Excluir do dia?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Excluir',
@@ -250,7 +254,7 @@ export default function WorkoutBuilderScreen() {
             navigation.goBack();
           } catch (e) {
             console.warn('unscheduleWorkout falhou', e);
-            Alert.alert('Não foi possível remover o treino do dia.');
+            Alert.alert('Não foi possível excluir do dia.');
           }
         },
       },
@@ -287,7 +291,7 @@ export default function WorkoutBuilderScreen() {
       await scheduleWorkoutOnDays({ templateId, name: name.trim() || 'Novo treino', steps: cleaned }, days);
       setScheduling(false);
       setToast({
-        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayTitle(days[0])}`,
+        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayText(days[0])}`,
         action: 'Ver',
         onAction: () => {
           navigation.popToTop();
@@ -342,7 +346,7 @@ export default function WorkoutBuilderScreen() {
           showsVerticalScrollIndicator={false}
         >
           {plannedDay ?? params?.day ? (
-            <Text style={styles.day}>{formatDayTitle((plannedDay ?? params?.day)!).toUpperCase()}</Text>
+            <Text style={styles.day}>{formatDayLine((plannedDay ?? params?.day)!)}</Text>
           ) : null}
           <TextInput
             ref={nameRef}
@@ -399,9 +403,6 @@ export default function WorkoutBuilderScreen() {
                     <Text style={styles.count}>{b.count}</Text>
                     <Text style={styles.countX}>×</Text>
                   </Pressable>
-                  <Pressable onPress={() => repeatMenu(i)} hitSlop={12}>
-                    <Text style={styles.more}>···</Text>
-                  </Pressable>
                 </View>
                 {b.steps.map((s, j) => (
                   <StepRow
@@ -412,6 +413,13 @@ export default function WorkoutBuilderScreen() {
                     onPress={() => openEditor({ step: s, block: i, inner: j, isNew: false })}
                   />
                 ))}
+                <Pressable
+                  style={styles.repeatAdd}
+                  hitSlop={6}
+                  onPress={() => openEditor({ step: defaultStep(60), block: i, inner: b.steps.length, isNew: true })}
+                >
+                  <Text style={styles.repeatAddText}>+ Etapa</Text>
+                </Pressable>
               </View>
             ) : (
               <StepRow
@@ -487,7 +495,11 @@ export default function WorkoutBuilderScreen() {
         onDelete={deleteStep}
         onClose={() => setEditing(null)}
       />
-      <WheelPanel visible={countFor !== null} onClose={() => setCountFor(null)}>
+      <WheelPanel
+        visible={countFor !== null}
+        onClose={() => setCountFor(null)}
+        destructive={countFor !== null ? { label: 'Excluir repetição', onPress: () => removeRepeat(countFor) } : undefined}
+      >
         {countFor !== null && isRepeat(blocks[countFor]) && (
           <WheelColumn
             value={(blocks[countFor] as RepeatBlock).count}
@@ -575,7 +587,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
   save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
-  name: { fontFamily: 'BebasNeue_400Regular', fontSize: 38, letterSpacing: 1, color: colors.text, paddingVertical: 0 },
+  name: { ...headings.screenTitle, paddingVertical: 0 },
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
   totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
   totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
@@ -645,7 +657,8 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: 'row', alignItems: 'center' },
   count: { fontFamily: mono, fontSize: 20, color: colors.primary, padding: 0, minWidth: 14 },
   countX: { fontFamily: mono, fontSize: 20, color: colors.primary },
-  more: { fontSize: 20, letterSpacing: 2, color: colors.textSubtle },
+  repeatAdd: { alignItems: 'center', paddingTop: spacing.xs, paddingBottom: spacing.md },
+  repeatAddText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   addRow: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
   addBtn: {
     flex: 1,
@@ -673,9 +686,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     backgroundColor: colors.background,
   },
-  cta: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
-  ctaText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
-  day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle, marginBottom: spacing.xs },
+  cta: primaryButtonStyle,
+  ctaText: primaryButtonText,
+  day: headings.dayLine,
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
   doneBtnOn: { borderColor: colors.primary },

@@ -45,12 +45,6 @@ export function formatActivityDate(startTime: string, utcOffsetS: number | null)
   return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${time}`;
 }
 
-/** "SÁB 5 DEZ 2026" para o cabeçalho do resumo. */
-export function formatActivityDay(startTime: string, utcOffsetS: number | null): string {
-  const d = localDate(startTime, utcOffsetS);
-  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`.toUpperCase();
-}
-
 export function formatActivityTime(startTime: string, utcOffsetS: number | null): string {
   const d = localDate(startTime, utcOffsetS);
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;

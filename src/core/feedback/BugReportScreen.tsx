@@ -16,9 +16,10 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, spacing } from '../theme';
+import { colors, headings, spacing } from '../theme';
 import { deviceMeta, metaLabel, notifyBugReported, sendBugReport, type BugImage } from './bugReport';
 import { BackButton } from '../components/BackButton';
+import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
 
 const MAX_IMAGES = 3;
 const IMAGE_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.5 };
@@ -78,7 +79,7 @@ export default function BugReportScreen() {
       navigation.goBack();
     } catch (e) {
       console.warn('sendBugReport falhou', e);
-      Alert.alert('Não foi possível enviar.', 'Confira sua conexão e tente de novo.');
+      Alert.alert('Não foi possível enviar.');
       setSending(false);
     }
   }
@@ -169,7 +170,7 @@ const THUMB_H = 120;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 36, color: colors.text, marginBottom: spacing.lg },
+  title: { ...headings.screenTitle, marginBottom: spacing.lg },
   input: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -220,13 +221,8 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
     marginTop: spacing.lg,
   },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  buttonOff: { backgroundColor: colors.surfaceAlt },
-  buttonText: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: '#000' },
-  buttonTextOff: { color: colors.textSubtle },
+  button: primaryButtonStyle,
+  buttonOff: { opacity: 0.35 },
+  buttonText: primaryButtonText,
+  buttonTextOff: {},
 });

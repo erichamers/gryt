@@ -21,13 +21,14 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
 import { importWorkouts, setDrafts, type ImportInput } from '../data/workoutImport';
 import { setStrengthDrafts } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Import'>;
 
@@ -212,7 +213,7 @@ function Source({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  title: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, color: colors.text, marginTop: spacing.xs },
+  title: headings.screenTitle,
   input: {
     flex: 1,
     marginTop: spacing.lg,
@@ -242,13 +243,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sourceText: { fontFamily: 'DMSans_400Regular', fontSize: 13, color: colors.text },
-  cta: {
-    marginTop: spacing.lg,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { fontFamily: 'DMSans_400Regular', fontSize: 18, color: colors.background },
+  cta: { ...primaryButtonStyle, marginTop: spacing.lg },
+  ctaText: primaryButtonText,
 });
