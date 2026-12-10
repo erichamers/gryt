@@ -118,7 +118,7 @@ export default function StrengthSummaryScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
         ListHeaderComponent={
           <View>
-            <Text style={styles.day}>{formatDayLine(s.day)}</Text>
+            <Text style={styles.day}>{formatDayLine(s.day, s.startedAt ? clockOf(s.startedAt) : undefined)}</Text>
             <Text style={builderStyles.name}>{s.name.toUpperCase()}</Text>
             <View style={styles.hero}>
               <BodyHeatmap work={muscleWork(s.exercises)} height={200} />
@@ -149,6 +149,12 @@ export default function StrengthSummaryScreen() {
       <RpeSheet visible={editRpe} initial={s.rpe} action="Salvar" onSave={saveRpe} onClose={() => setEditRpe(false)} />
     </View>
   );
+}
+
+/** Hora local de início ('07:12'), como na corrida. */
+function clockOf(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 function Stat({ label, value, onPress, last }: { label: string; value: string; onPress?: () => void; last?: boolean }) {

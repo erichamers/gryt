@@ -562,6 +562,7 @@ export const builderStyles = StyleSheet.create({
     right: spacing.screenHorizontal,
     bottom: 0,
     paddingTop: spacing.md,
+    backgroundColor: colors.background,
   },
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,

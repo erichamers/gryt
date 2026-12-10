@@ -184,6 +184,8 @@ const styles = StyleSheet.create({
     left: spacing.screenHorizontal,
     right: spacing.screenHorizontal,
     bottom: 0,
+    paddingTop: spacing.md,
+    backgroundColor: colors.background,
   },
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
