@@ -18,6 +18,7 @@ import {
 } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import TableRow from '../../../core/components/TableRow';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -129,14 +130,14 @@ export default function ActivityDetailScreen() {
                 <Text style={[styles.lapCell, styles.lapHeadText]}>PACE</Text>
                 <Text style={[styles.lapCell, styles.lapHeadText]}>FC</Text>
               </View>
-              {activity.laps.map((lap) => (
-                <View key={lap.index} style={styles.lapRow}>
+              {activity.laps.map((lap, i) => (
+                <TableRow key={lap.index} index={i} bleed={spacing.lg} style={styles.lapRow}>
                   <Text style={[styles.lapCell, styles.lapIndex]}>{lap.index}</Text>
                   <Text style={styles.lapCell}>{formatKm(lap.distance_m ?? null)}</Text>
                   <Text style={styles.lapCell}>{formatDuration(lap.duration_s ?? null)}</Text>
                   <Text style={styles.lapCell}>{formatPaceFromSpeed(lap.avg_speed_mps ?? null)}</Text>
                   <Text style={styles.lapCell}>{formatInt(lap.avg_hr ?? null)}</Text>
-                </View>
+                </TableRow>
               ))}
             </View>
           )}
@@ -211,10 +212,8 @@ const styles = StyleSheet.create({
   lapRow: {
     flexDirection: 'row',
     paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
-  lapHead: { borderTopWidth: 0, paddingTop: 0 },
+  lapHead: { paddingTop: 0 },
   lapHeadText: { color: colors.textSubtle, fontSize: 12, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },

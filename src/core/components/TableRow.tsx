@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { colors } from '../theme';
+
+type Props = {
+  /** Posição da linha (0 = primeira). Linhas ímpares ganham o fundo alternado. */
+  index: number;
+  /** Padding horizontal do card onde a tabela está: a faixa vai de borda a borda do card. */
+  bleed?: number;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
+
+// Linha de tabela longa com fundo alternado (zebra) para facilitar a leitura.
+export default function TableRow({ index, bleed = 0, style, children }: Props) {
+  return (
+    <View
+      style={[
+        styles.row,
+        { marginHorizontal: -bleed, paddingHorizontal: bleed },
+        index % 2 === 0 && styles.alt,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  alt: { backgroundColor: colors.surfaceAlt },
+});

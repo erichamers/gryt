@@ -11,6 +11,7 @@ import { formatActivityDay, formatActivityTime, formatDuration, formatKm, format
 import { hrZones, type Zone } from '../domain/zones';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import TableRow from '../../../core/components/TableRow';
 
 type Stat = { label: string; value: string | null; unit?: string };
 
@@ -301,8 +302,8 @@ function Laps({ data }: { data: AdvancedData }) {
             </Text>
           ))}
         </View>
-        {laps.map((l) => (
-          <View key={l.index} style={styles.lapRow}>
+        {laps.map((l, i) => (
+          <TableRow key={l.index} index={i} bleed={spacing.lg} style={styles.lapRow}>
             <Text style={[styles.lapCell, styles.lapIndex]}>{l.index}</Text>
             <Text style={styles.lapCell}>{formatKm(l.distanceM)}</Text>
             <Text style={styles.lapCell}>{formatDuration(l.timerS)}</Text>
@@ -312,7 +313,7 @@ function Laps({ data }: { data: AdvancedData }) {
             <Text style={styles.lapCell}>{int(l.avgHr) ?? '—'}</Text>
             {hasPower && <Text style={styles.lapCell}>{int(l.power) ?? '—'}</Text>}
             {hasCadence && <Text style={styles.lapCell}>{int(l.cadenceSpm) ?? '—'}</Text>}
-          </View>
+          </TableRow>
         ))}
       </View>
     </>
@@ -347,8 +348,8 @@ const styles = StyleSheet.create({
   zoneTrack: { flex: 1, height: 10, backgroundColor: colors.surfaceAlt, borderRadius: 5, marginHorizontal: 10, overflow: 'hidden' },
   zoneFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 5 },
   zoneTime: { width: 52, textAlign: 'right', fontFamily: mono, fontSize: 13, color: colors.text },
-  lapRow: { flexDirection: 'row', paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  lapHead: { borderTopWidth: 0, paddingTop: 0 },
+  lapRow: { flexDirection: 'row', paddingVertical: spacing.sm },
+  lapHead: { paddingTop: 0 },
   lapHeadText: { color: colors.textSubtle, fontSize: 11, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 14, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
