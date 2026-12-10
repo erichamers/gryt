@@ -1,6 +1,7 @@
 import { supabase } from '../../../core/supabase';
 import type { DayKey } from '../domain/calendar';
 import type { WorkoutBlock } from '../domain/workout';
+import type { ImportedExercise, ImportedStrength } from '../../../core/importedStrength';
 
 // Importação de treinos com IA (função import-workouts no Supabase).
 // A função devolve rascunhos; nada é salvo até o atleta confirmar na tela de revisão.
@@ -13,23 +14,48 @@ export type ImportInput =
   | { kind: 'image'; data: string; mediaType: string; uri: string }
   | { kind: 'pdf'; data: string };
 
-export async function importWorkouts(input: ImportInput, today: DayKey): Promise<ImportedWorkout[]> {
+type Result =
+  | { sport: 'run'; name: string; day: DayKey | null; steps: WorkoutBlock[] }
+  | { sport: 'strength'; name: string; day: DayKey | null; exercises: Omit<ImportedExercise, 'key'>[] };
+
+/** keys: todos os treinos lidos, na ordem (corrida e força misturadas). Força só com withStrength. */
+export type ImportResult = { runs: ImportedWorkout[]; strength: ImportedStrength[]; keys: string[] };
+
+export async function importWorkouts(input: ImportInput, today: DayKey, withStrength: boolean): Promise<ImportResult> {
+  const base = { today, ...(withStrength ? { strength: true } : {}) };
   const body =
     input.kind === 'text'
-      ? { text: input.text, today }
+      ? { text: input.text, ...base }
       : input.kind === 'image'
-        ? { image: { data: input.data, mediaType: input.mediaType }, today }
-        : { pdf: { data: input.data }, today };
-  const { data, error } = await supabase.functions.invoke<{
-    workouts: { name: string; day: DayKey | null; steps: WorkoutBlock[] }[];
-  }>('import-workouts', { method: 'POST', body });
+        ? { image: { data: input.data, mediaType: input.mediaType }, ...base }
+        : { pdf: { data: input.data }, ...base };
+  const { data, error } = await supabase.functions.invoke<{ workouts: Result[] }>('import-workouts', {
+    method: 'POST',
+    body,
+  });
   if (error) {
     // FunctionsHttpError traz a resposta da função em error.context.
     const res = await (error as { context?: Response }).context?.json?.().catch(() => null);
     throw new Error(res?.error ?? 'Não foi possível ler o treino.');
   }
   const imageUri = input.kind === 'image' ? input.uri : undefined;
-  return (data?.workouts ?? []).map((w, i) => ({ ...w, imageUri, key: `${Date.now().toString(36)}-${i}` }));
+  const stamp = Date.now().toString(36);
+  const out: ImportResult = { runs: [], strength: [], keys: [] };
+  (data?.workouts ?? []).forEach((w, i) => {
+    const key = `${stamp}-${i}`;
+    out.keys.push(key);
+    if (w.sport === 'strength') {
+      if (!withStrength) return;
+      out.strength.push({
+        key,
+        name: w.name,
+        day: w.day,
+        exercises: w.exercises.map((e, j) => ({ ...e, key: `${key}-${j}` })),
+      });
+    } else out.runs.push({ key, name: w.name, day: w.day, steps: w.steps, imageUri });
+  });
+  out.keys = out.keys.filter((k) => out.runs.some((w) => w.key === k) || out.strength.some((w) => w.key === k));
+  return out;
 }
 
 // ---------- Rascunhos em memória ----------

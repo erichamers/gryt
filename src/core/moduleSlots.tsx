@@ -1,4 +1,5 @@
 import { createContext, useContext, type ComponentType } from 'react';
+import type { ImportedStrength } from './importedStrength';
 
 // Pontos onde um módulo mostra conteúdo dentro de telas de outro, sem importar um do outro.
 // A navegação raiz (src/navigation) preenche com o que cada módulo ativo oferece.
@@ -26,7 +27,18 @@ export type DaysSlot = {
   onNew: (navigation: any, day: string) => void;
 };
 
-export type ModuleSlots = { library?: LibrarySlot; days?: DaysSlot };
+/** Treinos de força na importação com IA (revisão da corrida). */
+export type ImportSlot = {
+  /** Conteúdo do card na revisão: nome, miniaturas e totais. */
+  CardBody: ComponentType<{ item: ImportedStrength }>;
+  /** Abre o rascunho no editor de força (salvar grava de volta no rascunho). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  open: (navigation: any, key: string, day: string | null) => void;
+  /** Agenda no dia (cópia independente) ou, sem dia, salva na biblioteca. */
+  save: (item: ImportedStrength, day: string | null) => Promise<void>;
+};
+
+export type ModuleSlots = { library?: LibrarySlot; days?: DaysSlot; importer?: ImportSlot };
 
 const SlotsContext = createContext<ModuleSlots>({});
 export const ModuleSlotsProvider = SlotsContext.Provider;

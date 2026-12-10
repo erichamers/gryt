@@ -19,7 +19,7 @@ export default function ExercisePickerScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { params } = useRoute<Route>();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(params.query ?? '');
   const [group, setGroup] = useState<Group | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);

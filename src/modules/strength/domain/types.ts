@@ -35,9 +35,11 @@ export type SetEntry = { kg: number | null; reps: number | null; done?: boolean 
 export type WorkoutExercise = {
   /** Chave estável na lista (o mesmo exercício pode aparecer duas vezes). */
   key: string;
+  /** Vazio só em rascunho importado, quando a IA não achou o exercício no catálogo (label = como veio no texto). */
   exerciseId: string;
   sets: SetEntry[];
   restS: number;
+  label?: string;
 };
 
 export type StrengthWorkout = { id: string; name: string; exercises: WorkoutExercise[]; updatedAt: string };
