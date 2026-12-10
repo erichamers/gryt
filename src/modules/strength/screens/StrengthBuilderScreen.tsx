@@ -26,6 +26,8 @@ import { estimatedSeconds, formatClock, newWorkoutExercise, totalSets } from '..
 import type { WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import ScheduleSheet from '../../../core/components/ScheduleSheet';
+import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -50,6 +52,8 @@ export default function StrengthBuilderScreen() {
   const [dirty, setDirty] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
 
   useEffect(() => {
@@ -99,6 +103,8 @@ export default function StrengthBuilderScreen() {
   const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
 
   const canSave = items.length > 0 && !saving;
+  // Só o treino da biblioteca (já salvo) tem Agendar; a cópia do dia não.
+  const canSchedule = !!id && !plannedId && !params?.day;
 
   async function save(): Promise<string | null> {
     if (!canSave) return null;
@@ -164,6 +170,27 @@ export default function StrengthBuilderScreen() {
         { text: 'Descartar e começar', style: 'destructive', onPress: go },
       ]);
     } else go();
+  }
+
+  // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
+  async function scheduleOn(days: string[]) {
+    const saved = dirty ? await save() : id;
+    if (!saved) return;
+    try {
+      const finalName = name.trim() || 'Treino de força';
+      for (const day of days)
+        await scheduleStrengthWorkout({ id: saved, name: finalName, exercises: items }, day, Crypto.randomUUID());
+      setScheduling(false);
+      setToast({
+        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayTitle(days[0])}`,
+        action: 'Ver',
+        onAction: () =>
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (navigation as any).popTo('Tabs', { screen: 'CalendarTab', params: { screen: 'Calendar', params: { day: days[0] } } }),
+      });
+    } catch {
+      Alert.alert('Não foi possível agendar o treino.');
+    }
   }
 
   function back() {
@@ -326,11 +353,31 @@ export default function StrengthBuilderScreen() {
 
       {items.length > 0 ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]} onPress={start}>
-            <Text style={styles.ctaText}>Iniciar</Text>
-          </Pressable>
+          <View style={styles.ctaRow}>
+            {canSchedule ? (
+              <Pressable
+                style={({ pressed }) => [styles.ctaAlt, pressed && { opacity: 0.6 }]}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setScheduling(true);
+                }}
+              >
+                <Text style={styles.ctaAltText}>Agendar</Text>
+              </Pressable>
+            ) : null}
+            <Pressable style={({ pressed }) => [styles.cta, { flex: 1 }, pressed && { opacity: 0.8 }]} onPress={start}>
+              <Text style={styles.ctaText}>Iniciar</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
+      <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
+      <ScheduleSheet
+        visible={scheduling}
+        name={name.trim() || 'Treino de força'}
+        onClose={() => setScheduling(false)}
+        onConfirm={scheduleOn}
+      />
 
       <ExerciseViewer id={viewing} onClose={() => setViewing(null)} />
       <RestWheel
@@ -428,5 +475,16 @@ export const builderStyles = StyleSheet.create({
     fontSize: 17,
     color: colors.background,
   },
+  ctaRow: { flexDirection: 'row', gap: 10 },
+  ctaAlt: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
 });
 const styles = builderStyles;

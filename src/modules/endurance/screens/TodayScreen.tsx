@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
+import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { colors, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
@@ -35,6 +36,15 @@ export default function TodayScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [loadData, setLoadData] = useState<LoadData | null>(null);
+  // Dica de primeira vez: sem relógio conectado, aponta a aba Perfil (onde se conecta).
+  const { width } = useWindowDimensions();
+  const [noWatch, setNoWatch] = useState(false);
+  useEffect(() => {
+    fetchGarminConnection()
+      .then((c) => setNoWatch(!c))
+      .catch(() => {});
+  }, []);
+  const hint = useFirstTimeHint('home-watch', noWatch);
   const ctx = useTrainingContext();
   // Sessões de outros módulos (força): entram na carga e no treino do dia.
   const { days: other } = useModuleSlots();
@@ -179,6 +189,15 @@ export default function TodayScreen() {
           </>
         )}
       </ScrollView>
+      {hint.show ? (
+        <HintBubble
+          text="Conecte seu relógio no Perfil"
+          arrow="down"
+          arrowRight={width / 8 - 14 - 7}
+          style={{ bottom: 10, right: 14 }}
+          onPress={hint.dismiss}
+        />
+      ) : null}
     </View>
   );
 }
