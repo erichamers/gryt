@@ -280,7 +280,7 @@ export default function WorkoutBuilderScreen() {
 
   // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
   async function scheduleOn(days: DayKey[]) {
-    const templateId = dirty.current ? await persist() : id;
+    const templateId = id;
     if (!templateId) return;
     try {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
@@ -316,8 +316,8 @@ export default function WorkoutBuilderScreen() {
   const t = totals(blocks, ctx);
   const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
-  // Só o treino da biblioteca (já salvo) tem Agendar; a cópia do dia e o rascunho importado não.
-  const canSchedule = !!id && !plannedId && !keepDraft && !params?.day && blocks.length > 0;
+  // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia e o rascunho importado não.
+  const canSchedule = !plannedId && !keepDraft && !params?.day && blocks.length > 0;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -459,8 +459,11 @@ export default function WorkoutBuilderScreen() {
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <Pressable
             style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]}
-            onPress={() => {
+            disabled={saving}
+            onPress={async () => {
               nameRef.current?.blur();
+              // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
+              if ((dirty.current || !id) && !(await persist())) return;
               setScheduling(true);
             }}
           >

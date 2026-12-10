@@ -138,8 +138,8 @@ export default function StrengthBuilderScreen() {
   const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
 
   const canSave = items.length > 0 && !saving;
-  // Só o treino da biblioteca (já salvo) tem Agendar; a cópia do dia não.
-  const canSchedule = !!id && !plannedId && !params?.day;
+  // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia não.
+  const canSchedule = !plannedId && !params?.day;
 
   async function save(): Promise<string | null> {
     if (!canSave) return null;
@@ -215,7 +215,7 @@ export default function StrengthBuilderScreen() {
 
   // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
   async function scheduleOn(days: string[]) {
-    const saved = dirty ? await save() : id;
+    const saved = id;
     if (!saved) return;
     try {
       const finalName = name.trim() || 'Treino de força';
@@ -424,8 +424,11 @@ export default function StrengthBuilderScreen() {
             {canSchedule ? (
               <Pressable
                 style={({ pressed }) => [styles.ctaAlt, pressed && { opacity: 0.6 }]}
-                onPress={() => {
+                disabled={saving}
+                onPress={async () => {
                   Keyboard.dismiss();
+                  // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
+                  if ((dirty || !id) && !(await save())) return;
                   setScheduling(true);
                 }}
               >
