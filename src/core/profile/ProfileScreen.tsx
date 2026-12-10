@@ -31,9 +31,9 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const sentToast = useSentToast();
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
       >
       <Text style={styles.title}>Perfil</Text>
