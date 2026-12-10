@@ -12,6 +12,9 @@ import ExerciseViewer from '../components/ExerciseViewer';
 import RestWheel from '../components/RestWheel';
 import { getActive, setActive } from '../data/active';
 import { takePicked } from '../data/pick';
+import { getStrengthDraft, updateStrengthDraft } from '../../../core/importedStrength';
+import { toImportedExercises, toWorkoutExercises } from '../data/imported';
+import { missingStyles } from '../components/ImportCardBody';
 import {
   deleteSession,
   deleteStrengthWorkout,
@@ -33,6 +36,7 @@ type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
 
 const PICK_TARGET = 'builder';
+const REPLACE_TARGET = 'builder-replace';
 
 // Montar treino de força: nome, totais e exercícios (toque abre as séries, segurar arrasta).
 export default function StrengthBuilderScreen() {
@@ -55,6 +59,18 @@ export default function StrengthBuilderScreen() {
   const [scheduling, setScheduling] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
+  // Rascunho da importação: abre preenchido e salva de volta no rascunho (a revisão agenda tudo junto).
+  const importKey = params?.importKey;
+  const replacing = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!importKey) return;
+    const d = getStrengthDraft(importKey);
+    if (d) {
+      setName(d.name);
+      setItems(toWorkoutExercises(d.exercises));
+    }
+  }, [importKey]);
 
   useEffect(() => {
     if (!plannedId) return;
@@ -87,6 +103,15 @@ export default function StrengthBuilderScreen() {
   // Volta da escolha de exercícios: adiciona no fim e abre o primeiro novo.
   useFocusEffect(
     useCallback(() => {
+      // "Escolher" de um exercício importado que a IA não achou no catálogo.
+      const chosen = takePicked(REPLACE_TARGET);
+      if (chosen.length && replacing.current) {
+        const key = replacing.current;
+        replacing.current = null;
+        setItems((prev) => prev.map((x) => (x.key === key ? { ...x, exerciseId: chosen[0], label: undefined } : x)));
+        setDirty(true);
+        return;
+      }
       const ids = takePicked(PICK_TARGET);
       if (!ids.length) return;
       const added = ids.map(newWorkoutExercise);
@@ -112,6 +137,12 @@ export default function StrengthBuilderScreen() {
     setSaving(true);
     const finalName = name.trim() || 'Treino de força';
     try {
+      if (importKey) {
+        updateStrengthDraft(importKey, { name: finalName, exercises: toImportedExercises(items) });
+        setDirty(false);
+        navigation.goBack();
+        return importKey;
+      }
       if (plannedId) {
         await updatePlannedSession(plannedId, finalName, items);
         setDirty(false);
@@ -312,7 +343,32 @@ export default function StrengthBuilderScreen() {
               </View>
             </View>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item }) =>
+            !item.exerciseId ? (
+              <Pressable
+                style={({ pressed }) => [styles.missing, pressed && { opacity: 0.6 }]}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  replacing.current = item.key;
+                  navigation.navigate('ExercisePicker', { target: REPLACE_TARGET, query: item.label });
+                }}
+                onLongPress={() => removeExercise(item)}
+              >
+                <View style={styles.missingThumb}>
+                  <Text style={[missingStyles.q, { fontSize: 18 }]}>?</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.missingName} numberOfLines={2}>
+                    {item.label}
+                  </Text>
+                  <Text style={styles.missingSub}>
+                    {item.sets.length}
+                    {item.sets[0]?.reps != null ? ` × ${item.sets[0].reps}` : ''}
+                  </Text>
+                </View>
+                <Text style={styles.missingPick}>Escolher</Text>
+              </Pressable>
+            ) : (
             <ExerciseCard
               item={item}
               mode="plan"
@@ -323,7 +379,8 @@ export default function StrengthBuilderScreen() {
               onThumb={() => setViewing(item.exerciseId)}
               onRest={() => setRestFor(item.key)}
             />
-          )}
+            )
+          }
           ListFooterComponent={
             <View>
               <Pressable
@@ -337,7 +394,7 @@ export default function StrengthBuilderScreen() {
               >
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
-              {plannedId ? (
+              {importKey ? null : plannedId ? (
                 <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
                   <Text style={styles.deleteText}>Excluir</Text>
                 </Pressable>
@@ -351,7 +408,7 @@ export default function StrengthBuilderScreen() {
         />
       )}
 
-      {items.length > 0 ? (
+      {items.length > 0 && !importKey ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <View style={styles.ctaRow}>
             {canSchedule ? (
@@ -457,6 +514,23 @@ export const builderStyles = StyleSheet.create({
     fontSize: 15,
     color: colors.danger,
   },
+  // Exercício importado sem equivalente no catálogo: contorno tracejado, "?" e Escolher.
+  missing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: spacing.md,
+  },
+  missingThumb: { ...missingStyles.box, width: 44, height: 44, borderRadius: 9 },
+  missingName: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
+  missingSub: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
+  missingPick: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary },
   ctaWrap: {
     position: 'absolute',
     left: spacing.screenHorizontal,

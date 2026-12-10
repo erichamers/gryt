@@ -4,7 +4,9 @@ import { ModuleSlotsProvider, type ModuleSlots } from '../core/moduleSlots';
 import {
   STRENGTH_SCREENS,
   StrengthDayItems,
+  StrengthImportCardBody,
   StrengthLibraryList,
+  saveImportedStrength,
   StrengthPickerList,
   fetchStrengthDays,
 } from '../modules/strength';
@@ -24,6 +26,11 @@ const STRENGTH_SLOTS: ModuleSlots = {
     label: 'Força',
     PickerList: StrengthPickerList,
     onNew: (navigation, day) => navigation.navigate('StrengthBuilder', { day }),
+  },
+  importer: {
+    CardBody: StrengthImportCardBody,
+    open: (navigation, key, day) => navigation.navigate('StrengthBuilder', { importKey: key, day: day ?? undefined }),
+    save: saveImportedStrength,
   },
 };
 const NO_SLOTS: ModuleSlots = {};

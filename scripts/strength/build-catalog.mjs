@@ -61,3 +61,10 @@ for (const e of out) if (!e.h) byName.set(e.n.toLowerCase(), (byName.get(e.n.toL
 for (const e of out) if (byName.get(e.n.toLowerCase()) > 1 && !/\(/.test(e.n)) e.n = `${e.n} (${e.e})`;
 await writeFile('src/modules/strength/data/catalog.json', JSON.stringify(out));
 console.log(out.length, 'exercícios,', out.filter((e) => !e.h).length, 'na busca');
+
+// Lista curta (id|nome) para a IA da importação casar exercícios com o catálogo (supabase/functions/import-workouts).
+const list = out.filter((e) => !e.h).map((e) => `${e.id}|${e.n}`).join('\n');
+await writeFile(
+  'supabase/functions/import-workouts/exercises.ts',
+  `// Gerado por scripts/strength/build-catalog.mjs. Não editar à mão.\nexport const EXERCISES = ${JSON.stringify(list)};\n`,
+);

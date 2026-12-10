@@ -24,6 +24,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
 import { importWorkouts, setDrafts, type ImportInput } from '../data/workoutImport';
+import { setStrengthDrafts } from '../../../core/importedStrength';
+import { useModuleSlots } from '../../../core/moduleSlots';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 
@@ -38,6 +40,7 @@ type Preview = { kind: 'image'; uri: string } | { kind: 'pdf'; name: string } | 
 export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+  const { importer } = useModuleSlots();
   const [text, setText] = useState('');
   const [reading, setReading] = useState(false);
   const [preview, setPreview] = useState<Preview>(null);
@@ -55,16 +58,18 @@ export default function ImportScreen() {
     Keyboard.dismiss();
     setReading(true);
     try {
-      const list = await importWorkouts(input, todayKey());
-      if (!list.length) {
-        Alert.alert('Nenhum treino de corrida encontrado.');
+      const { runs, strength, keys } = await importWorkouts(input, todayKey(), !!importer);
+      if (!keys.length) {
+        Alert.alert('Nenhum treino encontrado.');
         setPreview(null);
         return;
       }
-      setDrafts(list);
-      // Um treino sem dia abre direto no editor, pronto para salvar na biblioteca.
-      if (list.length === 1 && !list[0].day) navigation.replace('WorkoutBuilder', { draft: list[0].key });
-      else navigation.replace('ImportReview', { keys: list.map((w) => w.key) });
+      setDrafts(runs);
+      setStrengthDrafts(strength);
+      // Um treino de corrida sem dia abre direto no editor, pronto para salvar na biblioteca.
+      if (keys.length === 1 && runs.length === 1 && !runs[0].day)
+        navigation.replace('WorkoutBuilder', { draft: runs[0].key });
+      else navigation.replace('ImportReview', { keys });
     } catch (e) {
       console.warn('importWorkouts falhou', e);
       Alert.alert(e instanceof Error && e.message ? e.message : 'Não foi possível ler o treino.');

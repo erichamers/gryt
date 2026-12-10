@@ -1,12 +1,17 @@
 // Importa treinos com IA: texto livre (WhatsApp, planilha, mensagem do treinador), foto/print ou PDF.
 // Corpo: { text?: string, image?: { data: base64, mediaType: 'image/jpeg' | 'image/png' }, pdf?: { data: base64 },
-//          today: 'YYYY-MM-DD' }  (today = data local do aparelho; um dos três conteúdos é obrigatório)
-// Resposta: { workouts: { name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }[] }
+//          today: 'YYYY-MM-DD', strength?: true }  (today = data local do aparelho; um dos três conteúdos é obrigatório)
+// Resposta: { workouts: ({ sport: 'run', name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }
+//                      | { sport: 'strength', name, day, exercises: { exerciseId: string | null, name, sets, restS }[] })[] }
+// Treinos de força só vão para quem manda strength: true (app 1.4.0 em diante); versões antigas recebem só corrida.
 // Nada é salvo aqui: o app mostra uma tela de revisão e salva/agenda só o que o atleta confirmar.
 // Para a IA vai só o conteúdo que o atleta escolheu importar (nenhum dado da Garmin ou do perfil).
 // O conteúdo não é guardado; ai_imports registra só tokens e quantidade, para o limite diário e o custo.
 import Anthropic from 'npm:@anthropic-ai/sdk@^1.18.0';
 import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
+import { EXERCISES } from './exercises.ts';
+
+const CATALOG_IDS = new Set(EXERCISES.split('\n').map((l) => l.split('|')[0]));
 
 // Modelo barato de propósito (decisão do Eric): só trocar para o Sonnet se o Haiku errar nos testes reais.
 const MODEL = Deno.env.get('IMPORT_MODEL') ?? 'claude-haiku-5-5';
@@ -67,6 +72,26 @@ const REPEAT = {
   },
 };
 
+const EXERCISE = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'catalogId', 'restS', 'sets'],
+  properties: {
+    name: { type: 'string' },
+    catalogId: { type: ['string', 'null'] },
+    restS: { type: ['integer', 'null'] },
+    sets: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['reps', 'kg'],
+        properties: { reps: { type: ['integer', 'null'] }, kg: { type: ['number', 'null'] } },
+      },
+    },
+  },
+};
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -77,25 +102,38 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'date', 'weekday', 'blocks'],
+        required: ['sport', 'name', 'date', 'weekday', 'blocks', 'exercises'],
         properties: {
+          sport: { type: 'string', enum: ['run', 'strength'] },
           name: { type: 'string' },
           date: { type: ['string', 'null'], description: 'YYYY-MM-DD, só se o texto der a data' },
           weekday: { type: ['integer', 'null'], description: '1=segunda ... 7=domingo, se o texto der o dia da semana' },
           blocks: { type: 'array', items: { anyOf: [STEP, REPEAT] } },
+          exercises: { type: 'array', items: EXERCISE },
         },
       },
     },
   },
 };
 
-const SYSTEM = `Você converte treinos de corrida escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
-Em imagem ou PDF, leia só o treino prescrito: ignore menus, botões, horários da barra do celular, resultados de corridas já feitas e propagandas.
+const SYSTEM = `Você converte treinos de corrida e de musculação escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
+Em imagem ou PDF, leia só o treino prescrito: ignore menus, botões, horários da barra do celular, resultados de treinos já feitos e propagandas.
 
-Regras:
-- Um item em "workouts" por dia/treino de corrida. Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida (musculação, bike, natação).
-- name: nome curto do treino, no máximo 22 caracteres, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve", "Fartlek 10×1'"). Use × para repetições.
+Regras gerais:
+- Um item em "workouts" por treino. sport "run" para corrida, "strength" para musculação. Um dia com corrida e musculação vira dois itens com o mesmo dia.
+- Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida nem musculação (bike, natação, aula de yoga).
+- name: nome curto do treino, no máximo 22 caracteres, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve", "Treino A superior", "Pernas"). Use × para repetições.
 - weekday: o dia da semana que o texto indica (seg=1, ter=2, qua=3, qui=4, sex=5, sáb=6, dom=7). date: só quando o texto traz a data. Sem dia: ambos null.
+- Corrida: exercises = []. Musculação: blocks = [].
+
+Musculação (exercises, na ordem do texto):
+- name: o exercício como o texto escreve, com a primeira letra maiúscula ("Supino reto").
+- catalogId: o id do mesmo exercício no catálogo abaixo. Sem equipamento dito, use a variação mais comum (supino reto e agachamento livre com barra, rosca direta com barra, leg press 45°). null se não houver exercício equivalente (mobilidade, alongamento, aquecimento na esteira).
+- sets: um item por série. "4x8 60kg" → 4 séries {reps 8, kg 60}. "4x12/10/8/6" → reps 12, 10, 8, 6. "3x até a falha" ou por tempo ("prancha 3x30s") → reps null. Sem peso → kg null. Sem número de séries → 3 séries.
+- restS: descanso em segundos se o texto disser ("desc 1'30" → 90); senão null.
+- Bi-set, tri-set e circuito: cada exercício entra separado, na ordem.
+
+Corrida:
 - blocks: etapas em ordem. Séries ("10x400m c/ 1'30 trote", "3x2km rec 2'") viram {kind:"repeat", count, steps:[esforço, recuperação]}. A recuperação depois da última série também entra no repeat.
 - name da etapa: curto, em português, máximo 30 caracteres: "Aquecimento", "Forte", "Trote", "Recuperação", "Desaquecimento", "Corrida", ou o que o texto disser ("Pace de prova", "Parado"). Nunca repita a duração ou o alvo no name (eles já aparecem na etapa): em "4km a 5:30" o name é "Corrida", não "4km a 5:30".
 - Etapas que não se repetem (pirâmide 200-400-600, progressivo) ficam como etapas soltas em sequência, nunca como repeat de 1×.
@@ -115,7 +153,15 @@ Regras:
 type AiTarget = { type: string; low: number | null; high: number | null; zone: string | null };
 type AiStep = { kind: 'step'; name: string; duration: { type: string; value: number | null }; target: AiTarget };
 type AiRepeat = { kind: 'repeat'; count: number; steps: AiStep[] };
-type AiWorkout = { name: string; date: string | null; weekday: number | null; blocks: (AiStep | AiRepeat)[] };
+type AiExercise = { name: string; catalogId: string | null; restS: number | null; sets: { reps: number | null; kg: number | null }[] };
+type AiWorkout = {
+  sport: 'run' | 'strength';
+  name: string;
+  date: string | null;
+  weekday: number | null;
+  blocks: (AiStep | AiRepeat)[];
+  exercises: AiExercise[];
+};
 
 let seq = 0;
 const newId = () => `${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -184,6 +230,26 @@ function toBlocks(blocks: AiWorkout['blocks']) {
   return out;
 }
 
+// Musculação para o formato do módulo de força (src/modules/strength/domain/types.ts).
+function toExercises(list: AiExercise[]) {
+  const n = (v: number | null, max: number) => (v == null || !isFinite(v) || v <= 0 ? null : Math.min(v, max));
+  return (list ?? [])
+    .filter((e) => (e.name ?? '').trim() || e.catalogId)
+    .slice(0, 30)
+    .map((e) => {
+      const sets = (e.sets ?? []).slice(0, 20).map((x) => ({
+        kg: n(x.kg == null ? null : Math.round(x.kg * 2) / 2, 1000),
+        reps: n(x.reps == null ? null : Math.round(x.reps), 200),
+      }));
+      return {
+        exerciseId: e.catalogId && CATALOG_IDS.has(e.catalogId) ? e.catalogId : null,
+        name: clip(e.name, 60) || 'Exercício',
+        sets: sets.length ? sets : [{ kg: null, reps: null }],
+        restS: n(e.restS == null ? null : Math.round(e.restS / 15) * 15, 600),
+      };
+    });
+}
+
 // ---------- Datas ----------
 
 const DAY_MS = 86400000;
@@ -236,6 +302,7 @@ Deno.serve(handler(async (req) => {
     image?: { data?: string; mediaType?: string };
     pdf?: { data?: string };
     today?: string;
+    strength?: boolean;
   };
   const text = (body.text ?? '').trim();
   const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today ?? '') ? body.today! : keyOf(new Date());
@@ -271,7 +338,15 @@ Deno.serve(handler(async (req) => {
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-    system: SYSTEM,
+    // O catálogo é igual em toda chamada: fica no cache (sai bem mais barato a partir da segunda importação).
+    system: [
+      { type: 'text', text: SYSTEM },
+      {
+        type: 'text',
+        text: `Catálogo de exercícios de musculação (id|nome):\n${EXERCISES}`,
+        cache_control: { type: 'ephemeral' },
+      },
+    ],
     messages: [
       {
         role: 'user',
@@ -281,7 +356,7 @@ Deno.serve(handler(async (req) => {
             type: 'text',
             text: text
               ? `Hoje é ${weekday}, ${today}.\n\n<texto>\n${text}\n</texto>`
-              : `Hoje é ${weekday}, ${today}. Monte os treinos de corrida ${source === 'pdf' ? 'deste PDF' : 'desta imagem'}.`,
+              : `Hoje é ${weekday}, ${today}. Monte os treinos ${source === 'pdf' ? 'deste PDF' : 'desta imagem'}.`,
           },
         ],
       },
@@ -293,7 +368,11 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(502, 'Não foi possível ler o treino. Tente de novo.');
   }
 
-  const usage = { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens };
+  const u = response.usage;
+  const usage = {
+    input_tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
+    output_tokens: u.output_tokens,
+  };
   const log = (ok: boolean, workouts: number) =>
     admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok, workouts, ...usage });
 
@@ -312,11 +391,19 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(502, 'Não foi possível ler o treino.');
   }
 
-  const list = parsed.workouts ?? [];
+  const list = (parsed.workouts ?? []).filter((w) => w.sport !== 'strength' || body.strength === true);
   const days = datesFor(list, today);
   const workouts = list
-    .map((w, i) => ({ name: clip(w.name, 60) || 'Treino importado', day: days[i], steps: toBlocks(w.blocks) }))
-    .filter((w) => w.steps.length > 0)
+    .map((w, i) => {
+      const name = clip(w.name, 60) || 'Treino importado';
+      if (w.sport === 'strength') {
+        const exercises = toExercises(w.exercises);
+        return exercises.length ? { sport: 'strength' as const, name, day: days[i], exercises } : null;
+      }
+      const steps = toBlocks(w.blocks);
+      return steps.length ? { sport: 'run' as const, name, day: days[i], steps } : null;
+    })
+    .filter((w) => w != null)
     .sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
 
   await log(true, workouts.length);

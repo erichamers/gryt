@@ -13,6 +13,22 @@ import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import { getStrengthDraft, type ImportedStrength } from '../../../core/importedStrength';
+import { useModuleSlots } from '../../../core/moduleSlots';
+
+/** Corrida (deste módulo) ou força (do módulo de força, pelo slot de importação). */
+type Item = { key: string; name: string; day: DayKey | null } & (
+  | { sport: 'run'; run: ImportedWorkout }
+  | { sport: 'strength'; strength: ImportedStrength }
+);
+
+function load(key: string): Item | null {
+  const run = getDraft(key);
+  if (run) return { key, name: run.name, day: run.day, sport: 'run', run };
+  const strength = getStrengthDraft(key);
+  if (strength) return { key, name: strength.name, day: strength.day as DayKey | null, sport: 'strength', strength };
+  return null;
+}
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'ImportReview'>;
 
@@ -43,7 +59,8 @@ export default function ImportReviewScreen() {
   const navigation = useNavigation<Nav>();
   const { keys } = useRoute<RouteProp<EnduranceStackParamList, 'ImportReview'>>().params;
   const ctx = useTrainingContext();
-  const [items, setItems] = useState<ImportedWorkout[]>([]);
+  const { importer } = useModuleSlots();
+  const [items, setItems] = useState<Item[]>([]);
   const [off, setOff] = useState<Set<string>>(new Set());
   const [weeks, setWeeks] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -51,11 +68,11 @@ export default function ImportReviewScreen() {
   // Recarrega ao voltar do editor (o rascunho pode ter mudado).
   useFocusEffect(
     useCallback(() => {
-      setItems(keys.map(getDraft).filter((w): w is ImportedWorkout => !!w));
-    }, [keys]),
+      setItems(keys.map(load).filter((w): w is Item => !!w && (w.sport === 'run' || !!importer)));
+    }, [keys, importer]),
   );
 
-  const dayOf = (w: ImportedWorkout) => (w.day ? addDays(w.day, weeks * 7) : null);
+  const dayOf = (w: Item) => (w.day ? addDays(w.day, weeks * 7) : null);
   const dated = items.filter((w) => w.day).map((w) => dayOf(w)!).sort();
   const chosen = items.filter((w) => !off.has(w.key));
   const allDated = chosen.length > 0 && chosen.every((w) => w.day);
@@ -77,8 +94,9 @@ export default function ImportReviewScreen() {
     try {
       for (const w of chosen) {
         const day = dayOf(w);
-        if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.steps }, [day]);
-        else await saveWorkout({ name: w.name, steps: w.steps });
+        if (w.sport === 'strength') await importer?.save(w.strength, day);
+        else if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.run.steps }, [day]);
+        else await saveWorkout({ name: w.name, steps: w.run.steps });
       }
       navigation.goBack();
     } catch (e) {
@@ -115,14 +133,15 @@ export default function ImportReviewScreen() {
         {items.map((w) => {
           const day = dayOf(w);
           const p = day ? parts(day) : null;
-          const t = totals(w.steps, ctx);
-          const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
-          const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '';
           const on = !off.has(w.key);
           return (
             <Pressable
               key={w.key}
-              onPress={() => navigation.navigate('WorkoutBuilder', { draft: w.key, keepDraft: true })}
+              onPress={() =>
+                w.sport === 'strength'
+                  ? importer?.open(navigation, w.key, day)
+                  : navigation.navigate('WorkoutBuilder', { draft: w.key, keepDraft: true })
+              }
               style={({ pressed }) => [styles.card, !on && { opacity: 0.45 }, pressed && { opacity: 0.7 }]}
             >
               {p && (
@@ -132,13 +151,11 @@ export default function ImportReviewScreen() {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {w.name}
-                </Text>
-                <Text style={styles.sub}>{[time, dist.toUpperCase()].filter(Boolean).join(' · ')}</Text>
-                <View style={{ marginTop: spacing.sm }}>
-                  <WorkoutChart steps={w.steps} ctx={ctx} height={28} />
-                </View>
+                {w.sport === 'strength' && importer ? (
+                  <importer.CardBody item={w.strength} />
+                ) : w.sport === 'run' ? (
+                  <RunBody w={w.run} ctx={ctx} />
+                ) : null}
               </View>
               <Pressable onPress={() => toggle(w.key)} hitSlop={12} style={[styles.check, !on && styles.checkOff]}>
                 {on && <Ionicons name="checkmark" size={15} color={colors.background} />}
@@ -156,6 +173,23 @@ export default function ImportReviewScreen() {
         {saving ? <ActivityIndicator color={colors.background} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
     </View>
+  );
+}
+
+function RunBody({ w, ctx }: { w: ImportedWorkout; ctx: ReturnType<typeof useTrainingContext> }) {
+  const t = totals(w.steps, ctx);
+  const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
+  const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '';
+  return (
+    <>
+      <Text style={styles.name} numberOfLines={1}>
+        {w.name}
+      </Text>
+      <Text style={styles.sub}>{[time, dist.toUpperCase()].filter(Boolean).join(' · ')}</Text>
+      <View style={{ marginTop: spacing.sm }}>
+        <WorkoutChart steps={w.steps} ctx={ctx} height={28} />
+      </View>
+    </>
   );
 }
 
