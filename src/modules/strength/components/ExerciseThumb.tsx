@@ -16,9 +16,8 @@ export default function ExerciseThumb({
   onPress?: () => void;
 }) {
   const [fallback, setFallback] = useState(false);
-  const inset = Math.round(size * 0.06);
   const body = (
-    <View style={[styles.frame, { width: size, height: size, borderRadius: size * 0.2, padding: inset }]}>
+    <View style={[styles.frame, { width: size, height: size, borderRadius: size * 0.2 }]}>
       <Image
         source={{ uri: fallback ? gifUrl(id) : thumbUrl(id) }}
         onError={() => setFallback(true)}
