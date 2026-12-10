@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '../theme';
 
 type Props = {
-  /** Posição da linha (0 = primeira). Linhas ímpares ganham o fundo alternado. */
+  /** Posição da linha (0 = primeira). A primeira linha e as alternadas a partir dela ganham o fundo cinza. */
   index: number;
   /** Padding horizontal do card onde a tabela está: a faixa vai de borda a borda do card. */
   bleed?: number;
