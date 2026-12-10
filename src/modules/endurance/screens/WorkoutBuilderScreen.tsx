@@ -39,6 +39,8 @@ import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
+import ScheduleSheet from '../../../core/components/ScheduleSheet';
+import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -71,6 +73,8 @@ export default function WorkoutBuilderScreen() {
   const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
   const [done, setDone] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
@@ -274,6 +278,28 @@ export default function WorkoutBuilderScreen() {
     ]);
   }
 
+  // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
+  async function scheduleOn(days: DayKey[]) {
+    const templateId = dirty.current ? await persist() : id;
+    if (!templateId) return;
+    try {
+      const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
+      await scheduleWorkoutOnDays({ templateId, name: name.trim() || 'Novo treino', steps: cleaned }, days);
+      setScheduling(false);
+      setToast({
+        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayTitle(days[0])}`,
+        action: 'Ver',
+        onAction: () => {
+          navigation.popToTop();
+          navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day: days[0] } });
+        },
+      });
+    } catch (e) {
+      console.warn('scheduleWorkoutOnDays falhou', e);
+      Alert.alert('Não foi possível agendar o treino.');
+    }
+  }
+
   async function toggleDone() {
     if (!plannedId) return;
     const next = !done;
@@ -290,6 +316,8 @@ export default function WorkoutBuilderScreen() {
   const t = totals(blocks, ctx);
   const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
+  // Só o treino da biblioteca (já salvo) tem Agendar; a cópia do dia e o rascunho importado não.
+  const canSchedule = !!id && !plannedId && !keepDraft && !params?.day && blocks.length > 0;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -308,7 +336,7 @@ export default function WorkoutBuilderScreen() {
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (canSchedule ? 110 : spacing.xxxl) }}
           keyboardShouldPersistTaps="always"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -426,6 +454,27 @@ export default function WorkoutBuilderScreen() {
           )}
         </ScrollView>
       )}
+
+      {canSchedule && !loading ? (
+        <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Pressable
+            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]}
+            onPress={() => {
+              nameRef.current?.blur();
+              setScheduling(true);
+            }}
+          >
+            <Text style={styles.ctaText}>Agendar</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
+      <ScheduleSheet
+        visible={scheduling}
+        name={name.trim() || 'Novo treino'}
+        onClose={() => setScheduling(false)}
+        onConfirm={scheduleOn}
+      />
 
       <StepEditorSheet
         step={editing?.step ?? null}
@@ -613,6 +662,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteAfterDone: { marginTop: 10 },
+  ctaWrap: {
+    position: 'absolute',
+    left: spacing.screenHorizontal,
+    right: spacing.screenHorizontal,
+    bottom: 0,
+    paddingTop: spacing.md,
+    backgroundColor: colors.background,
+  },
+  cta: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  ctaText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
   day: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle, marginBottom: spacing.xs },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },

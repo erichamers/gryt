@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../../../core/theme';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
+import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
@@ -31,6 +32,9 @@ export default function WorkoutLibraryScreen() {
   const [showOther, setShowOther] = useState(lastShowOther);
   // Larguras medidas: flex:1 deixava os segmentos desiguais.
   const [segWidth, setSegWidth] = useState(0);
+
+  // Dica de primeira vez: depois do primeiro treino salvo, mostra que é abrindo o treino que se agenda.
+  const hint = useFirstTimeHint('library-schedule', !showOther && !!workouts?.length);
 
   const load = useCallback(async () => {
     try {
@@ -97,9 +101,25 @@ export default function WorkoutLibraryScreen() {
         ) : workouts.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (
-          workouts.map((w) => (
-            <View key={w.id} style={{ marginBottom: spacing.md }}>
-              <WorkoutCard workout={w} ctx={ctx} onPress={() => navigation.navigate('WorkoutBuilder', { id: w.id })} />
+          workouts.map((w, i) => (
+            <View key={w.id} style={{ marginBottom: spacing.md, zIndex: i === 0 ? 1 : 0 }}>
+              <WorkoutCard
+                workout={w}
+                ctx={ctx}
+                onPress={() => {
+                  hint.dismiss();
+                  navigation.navigate('WorkoutBuilder', { id: w.id });
+                }}
+              />
+              {i === 0 && hint.show ? (
+                <HintBubble
+                  text="Toque no treino para agendar"
+                  arrow="up"
+                  arrowLeft={28}
+                  style={{ top: '100%', marginTop: 8, left: 0 }}
+                  onPress={hint.dismiss}
+                />
+              ) : null}
             </View>
           ))
         )}

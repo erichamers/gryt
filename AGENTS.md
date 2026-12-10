@@ -18,7 +18,7 @@ Toda tela, de qualquer módulo, segue a mesma navegação, o mesmo estilo e os m
 - Voltar: sempre `BackButton` (`src/core/components/BackButton.tsx`, "‹") no canto superior esquerdo, com o conteúdo começando em `insets.top`, inclusive em tela cheia e modal de tela cheia. Nunca fechar só tocando em área vazia. O voltar do Android também fecha. Folha de baixo (bottom sheet) é outro padrão: alça no topo, fundo escuro que fecha ao tocar, rótulo verde em DM Mono e ação no botão verde largo embaixo (ex.: `StepEditorSheet`, `RpeSheet`).
 - Topo: o "‹" e, à direita, a ação da tela: texto verde (Salvar, Finalizar) ou ícone (compartilhar). Sem menu "···": ações de um item ficam no próprio item aberto (ex.: "Remover exercício", "Excluir etapa" em texto vermelho, com confirmação). Ação que começa algo (Iniciar, Enviar) é o botão verde largo fixo embaixo.
 - Excluir/descartar: botão vermelho de contorno no fim da página, com confirmação. Cópia agendada num dia: "Excluir" tira só daquele dia; na biblioteca: "Excluir treino" apaga o modelo.
-- Agendar: só pelo "+" do dia no calendário. Cópia agendada é independente do modelo.
+- Agendar: pelo "+" do dia no calendário ou pelo botão Agendar do treino da biblioteca (folha `ScheduleSheet` com o mês, um ou mais dias). Cópia agendada é independente do modelo.
 - Visual só pelo tema (`src/core/theme`) e pelo guia de marca: DM Mono nos números, Bebas Neue nos títulos, verde só como acento, laranja só para recorde.
-- Sem textos de ajuda na interface. Componente que dois módulos usam vai para `src/core/components`.
+- Sem textos de ajuda na interface. Exceção: dica de primeira vez (`FirstTimeHint`), balão verde curto que aparece uma vez só e nunca mais volta. Componente que dois módulos usam vai para `src/core/components`.
 - Toda mudança de tela é conferida no simulador, lado a lado com a tela irmã do outro módulo, antes de ser dada como pronta.

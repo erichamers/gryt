@@ -12,9 +12,10 @@ import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
+import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { pairDone, withManualDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
-import { fetchPlannedBetween, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
+import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, unscheduleWorkout, type PlannedWorkout } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
@@ -47,6 +48,21 @@ export default function CalendarScreen() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
+
+  // Dica de primeira vez: com treino na biblioteca e nada agendado no mês, aponta o + do dia.
+  const [hasLibrary, setHasLibrary] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasLibrary) return;
+      fetchWorkouts()
+        .then((w) => setHasLibrary(w.length > 0))
+        .catch(() => {});
+    }, [hasLibrary]),
+  );
+  const hint = useFirstTimeHint(
+    'calendar-plus',
+    hasLibrary && activities !== null && planned.length === 0 && !otherDone.some((e) => !e.done),
+  );
 
   const load = useCallback(async () => {
     const { from, to } = gridRange(weeks);
@@ -205,9 +221,25 @@ export default function CalendarScreen() {
 
         <View style={styles.dayHeader}>
           <Text style={styles.dayTitle}>{formatDayTitle(selected).toUpperCase()}</Text>
-          <Pressable style={styles.plus} onPress={() => setPicking(true)} hitSlop={8}>
+          <Pressable
+            style={styles.plus}
+            onPress={() => {
+              hint.dismiss();
+              setPicking(true);
+            }}
+            hitSlop={8}
+          >
             <Ionicons name="add" size={22} color={colors.background} />
           </Pressable>
+          {hint.show ? (
+            <HintBubble
+              text="Toque no + para agendar"
+              arrow="down"
+              arrowRight={9}
+              style={{ bottom: 44, right: 0 }}
+              onPress={hint.dismiss}
+            />
+          ) : null}
         </View>
         {dayPlanned.map((p) => (
           <View key={p.id} style={{ marginBottom: spacing.md }}>
@@ -283,7 +315,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
     marginBottom: spacing.xl,
   },
-  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  dayHeader: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   dayTitle: {
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
