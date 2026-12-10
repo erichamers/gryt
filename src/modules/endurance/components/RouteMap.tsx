@@ -1,16 +1,32 @@
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import * as Updates from 'expo-updates';
 import { colors } from '../../../core/theme';
 import RouteTrace from './RouteTrace';
+import { GOOGLE_DARK_STYLE } from './googleDarkStyle';
 
-// Trajeto sobre o mapa (Apple Maps escuro no iOS). No Android ainda não há chave do Google Maps:
-// mostra só o desenho do trajeto.
+// Builds Android a partir desta versão nativa levam a chave do Google Maps. Antes dela o mapa
+// fecharia o app, então mostra só o desenho do trajeto.
+const ANDROID_MAPS_RUNTIME = '1.5.0';
+
+function androidHasMaps() {
+  const rt = Updates.runtimeVersion;
+  if (!rt) return __DEV__;
+  const a = rt.split('.').map(Number);
+  const b = ANDROID_MAPS_RUNTIME.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
+  return true;
+}
+
+const isAndroid = Platform.OS === 'android';
+
+// Trajeto sobre o mapa escuro: Apple Maps no iOS, Google Maps com estilo escuro no Android.
 export default function RouteMap({ route }: { route: [number, number][] }) {
   const ref = useRef<MapView>(null);
   const [width, setWidth] = useState(0);
   if (route.length < 2) return null;
-  if (Platform.OS !== 'ios') return <RouteTrace route={route} height={220} />;
+  if (Platform.OS !== 'ios' && !(isAndroid && androidHasMaps())) return <RouteTrace route={route} height={220} />;
 
   const coords = route.map(([latitude, longitude]) => ({ latitude, longitude }));
   const lats = route.map((p) => p[0]);
@@ -34,8 +50,10 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         ref={ref}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
+        provider={isAndroid ? PROVIDER_GOOGLE : undefined}
+        customMapStyle={isAndroid ? GOOGLE_DARK_STYLE : undefined}
         userInterfaceStyle="dark"
-        mapType="mutedStandard"
+        mapType={isAndroid ? 'standard' : 'mutedStandard'}
         showsPointsOfInterest={false}
         showsBuildings={false}
         showsCompass={false}
@@ -53,7 +71,7 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         }
       >
         {/* Véu preto por baixo da linha: puxa o mapa para o preto/cinza da marca. */}
-        <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />
+        {!isAndroid && <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />}
         <Polyline coordinates={coords} strokeColor={colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
         <Marker coordinate={coords[coords.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
           <View style={[styles.dot, styles.end]} />

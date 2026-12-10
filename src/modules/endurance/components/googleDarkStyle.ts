@@ -1,0 +1,23 @@
+// Estilo do Google Maps (Android) para ficar igual ao mapa do iOS: Apple Maps escuro e apagado,
+// com o véu preto por cima. Fundo quase preto, ruas cinza, sem pontos de interesse nem transporte.
+export const GOOGLE_DARK_STYLE = [
+  { elementType: 'geometry', stylers: [{ color: '#0f0f0f' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#5c5c5c' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0a0a0a' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.park', stylers: [{ visibility: 'on' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#121812' }] },
+  { featureType: 'poi.park', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ color: '#141414' }] },
+  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#242424' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0f0f0f' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#2e2e2e' }] },
+  { featureType: 'road.local', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#070a0d' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#3a3a3a' }] },
+];
