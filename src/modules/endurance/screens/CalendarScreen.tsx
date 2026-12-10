@@ -64,12 +64,19 @@ export default function CalendarScreen() {
     hasLibrary && activities !== null && planned.length === 0 && !otherDone.some((e) => !e.done),
   );
 
+  // Só a carga mais recente vale: a do mês anterior pode terminar depois e apagar a do mês novo.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     const { from, to } = gridRange(weeks);
     const firstDay = weeks[0][0].key;
     const lastDay = weeks[weeks.length - 1][6].key;
     setReloadKey((k) => k + 1);
-    if (other) other.fetchDays(firstDay, lastDay).then(setOtherDone).catch(() => {});
+    if (other)
+      other
+        .fetchDays(firstDay, lastDay)
+        .then((d) => seq === loadSeq.current && setOtherDone(d))
+        .catch(() => {});
     try {
       const [acts, plans] = await Promise.all([
         fetchActivitiesBetween(from, to),
@@ -78,11 +85,13 @@ export default function CalendarScreen() {
           return [] as PlannedWorkout[];
         }),
       ]);
+      if (seq !== loadSeq.current) return;
       setActivities(acts);
       setPlanned(plans);
       setFailed(false);
     } catch (e) {
       console.warn('fetchActivitiesBetween falhou', e);
+      if (seq !== loadSeq.current) return;
       setFailed(true);
       setActivities((prev) => prev ?? []);
     }
