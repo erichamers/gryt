@@ -17,7 +17,7 @@ export default function ImportCardBody({ item }: { item: ImportedStrength }) {
       <View style={styles.thumbs}>
         {item.exercises.slice(0, 5).map((e) =>
           e.exerciseId ? (
-            <ExerciseThumb key={e.key} id={e.exerciseId} size={SIZE} framed />
+            <ExerciseThumb key={e.key} id={e.exerciseId} size={SIZE} />
           ) : (
             <View key={e.key} style={styles.missing}>
               <Text style={styles.q}>?</Text>

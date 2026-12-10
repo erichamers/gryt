@@ -28,7 +28,7 @@ export default function StrengthWorkoutCard({ name, exercises, time, label, done
       </View>
       <View style={styles.thumbs}>
         {exercises.slice(0, 6).map((e) => (
-          <ExerciseThumb key={e.key} id={e.exerciseId} size={38} framed />
+          <ExerciseThumb key={e.key} id={e.exerciseId} size={38} />
         ))}
       </View>
       <View style={styles.row}>
