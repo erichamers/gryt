@@ -5,7 +5,7 @@ import { notifyActivitiesChanged } from './activityEvents';
 import { SAME_RUN_WINDOW_MS, toActivityRow, type HkPoint, type HkRun, type HkSample } from '../domain/healthkitRun';
 
 // Corridas do Health Connect (Android): Samsung Health / Galaxy Watch, Xiaomi, Amazfit (Zepp), Polar etc.
-// O Health Connect só existe no aparelho: o app lê ao abrir e grava na tabela activities (source 'healthconnect').
+// O Health Connect só existe no aparelho: o app lê ao abrir e grava na tabela activities (source 'health_connect').
 // O módulo nativo é carregado sob demanda: em builds sem ele (ou no iOS) tudo vira "indisponível".
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -132,7 +132,7 @@ export async function disconnectHealthConnect(deleteData: boolean): Promise<void
   const [k1, k2] = await Promise.all([userKey('connected'), userKey('lastSync')]);
   await AsyncStorage.multiRemove([k1, k2].filter(Boolean) as string[]);
   if (deleteData) {
-    const { error } = await supabase.from('activities').delete().eq('source', 'healthconnect');
+    const { error } = await supabase.from('activities').delete().eq('source', 'health_connect');
     if (error) throw error;
   }
 }
@@ -314,8 +314,8 @@ async function doSync(): Promise<number> {
     .select('source, source_id, start_time')
     .gte('start_time', new Date(since - SAME_RUN_WINDOW_MS).toISOString());
   if (error) throw error;
-  const known = new Set((existing ?? []).filter((a) => a.source === 'healthconnect').map((a) => a.source_id));
-  const others = (existing ?? []).filter((a) => a.source !== 'healthconnect').map((a) => ms(a.start_time));
+  const known = new Set((existing ?? []).filter((a) => a.source === 'health_connect').map((a) => a.source_id));
+  const others = (existing ?? []).filter((a) => a.source !== 'health_connect').map((a) => ms(a.start_time));
 
   // O mesmo treino pode chegar de dois apps (ex.: Samsung Health e Strava): fica o primeiro.
   const fresh: typeof sessions = [];
@@ -345,7 +345,7 @@ async function doSync(): Promise<number> {
       break;
     }
     const rows = batch
-      .map((r) => toActivityRow(r, 'healthconnect'))
+      .map((r) => toActivityRow(r, 'health_connect'))
       .filter((r) => (r.distance_m ?? 0) > 0 || (r.duration_s ?? 0) >= 60)
       .map((r) => ({ ...r, user_id: userId }));
     if (!rows.length) continue;

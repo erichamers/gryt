@@ -125,7 +125,7 @@ export function simplifyRoute(points: HkPoint[]): [number, number][] | null {
 }
 
 /** Linha pronta para a tabela activities (sem user_id). */
-export function toActivityRow(run: HkRun, source: 'healthkit' | 'healthconnect' = 'healthkit') {
+export function toActivityRow(run: HkRun, source: 'healthkit' | 'health_connect' = 'healthkit') {
   const distanceM = run.distanceM ?? (run.distance.reduce((s, d) => s + d.value, 0) || null);
   const hr = hrStats(run.hr, run.start, run.end + 1);
   const steps = run.steps.reduce((s, d) => s + d.value, 0);
