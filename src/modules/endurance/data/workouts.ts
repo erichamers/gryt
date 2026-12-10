@@ -2,6 +2,7 @@ import { supabase } from '../../../core/supabase';
 import type { DayKey } from '../domain/calendar';
 import { parseBlocks, type Workout } from '../domain/workout';
 import * as Crypto from 'expo-crypto';
+import { removePlannedFromAppleWatch, syncPlannedToAppleWatch } from './appleWatchWorkouts';
 import { removePlannedFromGarmin, syncPlannedToGarmin } from './garminSync';
 
 // Biblioteca de treinos (tabela workouts) e treinos agendados no calendário (tabela planned_workouts).
@@ -98,6 +99,7 @@ export async function updatePlanned(id: string, w: { name: string; steps: Workou
     .single();
   if (error) throw error;
   void syncPlannedToGarmin([toPlanned(data)]);
+  void syncPlannedToAppleWatch([toPlanned(data)]);
 }
 
 /** Marca (ou desmarca) o treino agendado como feito, sem corrida do relógio. */
@@ -133,10 +135,12 @@ export async function scheduleWorkoutOnDays(
     .select(PLANNED_COLUMNS);
   if (error) throw error;
   void syncPlannedToGarmin((data ?? []).map(toPlanned));
+  void syncPlannedToAppleWatch((data ?? []).map(toPlanned));
 }
 
 export async function unscheduleWorkout(id: string): Promise<void> {
   const { error } = await supabase.from('planned_workouts').delete().eq('id', id);
   if (error) throw error;
   void removePlannedFromGarmin(id);
+  void removePlannedFromAppleWatch(id);
 }

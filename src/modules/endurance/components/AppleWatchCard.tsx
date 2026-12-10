@@ -8,15 +8,26 @@ import {
   isHealthKitAvailable,
   isHealthKitConnected,
 } from '../data/healthkit';
+import {
+  canSendToAppleWatch,
+  isWorkoutKitAvailable,
+  removeAllFromAppleWatch,
+  requestAppleWatchWorkouts,
+  syncPlannedToAppleWatch,
+} from '../data/appleWatchWorkouts';
+import { fetchPlannedBetween } from '../data/workouts';
+import { todayKey } from '../domain/calendar';
 
 // Card do Apple Watch (lê do app Saúde): conectar, ver status, desconectar. Mesmo formato do card da Garmin.
 export default function AppleWatchCard() {
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [canSend, setCanSend] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
   const refresh = useCallback(async () => {
     setConnected(await isHealthKitConnected().catch(() => false));
+    setCanSend(await canSendToAppleWatch().catch(() => false));
   }, []);
 
   useEffect(() => {
@@ -30,6 +41,15 @@ export default function AppleWatchCard() {
     setMessage(null);
     try {
       const n = await connectHealthKit();
+      if (await requestAppleWatchWorkouts().catch(() => false)) {
+        const today = todayKey();
+        const until = new Date();
+        until.setDate(until.getDate() + 60);
+        const to = until.toISOString().slice(0, 10);
+        void fetchPlannedBetween(today, to)
+          .then(syncPlannedToAppleWatch)
+          .catch(() => {});
+      }
       setMessage({
         text: n === 1 ? '1 corrida importada.' : n > 1 ? `${n} corridas importadas.` : 'Apple Watch conectado.',
       });
@@ -46,6 +66,7 @@ export default function AppleWatchCard() {
     setMessage(null);
     try {
       await disconnectHealthKit(deleteData);
+      await removeAllFromAppleWatch();
       setMessage({ text: deleteData ? 'Apple Watch desconectado e dados apagados.' : 'Apple Watch desconectado.' });
       await refresh();
     } catch {
@@ -56,7 +77,7 @@ export default function AppleWatchCard() {
   }
 
   function confirmDisconnect() {
-    Alert.alert('Desconectar Apple Watch', 'O Gryt para de receber suas corridas do app Saúde.', [
+    Alert.alert('Desconectar Apple Watch', 'O Gryt para de receber suas corridas e de enviar treinos ao relógio.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Desconectar', onPress: () => disconnect(false) },
       { text: 'Desconectar e apagar dados', style: 'destructive', onPress: () => disconnect(true) },
@@ -74,7 +95,10 @@ export default function AppleWatchCard() {
             <View style={styles.dot} />
             <Text style={styles.status}>Conectado</Text>
           </View>
-          <Text style={styles.detail}>✓ Receber corridas</Text>
+          <Text style={styles.detail}>
+            ✓ Receber corridas
+            {isWorkoutKitAvailable() ? `\n${canSend ? '✓' : '✕'} Enviar treinos ao relógio` : ''}
+          </Text>
           <TouchableOpacity style={styles.secondaryButton} onPress={confirmDisconnect} disabled={busy}>
             {busy ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryText}>Desconectar</Text>}
           </TouchableOpacity>
