@@ -126,7 +126,7 @@ export function computeLoad(
 export const TIRED_LEGS_HOURS = 48;
 
 /**
- * Pernas cansadas (ainda não exibido; base para a recomendação de treino): alguma sessão de outro módulo (força) marcada como perna pesada terminou nas últimas 48 h.
+ * Pernas cansadas: alguma sessão de outro módulo (força) marcada como perna pesada terminou nas últimas 48 h.
  * Sem horário de fim, conta o dia: hoje ou ontem.
  */
 export function tiredLegs(
