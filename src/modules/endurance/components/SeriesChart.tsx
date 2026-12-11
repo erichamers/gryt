@@ -51,12 +51,12 @@ export default function SeriesChart({ id, points, height = 70 }: Props) {
         <Svg width={width} height={height}>
           <Defs>
             <LinearGradient id={`g-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.primary} stopOpacity={0.25} />
-              <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
+              <Stop offset="0" stopColor={colors.primaryGraphic} stopOpacity={0.25} />
+              <Stop offset="1" stopColor={colors.primaryGraphic} stopOpacity={0} />
             </LinearGradient>
           </Defs>
           <Path d={paths.area} fill={`url(#g-${id})`} />
-          <Path d={paths.line} fill="none" stroke={colors.primary} strokeWidth={1.6} strokeLinejoin="round" />
+          <Path d={paths.line} fill="none" stroke={colors.primaryGraphic} strokeWidth={1.6} strokeLinejoin="round" />
         </Svg>
       )}
     </View>

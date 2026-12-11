@@ -102,7 +102,7 @@ export default function ActivityDetailScreen() {
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
         ) : (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         )
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   day: headings.dayLine,
   title: headings.screenTitle,
   hero: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.lg, marginBottom: spacing.xl },
-  heroValue: { fontFamily: mono, fontSize: 56, color: colors.primary },
+  heroValue: { fontFamily: mono, fontSize: 56, color: colors.primaryText },
   heroEmpty: { color: colors.textSubtle },
   heroUnit: { fontFamily: mono, fontSize: 20, color: colors.textMuted, marginLeft: spacing.sm },
   grid: {
@@ -218,14 +218,14 @@ const styles = StyleSheet.create({
     marginTop: -spacing.sm,
     marginBottom: spacing.xl,
   },
-  linkText: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary },
+  linkText: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primaryText },
   linkChevron: { fontSize: 22, lineHeight: 24, color: colors.textMuted },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
   cardLabel: {
     ...typography.tiny,
     fontFamily: mono,
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: spacing.md,
   },
   lapRow: {
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   lapHead: { paddingTop: 0 },
   lapHeadText: { color: colors.textSubtle, fontSize: 12, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
-  lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
+  lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primaryText },
   deleteBtn: {
     marginTop: spacing.xxxl,
     borderWidth: 1,

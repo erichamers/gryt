@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   headText: { flex: 1 },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },
   status: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.text, marginTop: 2 },
-  statusGood: { color: colors.primary },
+  statusGood: { color: colors.primaryText },
   last: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, marginTop: 2 },
   ratio: { fontFamily: mono, fontSize: 20, color: colors.text },
   ratioDim: { color: colors.textSubtle },
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
 });
 
 const squareStyle: Record<DayState, object> = StyleSheet.create({
-  done: { backgroundColor: colors.primary },
+  done: { backgroundColor: colors.primaryGraphic },
   missed: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.textSubtle },
-  planned: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primary },
+  planned: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primaryBorder },
   rest: {},
 });

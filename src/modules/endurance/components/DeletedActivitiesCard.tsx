@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { countDeletedActivities } from '../data/activities';
 import { onActivitiesChanged } from '../data/activityEvents';
 
@@ -48,8 +48,9 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: 4,
+    ...labelTag,
   },
   count: { fontFamily: 'DMMono_400Regular', fontSize: 15, color: colors.textMuted },
   chevron: { fontSize: 26, color: colors.textSubtle, marginLeft: spacing.sm },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchInviteLink } from '../../../core/coach';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
@@ -34,7 +34,7 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
                 {link.replace('https://', '')}
               </Text>
             ) : (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.primaryText} />
             )}
           </View>
           <Pressable
@@ -52,7 +52,7 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: spacing.lg,
   },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primary },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   link: {
     height: 52,
     borderWidth: 1,

@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
-import { colors, spacing } from '../theme';
+import { darkColors as colors, spacing } from '../theme';
 import { BackButton } from '../components/BackButton';
 import { PRIMARY_BUTTON_HEIGHT } from '../components/PrimaryButton';
 
@@ -95,7 +95,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
           onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
           {!layouts.length || !area.w ? (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.primaryText} />
           ) : (
             <View style={styles.grid}>
               {layouts.map((k) => {
@@ -115,7 +115,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
                     </View>
                     {on && (
                       <View style={styles.check}>
-                        <Ionicons name="checkmark" size={15} color={colors.background} />
+                        <Ionicons name="checkmark" size={15} color={colors.onPrimary} />
                       </View>
                     )}
                   </Pressable>
@@ -138,7 +138,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
               <Ionicons
                 name={copied ? 'checkmark' : 'copy-outline'}
                 size={22}
-                color={copied ? colors.primary : colors.text}
+                color={copied ? colors.primaryText : colors.text}
               />
             )}
           </Pressable>
@@ -148,10 +148,10 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
             style={({ pressed }) => [styles.share, pressed && styles.pressed]}
           >
             {busy === 'share' ? (
-              <ActivityIndicator color={colors.background} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
-                <Ionicons name="share-outline" size={20} color={colors.background} />
+                <Ionicons name="share-outline" size={20} color={colors.onPrimary} />
                 <Text style={styles.shareText}>Compartilhar</Text>
               </>
             )}
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cellOn: { borderWidth: 2, borderColor: colors.primary },
+  cellOn: { borderWidth: 2, borderColor: colors.primaryBorder },
   preview: { borderRadius: 6, overflow: 'hidden' },
   check: {
     position: 'absolute',
@@ -226,6 +226,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  shareText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background },
+  shareText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.onPrimary },
   pressed: { opacity: 0.7 },
 });

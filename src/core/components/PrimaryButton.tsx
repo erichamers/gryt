@@ -12,4 +12,4 @@ export const primaryButtonStyle = {
   justifyContent: 'center' as const,
 };
 
-export const primaryButtonText = { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.background };
+export const primaryButtonText = { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.onPrimary };

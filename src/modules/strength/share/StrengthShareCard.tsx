@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { colors } from '../../../core/theme';
+import { darkColors as colors } from '../../../core/theme';
 import { DISPLAY, Label, MONO, StatRow, Value, Wordmark, shadow, type Stat } from '../../../core/share/ShareParts';
 import BodyHeatmap from '../components/BodyHeatmap';
 import { exerciseById } from '../domain/catalog';

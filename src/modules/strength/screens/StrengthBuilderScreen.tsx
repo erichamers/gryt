@@ -347,7 +347,7 @@ export default function StrengthBuilderScreen() {
         <View style={styles.topRight}>
           <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
             {saving ? (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.primaryText} />
             ) : (
               <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
             )}
@@ -356,7 +356,7 @@ export default function StrengthBuilderScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ReorderableList
           itemLayoutAnimation={listItemLayout}
@@ -386,7 +386,7 @@ export default function StrengthBuilderScreen() {
                 }}
                 placeholder="NOVO TREINO"
                 placeholderTextColor={colors.textHint}
-                selectionColor={colors.primary}
+                selectionColor={colors.primaryText}
                 maxLength={80}
                 autoCorrect={false}
               />
@@ -529,7 +529,7 @@ export const builderStyles = StyleSheet.create({
     height: 48,
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
   name: { ...headings.screenTitle, paddingVertical: 0 },
   // Altura fixa: no iOS 26 o campo dentro da lista reordenável desenhava o texto acima da caixa (título cortado).
   nameInput: { height: 48 },
@@ -542,7 +542,7 @@ export const builderStyles = StyleSheet.create({
     fontFamily: mono,
     fontSize: 12,
     letterSpacing: 3,
-    color: colors.primary,
+    color: colors.primaryText,
   },
   totalValue: {
     fontFamily: mono,
@@ -594,7 +594,7 @@ export const builderStyles = StyleSheet.create({
   missingThumb: { ...missingStyles.box, width: 44, height: 44, borderRadius: 9 },
   missingName: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
   missingSub: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
-  missingPick: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary },
+  missingPick: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primaryText },
   ctaWrap: {
     position: 'absolute',
     left: spacing.screenHorizontal,
@@ -610,9 +610,9 @@ export const builderStyles = StyleSheet.create({
     ...primaryButtonStyle,
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     backgroundColor: colors.background,
   },
-  ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
 });
 const styles = builderStyles;

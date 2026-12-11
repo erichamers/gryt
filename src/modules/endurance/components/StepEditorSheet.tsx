@@ -12,7 +12,7 @@ import {
   type KeyboardTypeOptions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag } from '../../../core/theme';
 import { maskPace, parsePace } from '../data/athleteProfile';
 import DurationWheel from './DurationWheel';
 import {
@@ -203,7 +203,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                 autoCapitalize="sentences"
                 autoCorrect={false}
                 returnKeyType="done"
-                selectionColor={colors.primary}
+                selectionColor={colors.primaryText}
               />
 
               <Text style={styles.label}>DURAÇÃO</Text>
@@ -246,7 +246,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                     keyboardType="decimal-pad"
                     placeholder="0,00"
                     placeholderTextColor={colors.textHint}
-                    selectionColor={colors.primary}
+                    selectionColor={colors.primaryText}
                   />
                   <Text style={styles.unit}>km</Text>
                 </View>
@@ -276,7 +276,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                     keyboardType={rangeKeyboard}
                     placeholder={f.target === 'pace' ? '0:00' : '0'}
                     placeholderTextColor={colors.textHint}
-                    selectionColor={colors.primary}
+                    selectionColor={colors.primaryText}
                   />
                   <Text style={styles.dash}>–</Text>
                   <TextInput
@@ -286,7 +286,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                     keyboardType={rangeKeyboard}
                     placeholder={f.target === 'pace' ? '0:00' : '0'}
                     placeholderTextColor={colors.textHint}
-                    selectionColor={colors.primary}
+                    selectionColor={colors.primaryText}
                   />
                   <Text style={styles.unit}>{unit}</Text>
                 </View>
@@ -322,7 +322,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -341,12 +341,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: spacing.lg,
   },
-  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary, marginBottom: spacing.sm },
+  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, marginBottom: spacing.sm, ...labelTag },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
   chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: 'DMSans_400Regular', fontSize: 13, color: colors.textMuted },
-  chipTextOn: { color: colors.background },
+  chipTextOn: { color: colors.onPrimary },
   seg: {
     flexDirection: 'row',
     borderWidth: 1,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 9 },
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textMuted },
-  segTextOn: { color: colors.background },
+  segTextOn: { color: colors.onPrimary },
   nameInput: {
     backgroundColor: colors.background,
     borderWidth: 1,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     alignItems: 'center',
   },
-  clockBoxOn: { borderColor: colors.primary },
+  clockBoxOn: { borderColor: colors.primaryBorder },
   clockText: { fontFamily: mono, fontSize: 24, color: colors.text },
   unit: { fontFamily: mono, fontSize: 14, color: colors.textSubtle, marginTop: spacing.sm, minWidth: 28 },
   dash: { fontFamily: mono, fontSize: 18, color: colors.textSubtle, marginTop: spacing.sm },

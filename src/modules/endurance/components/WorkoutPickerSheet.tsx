@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
 import type { StudentRef } from '../../../core/coach';
 import { fetchWorkouts } from '../data/workouts';
@@ -74,7 +74,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
             {onOther ? (
               <other.slot.PickerList day={other!.day} onPicked={other!.onPicked} student={other!.student} />
             ) : workouts === null ? (
-              <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.xxxl }} />
+              <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
             ) : workouts.length === 0 ? (
               <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
             ) : (
@@ -109,8 +109,8 @@ const styles = StyleSheet.create({
   segItem: { paddingVertical: 9, alignItems: 'center' },
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.background },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.onPrimary },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
-  title: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primary },
-  new: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary },
+  title: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
+  new: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primaryText },
   empty: { ...headings.empty, marginTop: 0, marginVertical: spacing.lg },
 });

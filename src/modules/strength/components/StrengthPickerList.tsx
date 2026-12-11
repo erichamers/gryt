@@ -42,7 +42,7 @@ export default function StrengthPickerList({
     }
   }
 
-  if (list === null) return <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.xxxl }} />;
+  if (list === null) return <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
   if (list.length === 0) return <Text style={styles.empty}>Nenhum treino salvo.</Text>;
   return (
     <View>

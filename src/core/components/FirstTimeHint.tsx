@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     transform: [{ rotate: '45deg' }],
   },
-  text: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.background },
+  text: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.onPrimary },
 });

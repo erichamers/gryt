@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import {
   fetchAthleteProfile,
   formatPace,
@@ -143,7 +143,7 @@ export default function AthleteProfileCard() {
       <View style={styles.card}>
         <Text style={styles.cardLabel}>PERFIL DO ATLETA</Text>
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
         ) : (
           <>
             <Field
@@ -177,7 +177,7 @@ export default function AthleteProfileCard() {
             {dirty && (
               <TouchableOpacity style={styles.button} onPress={save} disabled={saving}>
                 {saving ? (
-                  <ActivityIndicator color={colors.background} />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.buttonText}>Salvar</Text>
                 )}
@@ -225,7 +225,7 @@ function Field(props: {
           placeholderTextColor={colors.textMuted}
           keyboardType={props.keyboardType}
           maxLength={5}
-          selectionColor={colors.primary}
+          selectionColor={colors.primaryText}
         />
         <Text style={styles.unit}>{props.unit}</Text>
       </View>
@@ -244,8 +244,9 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: spacing.sm,
+    ...labelTag,
   },
   field: {
     flexDirection: 'row',
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent', // sublinhado só aparece ao editar (verde)
     paddingBottom: 2,
   },
-  inputRowFocused: { borderBottomColor: colors.primary },
+  inputRowFocused: { borderBottomColor: colors.primaryBorder },
   input: {
     ...typography.mono,
     color: colors.text,

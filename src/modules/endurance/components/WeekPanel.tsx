@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, type ViewToken } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
 import { withManualDone } from '../domain/done';
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.md, marginHorizontal: -INSET },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.md },
-  cardLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary },
+  cardLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primaryText, ...labelTag },
   range: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle },
   statsRow: { flexDirection: 'row' },
   statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
@@ -267,10 +267,10 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, alignItems: 'center' },
   barPressed: { opacity: 0.5 },
   barTrack: { height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
-  bar: { width: 14, borderRadius: 3, backgroundColor: colors.primary },
-  barPlanned: { width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primary },
-  barDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  bar: { width: 14, borderRadius: 3, backgroundColor: colors.primaryGraphic },
+  barPlanned: { width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },
+  barDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic },
   barEmpty: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.border },
   barLabel: { fontFamily: mono, fontSize: 11, color: colors.textSubtle, marginTop: spacing.xs },
-  barLabelToday: { color: colors.primary },
+  barLabelToday: { color: colors.primaryText },
 });

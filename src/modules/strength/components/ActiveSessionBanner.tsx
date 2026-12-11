@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag } from '../../../core/theme';
 import { useActiveSession } from '../data/active';
 import { formatClock } from '../domain/stats';
 
@@ -39,12 +39,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 3, color: colors.primary },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
   clock: { fontFamily: 'DMMono_400Regular', fontSize: 16, color: colors.text },
 });

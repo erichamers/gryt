@@ -99,7 +99,7 @@ export default function BugReportScreen() {
           onChangeText={setText}
           placeholder="O que aconteceu?"
           placeholderTextColor={colors.textSubtle}
-          selectionColor={colors.primary}
+          selectionColor={colors.primaryText}
           multiline
           textAlignVertical="top"
           autoFocus

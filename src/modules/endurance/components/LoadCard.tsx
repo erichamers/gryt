@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag, isLight } from '../../../core/theme';
 import { CALIBRATION_DAYS, STATUS_INFO, STATUS_ORDER, type LoadSummary } from '../domain/load';
 
 const mono = 'DMMono_400Regular';
@@ -32,9 +32,13 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
         <View style={styles.status}>
           <View style={styles.statusLine}>
             <View style={styles.statusLeft}>
-              <Text style={[styles.statusName, load.calibrating && { color: colors.text }]}>
-                {load.calibrating ? 'CALIBRANDO' : STATUS_INFO[load.status].name}
-              </Text>
+              <View>
+                {/* No tema claro o status ganha marca-texto neon (o verde não tem contraste como texto). */}
+                {isLight() && !load.calibrating ? <View style={styles.marker} /> : null}
+                <Text style={[styles.statusName, load.calibrating && { color: colors.text }]}>
+                  {load.calibrating ? 'CALIBRANDO' : STATUS_INFO[load.status].name}
+                </Text>
+              </View>
               {tiredLegs ? (
                 <Pressable
                   onPress={() => setLegsInfo(true)}
@@ -142,7 +146,7 @@ function InfoSheet({
               <View style={styles.item}>
                 <View style={[styles.itemDot, styles.segOn]} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemName, { color: colors.primary }]}>
+                  <Text style={[styles.itemName, { color: colors.primaryText }]}>
                     CALIBRANDO
                     <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
                   </Text>
@@ -156,7 +160,7 @@ function InfoSheet({
                 <View key={s} style={styles.item}>
                   <View style={[styles.itemDot, on && styles.segOn]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.itemName, on && { color: colors.primary }]}>
+                    <Text style={[styles.itemName, on && { color: colors.primaryText }]}>
                       {STATUS_INFO[s].name}
                       <Text style={styles.itemRange}>{'  '}{STATUS_INFO[s].range}</Text>
                     </Text>
@@ -168,7 +172,7 @@ function InfoSheet({
             <View style={styles.item}>
               <View style={[styles.itemDot, styles.segOn]} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.itemName, { color: colors.primary }]}>PERNAS CANSADAS</Text>
+                <Text style={[styles.itemName, { color: colors.primaryText }]}>PERNAS CANSADAS</Text>
                 <Text style={styles.itemText}>
                   Força pesada de pernas nas últimas 48 h. Tiros e limiar tendem a render menos.
                 </Text>
@@ -183,7 +187,7 @@ function InfoSheet({
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
-  cardLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  cardLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   statsRow: { flexDirection: 'row' },
   statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
   statDim: { color: colors.textSubtle },
@@ -195,7 +199,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   statusLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statusName: { fontFamily: display, fontSize: 32, letterSpacing: 1, color: colors.primary },
+  marker: { position: 'absolute', left: -3, right: -3, bottom: 4, height: 13, backgroundColor: colors.primary },
+  statusName: { fontFamily: display, fontSize: 32, letterSpacing: 1, color: colors.primaryText },
   infoButton: {
     width: 22,
     height: 22,
@@ -208,7 +213,7 @@ const styles = StyleSheet.create({
   infoText: { fontFamily: mono, fontSize: 12, lineHeight: 14, color: colors.textMuted },
   bar: { flexDirection: 'row', gap: 4, marginTop: spacing.sm },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  segOn: { backgroundColor: colors.primary },
+  segOn: { backgroundColor: colors.primaryGraphic },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   endText: { fontFamily: mono, fontSize: 9, letterSpacing: 1, color: colors.textSubtle },
   statusLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 4 },
@@ -221,7 +226,7 @@ const styles = StyleSheet.create({
   },
   legsText: { fontFamily: mono, fontSize: 10, letterSpacing: 1, color: colors.textMuted },
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,

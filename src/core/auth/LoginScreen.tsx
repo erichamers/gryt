@@ -4,7 +4,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Pla
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { isAppleCanceled, signInWithApple, signInWithGoogle } from './auth';
-import { colors, spacing, typography } from '../theme';
+import { darkColors as colors, spacing, typography } from '../theme';
 import { Logo } from '../components/Logo';
 
 export default function LoginScreen() {

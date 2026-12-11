@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   time: { fontFamily: mono, fontSize: 14, color: colors.textSubtle },
   chart: { marginTop: spacing.md, marginBottom: spacing.sm },
   foot: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle },
-  done: { color: colors.primary },
+  done: { color: colors.primaryText },
 });

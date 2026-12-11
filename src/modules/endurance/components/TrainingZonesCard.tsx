@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { formatPace, type ZoneMethods } from '../data/athleteProfile';
 import {
   HR_METHODS,
@@ -138,7 +138,7 @@ function Section<T extends string>(props: {
       {props.unsaved && (
         <TouchableOpacity style={styles.button} onPress={props.onSave} disabled={props.saving}>
           {props.saving ? (
-            <ActivityIndicator color={colors.background} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>Salvar</Text>
           )}
@@ -168,17 +168,17 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.xxxl,
   },
-  cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primary },
+  cardLabel: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 2, color: colors.primaryText, ...labelTag },
   sectionHeader: { marginBottom: spacing.sm, gap: spacing.md },
   extra: { ...typography.tiny, fontFamily: 'DMMono_400Regular', letterSpacing: 1, color: colors.text, marginTop: 2 },
   segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: 'hidden' },
   segmentItem: { height: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   segmentItemActive: { backgroundColor: colors.primary },
   segmentText: { ...typography.tiny, color: colors.textMuted, textAlign: 'center' },
-  segmentTextActive: { color: colors.background },
+  segmentTextActive: { color: colors.onPrimary },
   row: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: spacing.sm + 2 },
   rowBorder: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  zoneId: { ...typography.small, fontFamily: 'DMMono_500Medium', color: colors.primary, width: 40 },
+  zoneId: { ...typography.small, fontFamily: 'DMMono_500Medium', color: colors.primaryText, width: 40 },
   zoneName: { ...typography.small, color: colors.text, flex: 1 },
   range: { ...typography.small, fontFamily: 'DMMono_400Regular', color: colors.text },
   unit: {

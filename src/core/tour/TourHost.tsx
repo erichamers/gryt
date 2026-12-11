@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../theme';
+import { colors, headings, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
 import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
 
@@ -181,7 +181,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
               height: hole.h,
               borderRadius: RADIUS,
               borderWidth: 2,
-              borderColor: colors.primary,
+              borderColor: colors.primaryBorder,
             }}
           />
         </>
@@ -217,7 +217,7 @@ const mono = 'DMMono_400Regular';
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', backgroundColor: DIM },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
-  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   title: { ...headings.screenTitle, marginTop: spacing.xs },
   welcomeText: { fontFamily: 'DMSans_300Light', fontSize: 16, lineHeight: 23, color: colors.textMuted, marginTop: spacing.sm },
   notNow: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
@@ -247,11 +247,11 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   arrow: { position: 'absolute', width: 14, height: 14, backgroundColor: colors.primary, transform: [{ rotate: '45deg' }] },
-  bubbleText: { fontFamily: 'DMSans_500Medium', fontSize: 16, lineHeight: 22, color: colors.background },
+  bubbleText: { fontFamily: 'DMSans_500Medium', fontSize: 16, lineHeight: 22, color: colors.onPrimary },
   bubbleRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
-  count: { fontFamily: mono, fontSize: 13, letterSpacing: 1, color: colors.background },
+  count: { fontFamily: mono, fontSize: 13, letterSpacing: 1, color: colors.onPrimary },
   skip: { marginLeft: 'auto', marginRight: spacing.lg },
   skipText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: 'rgba(0,0,0,0.6)' },
   next: { backgroundColor: colors.background, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14 },
-  nextText: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primary },
+  nextText: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primaryText },
 });

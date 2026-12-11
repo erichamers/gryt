@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { G, Polyline as SvgPolyline } from 'react-native-svg';
-import { colors } from '../../../core/theme';
+import { darkColors as colors } from '../../../core/theme';
 import { Label, MONO, StatRow, Value, Wordmark, shadow, type Stat } from '../../../core/share/ShareParts';
 import type { ActivityDetail, Lap } from '../data/activities';
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';

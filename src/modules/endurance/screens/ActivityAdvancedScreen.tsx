@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
 import SeriesChart from '../components/SeriesChart';
 import { fetchActivity, fetchAdvancedData, type ActivityDetail } from '../data/activities';
 import { fetchAthleteProfile } from '../data/athleteProfile';
@@ -70,7 +70,7 @@ export default function ActivityAdvancedScreen() {
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
         ) : (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         )
       ) : (
         <Content data={data} zones={zones} bottom={insets.bottom} />
@@ -308,7 +308,7 @@ function Laps({ data }: { data: AdvancedData }) {
             <Text style={[styles.lapCell, styles.lapIndex]}>{l.index}</Text>
             <Text style={styles.lapCell}>{formatKm(l.distanceM)}</Text>
             <Text style={styles.lapCell}>{formatDuration(l.timerS)}</Text>
-            <Text style={[styles.lapCell, styles.lapPace, l.index === fastest && { color: colors.highlight }]}>
+            <Text style={[styles.lapCell, styles.lapPace, l.index === fastest && { color: colors.highlightText }]}>
               {formatPaceFromSpeed(l.speedMps)}
             </Text>
             <Text style={styles.lapCell}>{int(l.avgHr) ?? '—'}</Text>
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: headings.dayLine,
   title: { ...headings.screenTitle, marginBottom: spacing.lg },
-  section: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primary, marginBottom: 10, marginLeft: 2 },
+  section: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primaryText, marginBottom: 10, marginLeft: 2, ...labelTag },
   card: { backgroundColor: colors.surface, borderRadius: 12, marginBottom: spacing.xxl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: spacing.sm },
   stat: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
@@ -347,12 +347,12 @@ const styles = StyleSheet.create({
   zoneId: { width: 34, fontFamily: mono, fontSize: 13, color: colors.textMuted },
   zoneRange: { width: 74, fontFamily: mono, fontSize: 12, color: colors.textSubtle },
   zoneTrack: { flex: 1, height: 10, backgroundColor: colors.surfaceAlt, borderRadius: 5, marginHorizontal: 10, overflow: 'hidden' },
-  zoneFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 5 },
+  zoneFill: { height: '100%', backgroundColor: colors.primaryGraphic, borderRadius: 5 },
   zoneTime: { width: 52, textAlign: 'right', fontFamily: mono, fontSize: 13, color: colors.text },
   lapRow: { flexDirection: 'row', paddingVertical: spacing.sm },
   lapHead: { paddingTop: 0 },
   lapPace: { flex: 1.3 },
   lapHeadText: { color: colors.textSubtle, fontSize: 11, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 14, color: colors.text, textAlign: 'right' },
-  lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primary },
+  lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primaryText },
 });

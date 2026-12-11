@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Updates from 'expo-updates';
-import { colors } from '../../../core/theme';
+import { colors, isLight } from '../../../core/theme';
 import RouteTrace from './RouteTrace';
 import { GOOGLE_DARK_STYLE } from './googleDarkStyle';
 
@@ -51,8 +51,8 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
         provider={isAndroid ? PROVIDER_GOOGLE : undefined}
-        customMapStyle={isAndroid ? GOOGLE_DARK_STYLE : undefined}
-        userInterfaceStyle="dark"
+        customMapStyle={isAndroid && !isLight() ? GOOGLE_DARK_STYLE : undefined}
+        userInterfaceStyle={isLight() ? 'light' : 'dark'}
         mapType={isAndroid ? 'standard' : 'mutedStandard'}
         showsPointsOfInterest={false}
         showsBuildings={false}
@@ -100,7 +100,7 @@ function veil(r: { latitude: number; longitude: number; latitudeDelta: number; l
 
 const styles = StyleSheet.create({
   box: { borderRadius: 12, overflow: 'hidden', marginBottom: 20, backgroundColor: colors.surface },
-  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.primary },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.primaryBorder },
   start: { backgroundColor: colors.primary },
   end: { backgroundColor: colors.background },
 });

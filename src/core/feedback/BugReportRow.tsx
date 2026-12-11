@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
   },
   chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
 });

@@ -3,6 +3,7 @@ import { DeletedActivitiesScreen } from '../modules/endurance';
 import BugReportScreen from '../core/feedback/BugReportScreen';
 import ProfileTab from './ProfileTab';
 import { CoachDetailScreen } from '../modules/coach';
+import { colors } from '../core/theme';
 
 export type ProfileStackParamList = {
   Profile: undefined;
@@ -16,7 +17,7 @@ const Stack = createNativeStackNavigator<ProfileStackParamList>();
 // Aba Perfil: perfil + telas que abrem a partir dele.
 export default function ProfileStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="Profile" component={ProfileTab} />
       <Stack.Screen name="DeletedActivities" component={DeletedActivitiesScreen} />
       <Stack.Screen name="BugReport" component={BugReportScreen} />

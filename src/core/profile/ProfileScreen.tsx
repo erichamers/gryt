@@ -7,6 +7,7 @@ import { deleteAccount, signOut } from '../auth/auth';
 import { colors, headings, spacing, typography } from '../theme';
 import BugReportRow from '../feedback/BugReportRow';
 import TourRow from '../tour/TourRow';
+import AppearanceCard from './AppearanceCard';
 import { useTourScroll } from '../tour/tour';
 import { onBugReported } from '../feedback/bugReport';
 
@@ -53,6 +54,7 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
 
       {children}
 
+      <AppearanceCard />
       <TourRow />
       <BugReportRow />
 
@@ -169,7 +171,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  avatarInitials: { fontFamily: 'BebasNeue_400Regular', fontSize: 32, color: colors.primary, letterSpacing: 1 },
+  avatarInitials: { fontFamily: 'BebasNeue_400Regular', fontSize: 32, color: colors.primaryText, letterSpacing: 1 },
   signOutButton: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
   signOutText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
   deleteButton: {
@@ -196,7 +198,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toastText: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  toastCheck: { fontSize: 16, color: colors.primary },
+  toastCheck: { fontSize: 16, color: colors.primaryText },
   version: {
     fontFamily: 'DMMono_400Regular',
     fontSize: 11,

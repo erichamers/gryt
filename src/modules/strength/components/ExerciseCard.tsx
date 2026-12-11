@@ -61,7 +61,7 @@ export default function ExerciseCard(p: Props) {
         </View>
         {live ? (
           <Text
-            style={[styles.progress, complete && { color: colors.primary }, done === 0 && { color: colors.textSubtle }]}
+            style={[styles.progress, complete && { color: colors.primaryText }, done === 0 && { color: colors.textSubtle }]}
           >
             {done}/{total}
             {complete ? ' ✓' : ''}
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     overflow: 'hidden',
   },
-  cardOpen: { borderColor: colors.primary },
+  cardOpen: { borderColor: colors.primaryBorder },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headText: { flex: 1 },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },

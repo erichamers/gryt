@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import StudentsScreen, { type StudentCardType } from '../screens/StudentsScreen';
+import { colors } from '../../../core/theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -8,7 +9,7 @@ export function makeCoachStack(Card: StudentCardType) {
   const Students = () => <StudentsScreen Card={Card} />;
   return function CoachStack() {
     return (
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="Students" component={Students} />
       </Stack.Navigator>
     );

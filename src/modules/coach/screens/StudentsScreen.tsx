@@ -68,14 +68,14 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
               await load();
               setRefreshing(false);
             }}
-            tintColor={colors.primary}
+            tintColor={colors.primaryText}
           />
         }
       >
         <View style={styles.header}>
           <Text style={styles.title}>ALUNOS</Text>
           <Pressable style={styles.plus} onPress={() => setInviting(true)} hitSlop={8} accessibilityLabel="Convidar aluno">
-            <Ionicons name="add" size={26} color={colors.background} />
+            <Ionicons name="add" size={26} color={colors.onPrimary} />
           </Pressable>
         </View>
 
@@ -87,7 +87,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
             onChangeText={setQuery}
             placeholder="Buscar"
             placeholderTextColor={colors.textSubtle}
-            selectionColor={colors.primary}
+            selectionColor={colors.primaryText}
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
@@ -96,7 +96,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
         </View>
 
         {students === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>
             {failed ? 'Não foi possível carregar.' : query.trim() ? 'Nenhum aluno encontrado.' : 'Nenhum aluno.'}

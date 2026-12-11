@@ -27,7 +27,7 @@ export default function StrengthLibraryList() {
     }, []),
   );
 
-  if (list === null) return <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />;
+  if (list === null) return <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />;
   if (list.length === 0)
     return <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>;
 

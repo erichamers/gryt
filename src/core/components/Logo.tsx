@@ -17,7 +17,7 @@ export function Logo({ size = 36 }: { size?: number }) {
       accessibilityRole="header"
       accessibilityLabel="Gryt"
     >
-      GR<Text style={{ color: colors.primary }}>Y</Text>T
+      GR<Text style={{ color: colors.primaryText }}>Y</Text>T
     </Text>
   );
 }

@@ -78,7 +78,7 @@ export default function RootTabs() {
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
-          tabBarActiveTintColor: colors.primary,
+          tabBarActiveTintColor: colors.primaryText,
           tabBarInactiveTintColor: colors.textSubtle,
           tabBarStyle: {
             backgroundColor: colors.surface,

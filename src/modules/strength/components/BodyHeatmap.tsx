@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 import type { Muscle } from '../domain/types';
+import { isLight } from '../../../core/theme';
 
 // Corpo de frente e de costas com os músculos trabalhados: quanto mais séries, mais forte o verde.
-const SHADES = ['#16521F', '#22A23A', '#3DFF5C'];
+const SHADES = isLight() ? ['#B9F5C4', '#3DFF5C', '#1A9E3A'] : ['#16521F', '#22A23A', '#3DFF5C'];
 // Tudo que não foi treinado (cabeça, mãos, pés etc.) fica no mesmo cinza.
-const BASE = '#3f3f3f';
+const BASE = isLight() ? '#D6D6D6' : '#3f3f3f';
 // A biblioteca traz cor própria em algumas partes (rosto, cabelo); pintamos todas explicitamente.
 const ALL_PARTS = [
   'abs',

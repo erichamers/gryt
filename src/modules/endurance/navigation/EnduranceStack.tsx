@@ -9,9 +9,10 @@ import WorkoutBuilderScreen from '../screens/WorkoutBuilderScreen';
 import WorkoutLibraryScreen from '../screens/WorkoutLibraryScreen';
 import ImportScreen from '../screens/ImportScreen';
 import ImportReviewScreen from '../screens/ImportReviewScreen';
+import { colors } from '../../../core/theme';
 
 const Stack = createNativeStackNavigator<EnduranceStackParamList>();
-const screenOptions = { headerShown: false, contentStyle: { backgroundColor: '#000' } };
+const screenOptions = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
 
 // Aba Home: resumo do dia e da semana.
 export function EnduranceTodayStack() {

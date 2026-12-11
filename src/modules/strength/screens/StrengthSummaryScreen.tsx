@@ -70,7 +70,7 @@ export default function StrengthSummaryScreen() {
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }
@@ -242,7 +242,7 @@ function SummaryRow({
             <Text style={styles.rowName} numberOfLines={1}>
               {ex.name}
             </Text>
-            <Text style={[styles.rowRight, record && { color: colors.highlight }]}>{right}</Text>
+            <Text style={[styles.rowRight, record && { color: colors.highlightText }]}>{right}</Text>
           </View>
           {open ? (
             <Animated.View entering={expandIn} exiting={expandOut} style={styles.sets}>
@@ -271,7 +271,7 @@ function SummaryRow({
           <Text style={styles.rowName} numberOfLines={1}>
             {ex.name}
           </Text>
-          <Text style={[styles.rowRight, record && { color: colors.highlight }]}>{right}</Text>
+          <Text style={[styles.rowRight, record && { color: colors.highlightText }]}>{right}</Text>
         </View>
         {open ? (
           <Animated.View entering={expandIn} exiting={expandOut} style={styles.sets}>
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  statLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primary },
+  statLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primaryText },
   statValue: { fontFamily: mono, fontSize: 18, color: colors.text, marginLeft: spacing.sm, flexShrink: 1 },
   row: {
     paddingVertical: 15,

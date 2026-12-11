@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
 const RPE_LABELS: Record<number, string> = {
@@ -50,9 +50,9 @@ export default function RpeSheet({ visible, initial, action, onSave, onClose }: 
             step={1}
             value={rpe}
             onValueChange={(v) => setRpe(Math.round(v))}
-            minimumTrackTintColor={colors.primary}
+            minimumTrackTintColor={colors.primaryText}
             maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.primary}
+            thumbTintColor={colors.primaryText}
           />
           <View style={styles.ends}>
             <Text style={styles.end}>LEVE</Text>
@@ -71,7 +71,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: spacing.lg,
   },
-  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
-  value: { fontFamily: mono, fontSize: 64, color: colors.primary, textAlign: 'center', marginTop: spacing.md },
+  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
+  value: { fontFamily: mono, fontSize: 64, color: colors.primaryText, textAlign: 'center', marginTop: spacing.md },
   word: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.textMuted, textAlign: 'center' },
   slider: { width: '100%', height: 40, marginTop: spacing.lg },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xl },

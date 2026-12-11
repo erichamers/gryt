@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import {
   connectHealthConnect,
@@ -70,7 +70,7 @@ export default function HealthConnectCard() {
       <Text style={styles.cardLabel}>SAMSUNG HEALTH</Text>
       <Text style={styles.subtitle}>Xiaomi, Amazfit, Polar e outros</Text>
       {connected === null ? (
-        <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
       ) : connected ? (
         <>
           <View style={styles.statusRow}>
@@ -85,7 +85,7 @@ export default function HealthConnectCard() {
       ) : (
         <TouchableOpacity style={styles.button} onPress={connect} disabled={busy}>
           {busy ? (
-            <ActivityIndicator color={colors.background} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>Conectar Samsung Health</Text>
           )}
@@ -107,8 +107,9 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: spacing.sm,
+    ...labelTag,
   },
   subtitle: { ...typography.small, color: colors.textMuted, marginTop: -spacing.xs, marginBottom: spacing.sm },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },

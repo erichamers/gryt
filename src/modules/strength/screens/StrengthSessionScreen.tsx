@@ -93,7 +93,7 @@ export default function StrengthSessionScreen() {
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }
@@ -217,7 +217,7 @@ export default function StrengthSessionScreen() {
         <View style={builderStyles.topRight}>
           <Pressable onPress={finish} disabled={finishing} hitSlop={12}>
             {finishing ? (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.primaryText} />
             ) : (
               <Text style={builderStyles.save}>Finalizar</Text>
             )}
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     borderRadius: 16,
     paddingHorizontal: 18,
     paddingVertical: 12,
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     fontFamily: mono,
     fontSize: 12,
     letterSpacing: 3,
-    color: colors.primary,
+    color: colors.primaryText,
   },
   restClock: { fontFamily: mono, fontSize: 30, color: colors.text },
   restBtns: { flexDirection: 'row', gap: spacing.lg },

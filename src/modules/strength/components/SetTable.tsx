@@ -67,7 +67,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 placeholder={live ? formatKg(plan?.kg ?? null) : ''}
                 placeholderTextColor={colors.textSubtle}
                 keyboardType="decimal-pad"
-                selectionColor={colors.primary}
+                selectionColor={colors.primaryText}
                 selectTextOnFocus
                 maxLength={6}
               />
@@ -83,7 +83,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 placeholder={live && plan?.reps != null ? String(plan.reps) : ''}
                 placeholderTextColor={colors.textSubtle}
                 keyboardType="number-pad"
-                selectionColor={colors.primary}
+                selectionColor={colors.primaryText}
                 selectTextOnFocus
                 maxLength={3}
               />
@@ -105,7 +105,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                   }}
                   style={[styles.check, s.done && styles.checkOn]}
                 >
-                  {s.done ? <Ionicons name="checkmark" size={20} color={colors.background} /> : null}
+                  {s.done ? <Ionicons name="checkmark" size={20} color={colors.onPrimary} /> : null}
                 </Pressable>
               ) : (
                 <Pressable
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 0,
   },
-  inputDone: { backgroundColor: 'transparent', color: colors.primary },
+  inputDone: { backgroundColor: 'transparent', color: colors.primaryText },
   check: {
     width: 34,
     height: 34,

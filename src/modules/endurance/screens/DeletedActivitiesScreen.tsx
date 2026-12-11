@@ -45,7 +45,7 @@ export default function DeletedActivitiesScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Corridas excluídas</Text>
       {items === null ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : items.length === 0 ? (
         <Text style={styles.empty}>Nenhuma corrida excluída.</Text>
       ) : (
@@ -104,13 +104,13 @@ const styles = StyleSheet.create({
   name: { ...typography.label, color: colors.text },
   restore: {
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     borderRadius: 10,
     paddingVertical: 7,
     paddingHorizontal: spacing.md,
     marginLeft: spacing.sm,
   },
-  restoreText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.primary },
+  restoreText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.primaryText },
   metrics: { flexDirection: 'row' },
   metricValue: { fontFamily: mono, fontSize: 18, color: colors.text },
   metricUnit: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, marginTop: 2 },

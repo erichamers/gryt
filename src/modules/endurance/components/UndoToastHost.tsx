@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   text: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  undo: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primary },
+  undo: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primaryText },
 });

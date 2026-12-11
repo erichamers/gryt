@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import { BackButton } from '../../../core/components/BackButton';
 import { fetchMyCoach, leaveCoach, type Person } from '../../../core/coach';
 import { formatDayLine } from '../../../core/format/dayLine';
@@ -48,7 +48,7 @@ export default function CoachDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
       {!coach ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + spacing.xl }}>
           <View style={styles.center}>
@@ -73,7 +73,7 @@ function localDay(iso: string): string {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxxl },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primary, marginTop: spacing.xl },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
   deleteBtn: {
     borderWidth: 1,

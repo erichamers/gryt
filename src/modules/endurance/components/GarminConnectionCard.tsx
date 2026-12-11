@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { connectGarmin, disconnectGarmin, fetchGarminConnection, type GarminConnection } from '../data/garmin';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 
@@ -71,7 +71,7 @@ export default function GarminConnectionCard() {
     <View style={styles.card}>
       <Text style={styles.cardLabel}>GARMIN</Text>
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
       ) : connection ? (
         <>
           <View style={styles.statusRow}>
@@ -95,7 +95,7 @@ export default function GarminConnectionCard() {
         <>
           <TouchableOpacity style={styles.button} onPress={connect} disabled={busy}>
             {busy ? (
-              <ActivityIndicator color={colors.background} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>Conectar Garmin</Text>
             )}
@@ -118,8 +118,9 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: spacing.sm,
+    ...labelTag,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: spacing.sm },

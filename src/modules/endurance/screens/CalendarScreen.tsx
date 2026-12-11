@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
@@ -269,7 +269,7 @@ export default function CalendarScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
       >
         {student ? (
           <>
@@ -320,7 +320,7 @@ export default function CalendarScreen() {
             }}
             hitSlop={8}
           >
-            <Ionicons name="add" size={22} color={colors.background} />
+            <Ionicons name="add" size={22} color={colors.onPrimary} />
           </Pressable>
           </TourTarget>
           {hint.show ? (
@@ -352,7 +352,7 @@ export default function CalendarScreen() {
         ))}
         {other ? <other.DayItems day={selected} reloadKey={reloadKey} student={student} /> : null}
         {activities === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
           dayPlanned.length || otherDone.some((e) => e.day === selected) ? null : (
             <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
@@ -409,7 +409,7 @@ function Threshold({ value, label }: { value: number | string | null | undefined
 const styles = StyleSheet.create({
   studentName: { ...headings.screenTitle, marginBottom: spacing.lg },
   thresholds: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
-  cardLabel: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  cardLabel: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   thresholdRow: { flexDirection: 'row' },
   thresholdValue: { fontFamily: 'DMMono_400Regular', fontSize: 20, color: colors.text },
   thresholdLabel: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
   },
   plus: {
     width: 32,

@@ -13,6 +13,7 @@ import {
 import RootTabs from './RootTabs';
 import { ENDURANCE_STUDENT_SCREENS } from '../modules/endurance';
 import { AcceptInviteScreen } from '../modules/coach';
+import { colors } from '../core/theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -42,7 +43,7 @@ export default function RootStack() {
   const strength = useFeature('strength');
   return (
     <ModuleSlotsProvider value={strength ? STRENGTH_SLOTS : NO_SLOTS}>
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="Tabs" component={RootTabs} />
         {/* Treinador: calendário e telas de corrida de um aluno. Aluno: aceitar convite. */}
         {ENDURANCE_STUDENT_SCREENS.map((s) => (

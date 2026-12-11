@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../theme';
+import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -149,7 +149,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
             onPress={confirm}
           >
             {busy ? (
-              <ActivityIndicator color={colors.background} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.btnText}>
                 {days.length > 1 ? `Agendar ${days.length} dias` : 'Agendar'}
@@ -167,7 +167,7 @@ const CIRCLE = 36;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
-  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.md },
   month: { flex: 1, fontFamily: 'BebasNeue_400Regular', fontSize: 30, color: colors.text, letterSpacing: 1 },
@@ -192,8 +192,8 @@ const styles = StyleSheet.create({
   circleOn: { backgroundColor: colors.primary },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },
   dayOff: { color: colors.textHint },
-  dayToday: { color: colors.primary },
-  dayOn: { color: colors.background },
+  dayToday: { color: colors.primaryText },
+  dayOn: { color: colors.onPrimary },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,
 });

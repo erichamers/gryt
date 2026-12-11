@@ -209,7 +209,7 @@ export default function ImportScreen() {
           textAlignVertical="top"
           placeholder="Cole aqui o treino"
           placeholderTextColor={colors.textSubtle}
-          selectionColor={colors.primary}
+          selectionColor={colors.primaryText}
           editable={!reading}
         />
       )}
@@ -226,7 +226,7 @@ export default function ImportScreen() {
         disabled={!canRead}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canRead && !reading && { opacity: 0.35 }]}
       >
-        {reading ? <ActivityIndicator color={colors.background} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
+        {reading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
       </Pressable>
     </KeyboardAvoidingView>
   );

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { colors, spacing } from '../../../core/theme';
+import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchMyCoach, type Person } from '../../../core/coach';
 import Avatar from './Avatar';
 
@@ -36,7 +36,7 @@ export default function CoachProfileSection() {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },
   chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle },

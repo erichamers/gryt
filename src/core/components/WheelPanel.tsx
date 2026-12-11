@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, isLight } from '../theme';
 
 // Painel que sobe da parte de baixo da tela, como o teclado do sistema, com rodinhas nativas
 // do iOS (UIPickerView). Usado no tempo da etapa e no número de repetições.
@@ -67,8 +67,8 @@ export function WheelColumn(props: {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  // Mesmo cinza do teclado escuro do iOS.
-  panel: { backgroundColor: '#1C1C1E', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#3A3A3C' },
+  // Mesmo cinza do teclado do iOS (escuro ou claro, conforme o tema).
+  panel: { backgroundColor: isLight() ? '#D1D3D9' : '#1C1C1E', borderTopWidth: StyleSheet.hairlineWidth, borderColor: isLight() ? '#B5B5B5' : '#3A3A3C' },
   toolbar: {
     height: 44,
     flexDirection: 'row',
@@ -76,9 +76,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: '#3A3A3C',
+    borderColor: isLight() ? '#B5B5B5' : '#3A3A3C',
   },
-  ok: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  ok: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
   destructive: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   row: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8 },
   col: { flex: 1, maxWidth: 200, flexDirection: 'row', alignItems: 'center' },

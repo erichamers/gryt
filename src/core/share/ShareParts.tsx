@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { colors } from '../theme';
+import { darkColors as colors } from '../theme';
 
 // Peças das artes de compartilhamento (corrida e força): tudo desenhado numa largura de referência de 360
 // e escalado por `u`. Fundo transparente, rótulos verdes, números brancos e sombra para destacar sobre a foto.
@@ -21,7 +21,7 @@ export function Label({ text, u, size = 11 }: { text: string; u: number; size?: 
     <Text
       style={[
         shadow(u, true),
-        { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primary },
+        { fontFamily: 'DMMono_500Medium', fontSize: size * u, letterSpacing: 2.5 * u, color: colors.primaryText },
       ]}
     >
       {text}
@@ -63,7 +63,7 @@ export function Wordmark({ u }: { u: number }) {
         { fontFamily: DISPLAY, fontSize: fs, lineHeight: fs * 1.05, letterSpacing: fs * 0.02, color: colors.text },
       ]}
     >
-      GR<Text style={{ color: colors.primary }}>Y</Text>T
+      GR<Text style={{ color: colors.primaryText }}>Y</Text>T
     </Text>
   );
 }

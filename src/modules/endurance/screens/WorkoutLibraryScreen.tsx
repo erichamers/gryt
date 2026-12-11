@@ -65,7 +65,7 @@ export default function WorkoutLibraryScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
       >
         <TourTarget id="library-add">
         <View style={styles.header}>
@@ -75,7 +75,7 @@ export default function WorkoutLibraryScreen() {
             onPress={() => (other && showOther ? other.onAdd(navigation) : setAdding(true))}
             hitSlop={8}
           >
-            <Ionicons name="add" size={26} color={colors.background} />
+            <Ionicons name="add" size={26} color={colors.onPrimary} />
           </Pressable>
         </View>
 
@@ -100,7 +100,7 @@ export default function WorkoutLibraryScreen() {
         {other && showOther ? (
           <other.List />
         ) : workouts === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : workouts.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (
@@ -172,7 +172,7 @@ function AddOption({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.option, pressed && { opacity: 0.6 }]}>
       <View style={styles.optionIcon}>
-        <Ionicons name={icon} size={22} color={accent ? colors.primary : colors.text} />
+        <Ionicons name={icon} size={22} color={accent ? colors.primaryText : colors.text} />
       </View>
       <Text style={styles.optionText}>{label}</Text>
     </Pressable>
@@ -181,7 +181,7 @@ function AddOption({
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
@@ -227,6 +227,6 @@ const styles = StyleSheet.create({
   segItem: { paddingVertical: 9, alignItems: 'center' },
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.background },
+  segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.onPrimary },
   empty: headings.empty,
 });

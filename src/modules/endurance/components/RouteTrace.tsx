@@ -19,7 +19,7 @@ export default function RouteTrace({ route, height = 220 }: { route: [number, nu
           <Polyline
             points={toSvgPoints(proj.points)}
             fill="none"
-            stroke={colors.primary}
+            stroke={colors.primaryGraphic}
             strokeWidth={3}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -29,10 +29,10 @@ export default function RouteTrace({ route, height = 220 }: { route: [number, nu
             cy={proj.end[1]}
             r={5}
             fill={colors.background}
-            stroke={colors.primary}
+            stroke={colors.primaryGraphic}
             strokeWidth={2}
           />
-          <Circle cx={proj.start[0]} cy={proj.start[1]} r={5} fill={colors.primary} />
+          <Circle cx={proj.start[0]} cy={proj.start[1]} r={5} fill={colors.primaryGraphic} />
         </Svg>
       )}
     </View>

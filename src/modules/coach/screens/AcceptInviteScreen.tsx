@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import { BackButton } from '../../../core/components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { acceptInvite, fetchInvite, fetchMyCoach, type Person } from '../../../core/coach';
@@ -56,7 +56,7 @@ export default function AcceptInviteScreen() {
           <Text style={styles.name}>{coach.name.toUpperCase()}</Text>
         </View>
       ) : (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       )}
       {coach ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.md }]}>
@@ -66,7 +66,7 @@ export default function AcceptInviteScreen() {
             onPress={accept}
           >
             {saving ? (
-              <ActivityIndicator color={colors.background} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={primaryButtonText}>{already ? '✓ Aceito' : 'Aceitar'}</Text>
             )}
@@ -80,7 +80,7 @@ export default function AcceptInviteScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 120 },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primary, marginTop: spacing.xl },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
   bottom: { position: 'absolute', left: spacing.screenHorizontal, right: spacing.screenHorizontal, bottom: 0 },
 });

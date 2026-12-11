@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     fontFamily: 'DMMono_400Regular',
     fontSize: 12,
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: spacing.lg,
   },
   step: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },

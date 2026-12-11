@@ -175,7 +175,7 @@ export default function ImportReviewScreen() {
                 ) : null}
               </View>
               <Pressable onPress={() => toggle(w.key)} hitSlop={12} style={[styles.check, !on && styles.checkOff]}>
-                {on && <Ionicons name="checkmark" size={15} color={colors.background} />}
+                {on && <Ionicons name="checkmark" size={15} color={colors.onPrimary} />}
               </Pressable>
             </Pressable>
           );
@@ -187,7 +187,7 @@ export default function ImportReviewScreen() {
         disabled={!n || saving}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!n || saving) && { opacity: 0.35 }]}
       >
-        {saving ? <ActivityIndicator color={colors.background} /> : <Text style={styles.ctaText}>{cta}</Text>}
+        {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
     </View>
   );
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateWeekday: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primary },
+  dateWeekday: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primaryText },
   dateDay: { fontFamily: 'BebasNeue_400Regular', fontSize: 28, color: colors.text, lineHeight: 30 },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: 2 },
   sub: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, marginTop: 4 },

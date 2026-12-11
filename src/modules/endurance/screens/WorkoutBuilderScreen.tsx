@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
@@ -377,7 +377,7 @@ export default function WorkoutBuilderScreen() {
         <BackButton onPress={() => navigation.goBack()} />
         <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
           {saving ? (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.primaryText} />
           ) : (
             <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
           )}
@@ -385,7 +385,7 @@ export default function WorkoutBuilderScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + (canSchedule ? 110 : spacing.xxxl) }}
@@ -409,7 +409,7 @@ export default function WorkoutBuilderScreen() {
             }}
             placeholder="NOVO TREINO"
             placeholderTextColor={colors.textHint}
-            selectionColor={colors.primary}
+            selectionColor={colors.primaryText}
             maxLength={80}
             autoCorrect={false}
             autoCapitalize="sentences"
@@ -698,22 +698,22 @@ function DoneCard({
 const styles = StyleSheet.create({
   doneCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
   doneHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  doneLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primary },
+  doneLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primaryText, ...labelTag },
   alteredInline: { fontFamily: mono, fontSize: 10, letterSpacing: 1.5, color: colors.textSubtle },
   altered: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle, marginBottom: spacing.md },
-  plannedLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primary, marginBottom: spacing.md },
+  plannedLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   doneGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
   doneItem: { width: '33.33%' },
-  doneItemLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 1.5, color: colors.primary },
+  doneItemLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 1.5, color: colors.primaryText },
   doneItemValue: { fontFamily: mono, fontSize: 18, color: colors.text, marginTop: 2 },
   doneItemSub: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, minHeight: 14 },
-  doneOpen: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primary, textAlign: 'right', marginTop: spacing.md },
+  doneOpen: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primaryText, textAlign: 'right', marginTop: spacing.md },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
-  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primary },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
   name: { ...headings.screenTitle, paddingVertical: 0 },
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
-  totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primary },
+  totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText },
   totalValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2 },
   original: {
     height: 120,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     fontFamily: 'DMMono_400Regular',
     fontSize: 11,
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     backgroundColor: 'rgba(0,0,0,0.7)',
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: spacing.sm,
   },
-  stepBar: { width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.primary },
+  stepBar: { width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.primaryGraphic },
   stepName: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted, marginBottom: 4 },
   stepLine: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
   stepMono: { fontFamily: mono },
@@ -779,8 +779,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   countRow: { flexDirection: 'row', alignItems: 'center' },
-  count: { fontFamily: mono, fontSize: 20, color: colors.primary, padding: 0, minWidth: 14 },
-  countX: { fontFamily: mono, fontSize: 20, color: colors.primary },
+  count: { fontFamily: mono, fontSize: 20, color: colors.primaryText, padding: 0, minWidth: 14 },
+  countX: { fontFamily: mono, fontSize: 20, color: colors.primaryText },
   repeatAdd: { alignItems: 'center', paddingTop: spacing.xs, paddingBottom: spacing.md },
   repeatAddText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   addRow: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
@@ -815,8 +815,8 @@ const styles = StyleSheet.create({
   day: headings.dayLine,
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
-  doneBtnOn: { borderColor: colors.primary },
-  doneText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.background },
-  doneTextOn: { color: colors.primary },
+  doneBtnOn: { borderColor: colors.primaryBorder },
+  doneText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.onPrimary },
+  doneTextOn: { color: colors.primaryText },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 });

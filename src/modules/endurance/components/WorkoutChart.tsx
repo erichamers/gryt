@@ -29,7 +29,7 @@ export default function WorkoutChart({ steps, ctx, height }: Props) {
               width: Math.max(1, (b.weight / total) * usable),
               height: Math.max(3, b.height * height),
               marginRight: i === bars.length - 1 ? 0 : GAP,
-              backgroundColor: colors.primary,
+              backgroundColor: colors.primaryGraphic,
               opacity: 0.35 + 0.65 * b.height,
               borderTopLeftRadius: 2,
               borderTopRightRadius: 2,

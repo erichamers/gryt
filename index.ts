@@ -1,8 +1,7 @@
+import 'react-native-gesture-handler';
 import { registerRootComponent } from 'expo';
 
-import App from './App';
+import ThemeBoot from './src/core/theme/ThemeBoot';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+// O tema (claro/escuro) é escolhido no ThemeBoot antes de carregar o App.
+registerRootComponent(ThemeBoot);

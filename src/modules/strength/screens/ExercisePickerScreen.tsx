@@ -47,7 +47,7 @@ export default function ExercisePickerScreen() {
           onChangeText={setQuery}
           placeholder="Buscar"
           placeholderTextColor={colors.textSubtle}
-          selectionColor={colors.primary}
+          selectionColor={colors.primaryText}
           autoCorrect={false}
           clearButtonMode="while-editing"
           returnKeyType="search"
@@ -110,7 +110,7 @@ function Row({ ex, on, onPress, onThumb }: { ex: Exercise; on: boolean; onPress:
         <Text style={styles.eq}>{ex.equipment.toUpperCase()}</Text>
       </View>
       <View style={[styles.check, on && styles.checkOn]}>
-        {on ? <Ionicons name="checkmark" size={16} color={colors.background} /> : null}
+        {on ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
       </View>
     </Pressable>
   );
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textMuted,
   },
-  chipTextOn: { color: colors.background },
+  chipTextOn: { color: colors.onPrimary },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

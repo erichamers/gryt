@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { TourTarget } from '../../../core/tour/tour';
-import { colors, headings, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import { isHealthKitConnected, syncHealthKit } from '../data/healthkit';
@@ -153,7 +153,7 @@ export default function TodayScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl, paddingHorizontal: spacing.screenHorizontal }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
       >
         <View style={styles.header}>
           <Logo />
@@ -161,7 +161,7 @@ export default function TodayScreen() {
         <Text style={styles.date}>{formatDayLine(today)}</Text>
 
         {data === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
             <TourTarget id="home">
@@ -240,9 +240,10 @@ const styles = StyleSheet.create({
     ...typography.tiny,
     fontFamily: mono,
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryText,
     marginTop: spacing.md,
     marginBottom: spacing.md,
+    ...labelTag,
   },
   emptyCard: { paddingVertical: spacing.xl },
   empty: { ...headings.empty, marginTop: 0, textAlign: 'center' },
