@@ -10,8 +10,7 @@ const sans = 'DMSans_300Light';
 const sansRegular = 'DMSans_400Regular';
 
 // Card CARGA da Home: fitness, fadiga e forma (só corrida), com status em texto, barra e folha "Como ler".
-// Pernas cansadas (força pesada de pernas nas últimas 48 h) aparece só quando houver.
-export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null; tiredLegs?: boolean }) {
+export default function LoadCard({ load }: { load: LoadSummary | null }) {
   const [info, setInfo] = useState(false);
   const fmt = (n: number | undefined) => (n === undefined ? '—' : String(Math.round(n) || 0));
   const dim = !load || load.calibrating;
@@ -58,12 +57,6 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
           </View>
         </View>
       )}
-
-      {tiredLegs ? (
-        <View style={styles.legs}>
-          <Text style={styles.legsText}>PERNAS CANSADAS</Text>
-        </View>
-      ) : null}
 
       <InfoSheet
         visible={info}
@@ -138,15 +131,6 @@ function InfoSheet({
                 </View>
               );
             })}
-            <View style={styles.item}>
-              <View style={[styles.itemDot, styles.segOn]} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.itemName, { color: colors.primary }]}>PERNAS CANSADAS</Text>
-                <Text style={styles.itemText}>
-                  Força pesada de pernas nas últimas 48 h. Tiros e limiar tendem a render menos.
-                </Text>
-              </View>
-            </View>
           </ScrollView>
         </View>
       </View>
@@ -184,13 +168,6 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.primary },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   endText: { fontFamily: mono, fontSize: 9, letterSpacing: 1, color: colors.textSubtle },
-  legs: {
-    marginTop: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  legsText: { fontFamily: mono, fontSize: 12, letterSpacing: 1.5, color: colors.text },
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {

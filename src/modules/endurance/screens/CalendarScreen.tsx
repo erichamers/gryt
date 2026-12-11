@@ -19,7 +19,7 @@ import { useTrainingContext } from '../hooks/useTrainingContext';
 import { BackButton } from '../../../core/components/BackButton';
 import { useCoachLabel } from '../../../core/coach';
 import LoadCard from '../components/LoadCard';
-import { computeLoad, loadWindowStart, tiredLegs } from '../domain/load';
+import { computeLoad, loadWindowStart } from '../domain/load';
 import { formatPace } from '../data/athleteProfile';
 import { fetchStudentEndurance, saveStudentPlanned } from '../data/student';
 import type { Context } from '../domain/workout';
@@ -276,7 +276,7 @@ export default function CalendarScreen() {
             <Text style={styles.studentName} numberOfLines={2}>
               {student.name.toUpperCase()}
             </Text>
-            <LoadCard load={studentLoadSummary} tiredLegs={!!studentLoad && tiredLegs(studentLoad.extra, today)} />
+            <LoadCard load={studentLoadSummary} />
             <View style={styles.thresholds}>
               <Text style={styles.cardLabel}>LIMIARES</Text>
               <View style={styles.thresholdRow}>
