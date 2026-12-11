@@ -12,7 +12,7 @@
 <header><a class="logo" href="index.html">GR<span>Y</span>T</a>
 <nav><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="excluir-conta.html">Excluir conta</a></nav></header>
 <main>
-<div class="label">Última atualização: 9 de dezembro de 2026</div>
+<div class="label">Última atualização: 11 de dezembro de 2026</div>
 <h1>Política de privacidade</h1>
 <p>Esta política explica quais dados o app Gryt coleta, por que coleta e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).</p>
 
@@ -31,6 +31,7 @@
 <li><strong>Perfil de atleta:</strong> frequência cardíaca máxima, FC de limiar, pace de limiar e outros parâmetros que você informa ou importa.</li>
 <li><strong>Treinos que você cria:</strong> treinos estruturados, agendamentos no calendário e biblioteca.</li>
 <li><strong>Dados da Garmin (se você conectar sua conta):</strong> atividades e seus detalhes (distância, tempo, pace, laps, frequência cardíaca, cadência, elevação, trajeto GPS e o arquivo .FIT da atividade), e dados de saúde que você autorizar na tela de permissão da Garmin.</li>
+<li><strong>Dados do Apple Saúde e do Health Connect (se você conectar):</strong> no iPhone, o Gryt lê do app Saúde (HealthKit) e, no Android, do Health Connect (Samsung Health, Mi Fitness, Zepp, Polar Flow e outros) somente suas corridas: data, duração, distância, frequência cardíaca, passos (para a cadência), calorias ativas, elevação e trajeto GPS.</li>
 <li><strong>Conteúdo que você importa:</strong> quando você usa Importar, o texto que você colou, a foto ou print que você escolheu ou tirou, ou o PDF (por exemplo, a planilha ou a mensagem do seu treinador) é enviado para a IA montar os treinos. O Gryt não guarda esse conteúdo no servidor; guarda só os treinos que você confirmar e um registro de uso (data e quantidade de importações).</li>
 <li><strong>Problemas que você reporta:</strong> quando você usa Reportar problema, o texto que você escreveu, os prints que você anexou, a versão do app e o modelo e sistema do seu celular. O texto e os dados técnicos ficam guardados para acompanharmos o problema; os prints vão só no e-mail de aviso para a equipe.</li>
 <li><strong>Lista de espera:</strong> o e-mail que você informa no site para entrar na lista de espera do beta.</li>
@@ -76,6 +77,14 @@
 <li>Você pode desconectar a Garmin a qualquer momento no app, em Perfil. Isso retira o consentimento: avisamos a Garmin e paramos de receber dados. Você pode escolher apagar também todos os dados que vieram dela.</li>
 </ul>
 
+<h2 id="saude">Dados do Apple Saúde e do Health Connect</h2>
+<p>Se você conectar o Apple Watch (app Saúde, no iPhone) ou o Samsung Health (Health Connect, no Android), o Gryt lê no seu celular as corridas e as medidas dessas corridas listadas acima, com a permissão que você der na tela do sistema, e guarda essas corridas na sua conta para mostrar seu histórico e seus treinos.</p>
+<ul>
+<li>O Gryt só lê. Não grava nem altera nada no app Saúde ou no Health Connect.</li>
+<li>Esses dados não são vendidos, não são usados para publicidade, não são compartilhados com terceiros (exceto o Supabase, que hospeda o serviço) e não são usados para treinar modelos de inteligência artificial.</li>
+<li>Você pode desconectar a qualquer momento no app, em Perfil, e escolher apagar as corridas importadas. A permissão em si você tira nos Ajustes do iPhone (Saúde) ou no Health Connect.</li>
+</ul>
+
 <h2>Por quanto tempo guardamos</h2>
 <p>Guardamos seus dados enquanto sua conta existir. Se você desconectar a Garmin, paramos de receber dados dela. Se você excluir a conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
 
@@ -96,6 +105,7 @@
 <ul>
 <li><strong>How Garmin data is used:</strong> when you connect your Garmin account, Gryt receives the activities and health data you authorize, and sends the structured workouts you build to Garmin Connect. We use this data only to show your sessions in the app, compare them with the planned workout, calculate your training metrics and send workouts to your watch.</li>
 <li><strong>Third parties:</strong> Supabase (database, authentication, file storage and servers) stores Garmin data. Google (sign-in), Resend (e-mail delivery) and Cloudflare (website DNS and cookie-free website visit statistics) never receive Garmin data. No AI, analytics or advertising service receives Garmin data.</li>
+<li><strong>Apple Health and Health Connect:</strong> if you connect them, Gryt reads only your runs (date, duration, distance, heart rate, steps, active calories, elevation and GPS route) on your phone, read-only, to show your training history. This data is not sold, not used for advertising, not shared with third parties other than our hosting provider, and not used to train AI models. You can disconnect and delete it in the app (Profile).</li>
 <li><strong>No sale:</strong> Garmin data is not sold or shared with any third party other than our hosting provider.</li>
 <li><strong>No AI:</strong> Garmin data, and anything derived from it, is not processed by AI systems and is not used to train, evaluate or improve AI models.</li>
 <li><strong>Your rights:</strong> you can access, correct, export (including activities and .FIT files) and delete your data, and withdraw consent at any time. Disconnect Garmin or delete your account in the app (Profile), or e-mail <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>. Deleted data is removed within 30 days.</li>
