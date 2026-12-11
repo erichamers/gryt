@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, labelTag } from '../../../core/theme';
+import { colors, headings, spacing, labelTag, actionText } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   doneOpen: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primaryText, textAlign: 'right', marginTop: spacing.md },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
-  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText, ...actionText },
   name: { ...headings.screenTitle, paddingVertical: 0 },
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
   totalLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText },

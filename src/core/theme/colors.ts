@@ -71,6 +71,9 @@ export const colors: Colors = { ...darkColors };
 /** Etiqueta dos rótulos de card (CARGA, SEMANA...). No escuro é só texto verde; no claro, etiqueta neon. */
 export const labelTag: TextStyle = {};
 
+/** Ação de texto no topo (Salvar). No claro: texto preto com sublinhado neon. */
+export const actionText: TextStyle = {};
+
 export let scheme: Scheme = 'dark';
 
 export function applyScheme(s: Scheme) {
@@ -88,6 +91,10 @@ export function applyScheme(s: Scheme) {
       borderRadius: 4,
       overflow: 'hidden',
     } satisfies TextStyle);
+  }
+  for (const k of Object.keys(actionText)) delete (actionText as Record<string, unknown>)[k];
+  if (s === 'light') {
+    Object.assign(actionText, { textDecorationLine: 'underline', textDecorationColor: lightColors.primary } satisfies TextStyle);
   }
 }
 

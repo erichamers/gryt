@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReorderableList, { reorderItems } from 'react-native-reorderable-list';
 import * as Crypto from 'expo-crypto';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, spacing, actionText } from '../../../core/theme';
 import ExerciseCard from '../components/ExerciseCard';
 import ExerciseViewer from '../components/ExerciseViewer';
 import RestWheel from '../components/RestWheel';
@@ -529,7 +529,7 @@ export const builderStyles = StyleSheet.create({
     height: 48,
   },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
+  save: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText, ...actionText },
   name: { ...headings.screenTitle, paddingVertical: 0 },
   // Altura fixa: no iOS 26 o campo dentro da lista reordenável desenhava o texto acima da caixa (título cortado).
   nameInput: { height: 48 },

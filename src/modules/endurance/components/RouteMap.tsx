@@ -71,8 +71,8 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         }
       >
         {/* Véu preto por baixo da linha: puxa o mapa para o preto/cinza da marca. */}
-        {!isAndroid && <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />}
-        <Polyline coordinates={coords} strokeColor={colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
+        {!isAndroid && !isLight() && <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />}
+        <Polyline coordinates={coords} strokeColor={isLight() ? colors.primaryGraphic : colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
         <Marker coordinate={coords[coords.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
           <View style={[styles.dot, styles.end]} />
         </Marker>
