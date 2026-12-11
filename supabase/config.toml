@@ -12,3 +12,7 @@ verify_jwt = false
 # Backfill manual, protegido pelo token do webhook.
 [functions.garmin-backfill]
 verify_jwt = false
+
+# Envio manual do e-mail de acesso ao beta, protegido por BETA_ADMIN_KEY.
+[functions.send-beta-access]
+verify_jwt = false
