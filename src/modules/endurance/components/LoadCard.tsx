@@ -13,6 +13,7 @@ const sansRegular = 'DMSans_400Regular';
 // Pernas cansadas (força pesada de pernas nas últimas 48 h) aparece só quando houver.
 export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null; tiredLegs?: boolean }) {
   const [info, setInfo] = useState(false);
+  const [legsInfo, setLegsInfo] = useState(false);
   const fmt = (n: number | undefined) => (n === undefined ? '—' : String(Math.round(n) || 0));
   const dim = !load || load.calibrating;
   const calibrationSegments = CALIBRATION_DAYS / 7;
@@ -30,9 +31,20 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
       {load && (
         <View style={styles.status}>
           <View style={styles.statusLine}>
-            <Text style={[styles.statusName, load.calibrating && { color: colors.text }]}>
-              {load.calibrating ? 'CALIBRANDO' : STATUS_INFO[load.status].name}
-            </Text>
+            <View style={styles.statusLeft}>
+              <Text style={[styles.statusName, load.calibrating && { color: colors.text }]}>
+                {load.calibrating ? 'CALIBRANDO' : STATUS_INFO[load.status].name}
+              </Text>
+              {tiredLegs ? (
+                <Pressable
+                  onPress={() => setLegsInfo(true)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.legsChip, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={styles.legsText}>PERNAS CANSADAS</Text>
+                </Pressable>
+              ) : null}
+            </View>
             <Pressable onPress={() => setInfo(true)} hitSlop={12} style={styles.infoButton}>
               <Text style={styles.infoText}>i</Text>
             </Pressable>
@@ -59,11 +71,7 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
         </View>
       )}
 
-      {tiredLegs ? (
-        <View style={styles.legs}>
-          <Text style={styles.legsText}>PERNAS CANSADAS</Text>
-        </View>
-      ) : null}
+      <LegsSheet visible={legsInfo} onClose={() => setLegsInfo(false)} />
 
       <InfoSheet
         visible={info}
@@ -83,6 +91,25 @@ function Stat({ label, value, dim }: { label: string; value: string; dim: boolea
       </Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
+  );
+}
+
+function LegsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.fill}>
+        <Pressable style={styles.backdrop} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <View style={styles.handle} />
+          <Text style={styles.sheetTitle}>PERNAS CANSADAS</Text>
+          <Text style={styles.intro}>
+            Você fez força pesada de pernas nas últimas 48 h. Tiros e treinos de limiar tendem a render menos até
+            lá. Rodagem leve não é afetada.
+          </Text>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -184,13 +211,15 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.primary },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   endText: { fontFamily: mono, fontSize: 9, letterSpacing: 1, color: colors.textSubtle },
-  legs: {
-    marginTop: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+  statusLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 4 },
+  legsChip: {
+    borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  legsText: { fontFamily: mono, fontSize: 12, letterSpacing: 1.5, color: colors.text },
+  legsText: { fontFamily: mono, fontSize: 10, letterSpacing: 1, color: colors.textMuted },
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
