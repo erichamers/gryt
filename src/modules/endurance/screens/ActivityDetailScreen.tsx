@@ -21,6 +21,7 @@ import { formatDayLine } from '../../../core/format/dayLine';
 import { activityDayKey } from '../domain/calendar';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
+import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -29,6 +30,8 @@ export default function ActivityDetailScreen() {
   const { id, student } = useRoute<RouteProp<EnduranceStackParamList, 'ActivityDetail'>>().params;
   const [activity, setActivity] = useState<ActivityDetail | null>(null);
   const [failed, setFailed] = useState(false);
+  // Dica de primeira vez: na primeira corrida aberta, mostra o compartilhar.
+  const shareHint = useFirstTimeHint('activity-share', !!activity && !student);
 
   useEffect(() => {
     (student ? fetchStudentActivity(student.id, id) : fetchActivity(id))
@@ -75,13 +78,25 @@ export default function ActivityDetailScreen() {
         <BackButton onPress={() => navigation.goBack()} />
         {activity && !student && (
           <Pressable
-            onPress={() => navigation.navigate('ActivityShare', { id })}
+            onPress={() => {
+              shareHint.dismiss();
+              navigation.navigate('ActivityShare', { id });
+            }}
             hitSlop={16}
             accessibilityLabel="Compartilhar"
           >
             <Ionicons name="share-outline" size={24} color={colors.text} />
           </Pressable>
         )}
+        {shareHint.show ? (
+          <HintBubble
+            text="Compartilhe sua corrida"
+            arrow="up"
+            arrowRight={5}
+            style={{ top: '100%', marginTop: 8, right: 0 }}
+            onPress={shareHint.dismiss}
+          />
+        ) : null}
       </View>
       {!activity ? (
         failed ? (
@@ -173,7 +188,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm, zIndex: 10 },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: headings.dayLine,
   title: headings.screenTitle,

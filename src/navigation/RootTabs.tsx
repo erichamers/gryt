@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { getFocusedRouteNameFromRoute, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { RootTabParamList } from './types';
 import { colors, typography } from '../core/theme';
@@ -17,6 +17,35 @@ import {
 import { InviteLinkHandler, makeCoachStack } from '../modules/coach';
 import { ActiveSessionBanner } from '../modules/strength';
 import ShareIntentHandler from './ShareIntentHandler';
+import TourHost, { type TourStep } from '../core/tour/TourHost';
+
+// Tour do primeiro acesso: cada passo abre uma aba e destaca um TourTarget dela.
+const TOUR_TABS = [
+  ['TodayTab', 'Today'],
+  ['PlannerTab', 'WorkoutLibrary'],
+  ['CalendarTab', 'Calendar'],
+  ['ProfileTab', 'Profile'],
+] as const;
+
+function tourSteps(strength: boolean): TourStep[] {
+  return [
+    {
+      target: 'home',
+      text: 'Sua carga, sua semana e o treino do dia ficam aqui. Eles se enchem quando você agenda treinos e corre.',
+    },
+    {
+      target: 'library-add',
+      text: strength
+        ? 'Monte treinos de corrida ou de força no +. Também dá para importar de uma mensagem, foto ou PDF.'
+        : 'Monte um treino por etapas no +, com alvo de pace ou FC, ou importe de uma mensagem, foto ou PDF.',
+    },
+    {
+      target: 'calendar-add',
+      text: 'Toque no + de um dia para agendar um treino e mandar para o relógio. As corridas do relógio aparecem aqui sozinhas.',
+    },
+    { target: 'profile-setup', text: 'Preencha seus limiares para os alvos em zona e conecte seu relógio.' },
+  ];
+}
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -40,6 +69,7 @@ export default function RootTabs() {
   const insets = useSafeAreaInsets();
   const strength = useFeature('strength');
   const coach = useFeature('coach');
+  const navigation = useNavigation<{ navigate: (name: string, params?: object) => void }>();
 
   return (
     <View style={{ flex: 1 }}>
@@ -76,6 +106,13 @@ export default function RootTabs() {
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
       <ShareIntentHandler />
       <InviteLinkHandler />
+      <TourHost
+        steps={tourSteps(strength)}
+        onShowStep={(i) => {
+          const [tab, screen] = TOUR_TABS[i];
+          navigation.navigate('Tabs', { screen: tab, params: tab === 'ProfileTab' ? undefined : { screen } });
+        }}
+      />
     </View>
   );
 }

@@ -11,6 +11,7 @@ import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
+import { TourTarget } from '../../../core/tour/tour';
 import { pairDone, withManualDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, type PlannedWorkout } from '../data/workouts';
@@ -310,6 +311,7 @@ export default function CalendarScreen() {
 
         <View style={styles.dayHeader}>
           <Text style={styles.dayTitle}>{formatDayLine(selected)}</Text>
+          <TourTarget id="calendar-add">
           <Pressable
             style={styles.plus}
             onPress={() => {
@@ -320,6 +322,7 @@ export default function CalendarScreen() {
           >
             <Ionicons name="add" size={22} color={colors.background} />
           </Pressable>
+          </TourTarget>
           {hint.show ? (
             <HintBubble
               text="Toque no + para agendar"

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../theme';
+import { useTourBusy } from '../tour/tour';
 
 const KEY = (id: string) => `gryt.hint.${id}`;
 // Lido do disco uma vez por dica enquanto o app está aberto.
@@ -33,7 +34,9 @@ export function useFirstTimeHint(id: string, ready: boolean) {
     AsyncStorage.setItem(KEY(id), '1').catch(() => {});
   }, [id]);
 
-  const show = seen === false && ready;
+  // Enquanto a folha de boas-vindas ou o tour estão na tela, a dica espera.
+  const tourBusy = useTourBusy();
+  const show = seen === false && ready && !tourBusy;
   if (show) shown.current = true;
 
   useFocusEffect(

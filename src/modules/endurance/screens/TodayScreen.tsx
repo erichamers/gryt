@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
+import { TourTarget } from '../../../core/tour/tour';
 import { colors, headings, spacing, typography } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
@@ -163,6 +164,7 @@ export default function TodayScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
+            <TourTarget id="home">
             <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
 
             <WeekPanel
@@ -203,6 +205,7 @@ export default function TodayScreen() {
                 </View>
               ))
             )}
+            </TourTarget>
 
             {latest && (
               <>

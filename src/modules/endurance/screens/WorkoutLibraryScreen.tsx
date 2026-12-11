@@ -8,6 +8,7 @@ import { colors, headings, spacing } from '../../../core/theme';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
+import { TourTarget } from '../../../core/tour/tour';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
@@ -66,6 +67,7 @@ export default function WorkoutLibraryScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
+        <TourTarget id="library-add">
         <View style={styles.header}>
           <Text style={styles.title}>TREINOS</Text>
           <Pressable
@@ -93,6 +95,7 @@ export default function WorkoutLibraryScreen() {
             ))}
           </View>
         ) : null}
+        </TourTarget>
 
         {other && showOther ? (
           <other.List />

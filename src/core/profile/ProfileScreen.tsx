@@ -6,6 +6,7 @@ import { supabase } from '../supabase';
 import { deleteAccount, signOut } from '../auth/auth';
 import { colors, headings, spacing, typography } from '../theme';
 import BugReportRow from '../feedback/BugReportRow';
+import TourRow from '../tour/TourRow';
 import { onBugReported } from '../feedback/bugReport';
 
 // Perfil comum a todos os módulos: conta e botão de sair.
@@ -48,6 +49,7 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
 
       {children}
 
+      <TourRow />
       <BugReportRow />
 
       <TouchableOpacity style={styles.signOutButton} onPress={signOut} hitSlop={8}>
