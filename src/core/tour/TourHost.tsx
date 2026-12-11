@@ -118,12 +118,16 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   // com espaço para o balão em cima.
   const scrolled = useRef(-1);
   useEffect(() => {
-    if (!rect || !scroll || scrolled.current === step) return;
+    if (!rect || !scroll || !bubbleH || scrolled.current === step) return;
     const visBottomNow = H - insets.bottom - TAB_BAR;
-    if (rect.y >= insets.top && rect.y + rect.height <= visBottomNow - 8) return;
+    // Já cabe com o balão em cima ou embaixo: não rola.
+    const fitsAbove = rect.y - PAD - insets.top - 12 >= bubbleH + 8;
+    const fitsBelow = H - insets.bottom - (rect.y + rect.height + PAD) - 12 >= bubbleH + 8;
+    if (rect.y >= insets.top && rect.y + rect.height <= visBottomNow - 8 && (fitsAbove || fitsBelow)) return;
     scrolled.current = step;
-    tourScroll(scroll, rect.y - (insets.top + 190));
-  }, [rect, scroll, step]);
+    // Topo do alvo logo abaixo do balão.
+    tourScroll(scroll, rect.y - (insets.top + bubbleH + 32));
+  }, [rect, scroll, step, bubbleH]);
 
   // Toques fora do balão não fazem nada: o tour só anda pelos botões.
   const blocker = <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} />;

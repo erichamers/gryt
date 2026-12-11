@@ -107,16 +107,27 @@ function setTarget(id: string, rect: Rect | null) {
  * Parte da tela que um passo do tour destaca. Mede a posição na janela quando o tour está
  * nesse passo (depois de trocar de aba, a tela pode ter rolado).
  */
-export function TourTarget({ id, style, children }: { id: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+export function TourTarget({
+  id,
+  style,
+  trimBottom = 0,
+  children,
+}: {
+  id: string;
+  style?: StyleProp<ViewStyle>;
+  /** Margem de baixo do último card, que não entra no destaque. */
+  trimBottom?: number;
+  children: ReactNode;
+}) {
   const ref = useRef<View>(null);
   const { phase, step, nonce } = useTourState();
   const active = phase === 'running';
 
   const measure = useCallback(() => {
     ref.current?.measureInWindow((x, y, width, height) => {
-      if (width > 0 && height > 0) setTarget(id, { x, y, width, height });
+      if (width > 0 && height > trimBottom) setTarget(id, { x, y, width, height: height - trimBottom });
     });
-  }, [id]);
+  }, [id, trimBottom]);
 
   useEffect(() => {
     if (!active) return;
