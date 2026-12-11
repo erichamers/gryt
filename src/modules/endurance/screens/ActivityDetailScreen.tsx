@@ -4,7 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
 import { notifyActivitiesChanged, showUndoToast } from '../data/activityEvents';
 import RouteMap from '../components/RouteMap';
 import { deleteActivity, fetchActivity, restoreActivity, type ActivityDetail } from '../data/activities';
@@ -227,6 +227,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: colors.primaryText,
     marginBottom: spacing.md,
+    ...labelTag,
   },
   lapRow: {
     flexDirection: 'row',
