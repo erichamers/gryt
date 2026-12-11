@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { supabase } from '../../../core/supabase';
 import { notifyActivitiesChanged } from './activityEvents';
 import { SAME_RUN_WINDOW_MS, toActivityRow, type HkPoint, type HkRun, type HkSample } from '../domain/healthkitRun';
@@ -15,6 +16,8 @@ function hc(): HC | null {
   if (hcCache !== undefined) return hcCache;
   hcCache = null;
   if (Platform.OS !== 'android') return null;
+  // Desligado no build da Play até a declaração de apps de saúde ser aprovada (ver app.config.js).
+  if (Constants.expoConfig?.extra?.healthConnect !== true) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     hcCache = require('react-native-health-connect');
