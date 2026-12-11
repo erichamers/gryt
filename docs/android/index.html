@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gryt · Beta Android</title>
+<meta name="description" content="Entre no beta do Gryt para Android.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://gryt.com.br/android/">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<script>
+// Página de testador do teste fechado da Play. Quando sair em produção, troque pelo link da loja.
+var DEST = 'https://play.google.com/apps/testing/com.erichamers.gryt';
+(function () {
+  var go = function () { if (!window.__gone) { window.__gone = 1; location.replace(DEST); } };
+  // Dá tempo do Cloudflare Analytics registrar a visita, sem passar de ~0,8 s.
+  window.addEventListener('load', function () { setTimeout(go, 150); });
+  setTimeout(go, 800);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://play.google.com/apps/testing/com.erichamers.gryt"></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#000;color:#fff;font-family:'DM Sans',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 24px}
+  main{width:100%;max-width:340px;text-align:center}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:96px;line-height:1;letter-spacing:2px;color:#fff;text-decoration:none;display:inline-block}
+  .logo span{color:#3DFF5C}
+  .tag{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;margin:4px 0 40px}
+  .btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;font-size:17px;font-weight:500;text-decoration:none;margin-top:12px;background:#3DFF5C;color:#000}
+  .btn:active{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/" aria-label="Gryt">GR<span>Y</span>T</a>
+  <div class="tag">Beta Android</div>
+  <a class="btn" href="https://play.google.com/apps/testing/com.erichamers.gryt">Entrar no beta</a>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "82006761ad9141eaa0c753c9d4ff7fc9"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
