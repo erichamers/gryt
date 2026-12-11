@@ -72,7 +72,9 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
       >
         {/* Véu preto por baixo da linha: puxa o mapa para o preto/cinza da marca. */}
         {!isAndroid && !isLight() && <Polygon coordinates={veil(initialRegion)} fillColor="rgba(0,0,0,0.42)" strokeWidth={0} />}
-        <Polyline coordinates={coords} strokeColor={isLight() ? colors.primaryGraphic : colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
+        {/* No claro a linha neon ganha um contorno preto por baixo, para aparecer no mapa claro. */}
+        {isLight() && <Polyline coordinates={coords} strokeColor={colors.text} strokeWidth={7} lineJoin="round" lineCap="round" />}
+        <Polyline coordinates={coords} strokeColor={colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
         <Marker coordinate={coords[coords.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
           <View style={[styles.dot, styles.end]} />
         </Marker>

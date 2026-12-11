@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
-import { darkColors as colors, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 import { BackButton } from '../components/BackButton';
 import { PRIMARY_BUTTON_HEIGHT } from '../components/PrimaryButton';
 
