@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
-import { checkTour, endTour, goToStep, startTour, useTourState } from './tour';
+import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
 
 export type TourStep = {
   /** id do TourTarget destacado. */
   target: string;
   text: string;
+  /** Tela com rolagem (useTourScroll) onde o alvo pode estar fora da vista. */
+  scroll?: string;
 };
 
 type Props = {
@@ -19,7 +21,6 @@ type Props = {
 
 const PAD = 6; // folga do destaque em volta do alvo
 const DIM = 'rgba(0,0,0,0.74)';
-const RING = 2000; // borda enorme que escurece tudo em volta do buraco
 const RADIUS = 14;
 const TAB_BAR = 49;
 
@@ -50,7 +51,8 @@ export default function TourHost({ steps, onShowStep }: Props) {
   const current = steps[step];
   return (
     <Spotlight
-      key={step}
+      step={step}
+      scroll={current?.scroll}
       rect={current ? targets[current.target] : undefined}
       text={current?.text ?? ''}
       index={step}
@@ -89,6 +91,8 @@ function WelcomeSheet({ steps }: { steps: number }) {
 }
 
 type SpotlightProps = {
+  step: number;
+  scroll?: string;
   rect: { x: number; y: number; width: number; height: number } | undefined;
   text: string;
   index: number;
@@ -96,7 +100,7 @@ type SpotlightProps = {
   onNext: () => void;
 };
 
-function Spotlight({ rect, text, index, total, onNext }: SpotlightProps) {
+function Spotlight({ step, scroll, rect, text, index, total, onNext }: SpotlightProps) {
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [bubbleH, setBubbleH] = useState(0);
@@ -105,9 +109,21 @@ function Spotlight({ rect, text, index, total, onNext }: SpotlightProps) {
   // Se o alvo não aparecer (tela ainda carregando, erro), o balão vem sozinho no pé da tela.
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
+    setGaveUp(false);
     const t = setTimeout(() => setGaveUp(true), 1500);
     return () => clearTimeout(t);
-  }, []);
+  }, [step]);
+
+  // Alvo fora da vista (cards de relógio no Perfil, ou Perfil já rolado): rola uma vez para ele ficar logo abaixo do topo,
+  // com espaço para o balão em cima.
+  const scrolled = useRef(-1);
+  useEffect(() => {
+    if (!rect || !scroll || scrolled.current === step) return;
+    const visBottomNow = H - insets.bottom - TAB_BAR;
+    if (rect.y >= insets.top && rect.y + rect.height <= visBottomNow - 8) return;
+    scrolled.current = step;
+    tourScroll(scroll, rect.y - (insets.top + 190));
+  }, [rect, scroll, step]);
 
   // Toques fora do balão não fazem nada: o tour só anda pelos botões.
   const blocker = <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} />;
@@ -147,19 +163,11 @@ function Spotlight({ rect, text, index, total, onNext }: SpotlightProps) {
       {blocker}
       {hole ? (
         <>
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: hole.x - RING,
-              top: hole.y - RING,
-              width: hole.w + RING * 2,
-              height: hole.h + RING * 2,
-              borderWidth: RING,
-              borderRadius: RING + RADIUS,
-              borderColor: DIM,
-            }}
-          />
+          {/* Escuro em volta do buraco: quatro faixas (borda gigante com canto não desenha no iOS). */}
+          <View pointerEvents="none" style={[styles.dim, { left: 0, right: 0, top: 0, height: hole.y }]} />
+          <View pointerEvents="none" style={[styles.dim, { left: 0, right: 0, top: hole.y + hole.h, bottom: 0 }]} />
+          <View pointerEvents="none" style={[styles.dim, { left: 0, width: hole.x, top: hole.y, height: hole.h }]} />
+          <View pointerEvents="none" style={[styles.dim, { left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h }]} />
           <View
             pointerEvents="none"
             style={{
@@ -205,6 +213,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
+  dim: { position: 'absolute', backgroundColor: DIM },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: colors.surface,

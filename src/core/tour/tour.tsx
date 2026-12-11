@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../supabase';
 
@@ -12,9 +12,9 @@ const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000;
 
 export type Rect = { x: number; y: number; width: number; height: number };
 type Phase = 'checking' | 'welcome' | 'running' | 'off';
-type State = { phase: Phase; step: number; targets: Record<string, Rect> };
+type State = { phase: Phase; step: number; targets: Record<string, Rect>; nonce: number };
 
-let state: State = { phase: 'checking', step: 0, targets: {} };
+let state: State = { phase: 'checking', step: 0, targets: {}, nonce: 0 };
 const listeners = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -67,6 +67,35 @@ export function endTour() {
   set({ phase: 'off', step: 0 });
 }
 
+// Telas com rolagem registram aqui como rolar, para o tour trazer um alvo para a vista.
+const scrollers: Record<string, (dy: number) => void> = {};
+
+/** Dono de um ScrollView: passe ref e onScroll ao ScrollView para o tour poder rolar a tela. */
+export function useTourScroll(key: string) {
+  const ref = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  useEffect(() => {
+    scrollers[key] = (dy) => ref.current?.scrollTo({ y: Math.max(offset.current + dy, 0), animated: true });
+    return () => {
+      delete scrollers[key];
+    };
+  }, [key]);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offset.current = e.nativeEvent.contentOffset.y;
+  }, []);
+  return { ref, onScroll, scrollEventThrottle: 16 };
+}
+
+/** Rola a tela registrada e pede nova medida dos alvos depois da animação. */
+export function tourScroll(key: string, dy: number) {
+  const s = scrollers[key];
+  if (!s) return false;
+  s(dy);
+  set({ targets: {} });
+  setTimeout(() => set({ nonce: state.nonce + 1 }), 350);
+  return true;
+}
+
 function setTarget(id: string, rect: Rect | null) {
   const targets = { ...state.targets };
   if (rect) targets[id] = rect;
@@ -80,7 +109,7 @@ function setTarget(id: string, rect: Rect | null) {
  */
 export function TourTarget({ id, style, children }: { id: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const ref = useRef<View>(null);
-  const { phase, step } = useTourState();
+  const { phase, step, nonce } = useTourState();
   const active = phase === 'running';
 
   const measure = useCallback(() => {
@@ -92,9 +121,9 @@ export function TourTarget({ id, style, children }: { id: string; style?: StyleP
   useEffect(() => {
     if (!active) return;
     // A aba acabou de aparecer: mede de novo quando o layout assenta.
-    const t = setTimeout(measure, 250);
+    const t = setTimeout(measure, 60);
     return () => clearTimeout(t);
-  }, [active, step, measure]);
+  }, [active, step, nonce, measure]);
 
   useEffect(() => () => setTarget(id, null), [id]);
 

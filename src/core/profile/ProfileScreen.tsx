@@ -7,6 +7,7 @@ import { deleteAccount, signOut } from '../auth/auth';
 import { colors, headings, spacing, typography } from '../theme';
 import BugReportRow from '../feedback/BugReportRow';
 import TourRow from '../tour/TourRow';
+import { useTourScroll } from '../tour/tour';
 import { onBugReported } from '../feedback/bugReport';
 
 // Perfil comum a todos os módulos: conta e botão de sair.
@@ -30,10 +31,13 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
   }, []);
 
   const sentToast = useSentToast();
+  // O tour rola até os cards de relógio.
+  const tourScroll = useTourScroll('profile');
 
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
+        {...tourScroll}
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
       >

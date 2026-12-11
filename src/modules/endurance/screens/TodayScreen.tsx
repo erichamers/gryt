@@ -176,6 +176,7 @@ export default function TodayScreen() {
                 navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day } })
               }
             />
+            </TourTarget>
 
             <Text style={styles.sectionLabel}>TREINOS DO DIA</Text>
             {(data.planned ?? []).map((p) => (
@@ -205,7 +206,6 @@ export default function TodayScreen() {
                 </View>
               ))
             )}
-            </TourTarget>
 
             {latest && (
               <>

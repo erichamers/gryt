@@ -9,9 +9,11 @@ import { TourTarget } from '../../../core/tour/tour';
 export default function EnduranceProfileSections() {
   return (
     <>
-      {/* Último passo do tour: limiares e relógio. */}
-      <TourTarget id="profile-setup">
+      {/* Últimos passos do tour: limiares e relógio. */}
+      <TourTarget id="profile-thresholds">
         <AthleteProfileCard />
+      </TourTarget>
+      <TourTarget id="profile-watch">
         <GarminConnectionCard />
         <AppleWatchCard />
         <HealthConnectCard />

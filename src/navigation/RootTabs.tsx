@@ -25,13 +25,14 @@ const TOUR_TABS = [
   ['PlannerTab', 'WorkoutLibrary'],
   ['CalendarTab', 'Calendar'],
   ['ProfileTab', 'Profile'],
+  ['ProfileTab', 'Profile'],
 ] as const;
 
 function tourSteps(strength: boolean): TourStep[] {
   return [
     {
       target: 'home',
-      text: 'Sua carga, sua semana e o treino do dia ficam aqui. Eles se enchem quando você agenda treinos e corre.',
+      text: 'Sua carga e sua semana ficam aqui, e logo abaixo o treino do dia. Tudo se enche quando você agenda treinos e corre.',
     },
     {
       target: 'library-add',
@@ -43,7 +44,8 @@ function tourSteps(strength: boolean): TourStep[] {
       target: 'calendar-add',
       text: 'Toque no + de um dia para agendar um treino e mandar para o relógio. As corridas do relógio aparecem aqui sozinhas.',
     },
-    { target: 'profile-setup', text: 'Preencha seus limiares para os alvos em zona e conecte seu relógio.' },
+    { target: 'profile-thresholds', scroll: 'profile', text: 'Preencha seus limiares: eles definem as zonas de pace e FC dos treinos.' },
+    { target: 'profile-watch', scroll: 'profile', text: 'Conecte seu relógio para as corridas entrarem sozinhas no Gryt.' },
   ];
 }
 
