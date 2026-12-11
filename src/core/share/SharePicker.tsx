@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
-import { colors, spacing } from '../theme';
+import { colors, isLight, spacing } from '../theme';
 import { BackButton } from '../components/BackButton';
 import { PRIMARY_BUTTON_HEIGHT } from '../components/PrimaryButton';
 
@@ -168,9 +168,9 @@ function Checker() {
     <Svg style={StyleSheet.absoluteFill}>
       <Defs>
         <Pattern id="chk" width={12} height={12} patternUnits="userSpaceOnUse">
-          <Rect width={12} height={12} fill="#161616" />
-          <Rect width={6} height={6} fill="#222" />
-          <Rect x={6} y={6} width={6} height={6} fill="#222" />
+          <Rect width={12} height={12} fill={isLight() ? '#D9D9D9' : '#161616'} />
+          <Rect width={6} height={6} fill={isLight() ? '#C4C4C4' : '#222'} />
+          <Rect x={6} y={6} width={6} height={6} fill={isLight() ? '#C4C4C4' : '#222'} />
         </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#chk)" />
