@@ -12,8 +12,18 @@ export type LibrarySlot = {
   onAdd: (navigation: any) => void;
 };
 
-/** Sessão de outro módulo num dia: feita (com a carga, mesma escala da corrida) ou só agendada. */
-export type DayEntry = { id: string; day: string; load: number | null; done: boolean };
+/**
+ * Sessão de outro módulo num dia: feita (com a carga, mesma escala da corrida) ou só agendada.
+ * heavyLegs: treino pesado de pernas (pernas cansadas por 48 h a partir de endedAt).
+ */
+export type DayEntry = {
+  id: string;
+  day: string;
+  load: number | null;
+  done: boolean;
+  heavyLegs?: boolean;
+  endedAt?: string | null;
+};
 
 // Com student: o treinador olhando e agendando no calendário de um aluno.
 export type DaysSlot = {

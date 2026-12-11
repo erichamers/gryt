@@ -79,8 +79,6 @@ export function computeLoad(
   profile: AthleteProfile,
   today: DayKey,
   connectedAt: string | null,
-  /** Carga de outros módulos (força) por dia, já na mesma escala. */
-  extra: { day: DayKey; load: number | null }[] = [],
 ): LoadSummary | null {
   if (!profile.thresholdPaceSPerKm && !profile.thresholdHr) return null;
 
@@ -91,12 +89,6 @@ export function computeLoad(
     first = Math.min(first, day);
     const load = activityLoad(a, profile);
     if (load !== null) daily.set(day, (daily.get(day) ?? 0) + load);
-  }
-  for (const e of extra) {
-    if (!e.load) continue;
-    const day = dayIndex(e.day);
-    first = Math.min(first, day);
-    daily.set(day, (daily.get(day) ?? 0) + e.load);
   }
 
   const end = dayIndex(today);
@@ -128,6 +120,29 @@ export function computeLoad(
     historyDays,
     calibrating: historyDays < CALIBRATION_DAYS,
   };
+}
+
+/** Horas em que pernas seguem cansadas depois de força pesada de pernas. */
+export const TIRED_LEGS_HOURS = 48;
+
+/**
+ * Pernas cansadas: alguma sessão de outro módulo (força) marcada como perna pesada terminou nas últimas 48 h.
+ * Sem horário de fim, conta o dia: hoje ou ontem.
+ */
+export function tiredLegs(
+  entries: { day: DayKey; done: boolean; heavyLegs?: boolean; endedAt?: string | null }[],
+  today: DayKey,
+  now: Date = new Date(),
+): boolean {
+  return entries.some((e) => {
+    if (!e.done || !e.heavyLegs) return false;
+    if (e.endedAt) {
+      const h = (now.getTime() - new Date(e.endedAt).getTime()) / 3600000;
+      return h >= 0 && h < TIRED_LEGS_HOURS;
+    }
+    const d = dayIndex(today) - dayIndex(e.day);
+    return d >= 0 && d <= 1;
+  });
 }
 
 /** Primeiro dia da janela de atividades buscada para o cálculo (~6 meses). */

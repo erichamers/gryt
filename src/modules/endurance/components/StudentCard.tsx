@@ -38,13 +38,7 @@ export default function StudentCard({ student, onPress }: { student: Person; onP
     const { d, extra } = data;
     const runs = withManualDone(d.activities, d.planned, d.ctx);
     const past = runs.filter((a) => activityDayKey(a.startTime, a.utcOffsetS) <= today);
-    const load = computeLoad(
-      past,
-      d.ctx.profile,
-      today,
-      d.connectedAt,
-      extra.filter((e) => e.day <= today),
-    );
+    const load = computeLoad(past, d.ctx.profile, today, d.connectedAt);
 
     let plannedCount = 0;
     let doneCount = 0;

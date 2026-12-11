@@ -23,7 +23,7 @@ import LoadCard from '../components/LoadCard';
 import { useCoachLabel } from '../../../core/coach';
 import { syncCoachWorkouts } from '../data/coachWorkouts';
 import { fetchGarminConnection } from '../data/garmin';
-import { computeLoad, loadWindowStart } from '../domain/load';
+import { computeLoad, loadWindowStart, tiredLegs } from '../domain/load';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
@@ -138,7 +138,6 @@ export default function TodayScreen() {
             ctx.profile,
             today,
             loadData.connectedAt,
-            loadData.extra,
           )
         : null,
     [loadData, ctx, today],
@@ -164,7 +163,7 @@ export default function TodayScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
-            <LoadCard load={loadSummary} />
+            <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
 
             <WeekPanel
               today={today}

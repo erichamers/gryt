@@ -278,7 +278,6 @@ export default function StrengthSessionScreen() {
         initial={null}
         action="Salvar treino"
         onSave={(r) => void commit(r)}
-        onSkip={() => void commit(null)}
         onClose={() => setAskRpe(false)}
       />
 

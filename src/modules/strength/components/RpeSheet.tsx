@@ -23,13 +23,11 @@ type Props = {
   initial: number | null;
   action: string;
   onSave: (rpe: number) => void;
-  /** Sem nota (só no Finalizar). */
-  onSkip?: () => void;
   onClose: () => void;
 };
 
 // Esforço da sessão (RPE 1–10). Folha de baixo no padrão do app: alça, fundo fecha, ação verde larga.
-export default function RpeSheet({ visible, initial, action, onSave, onSkip, onClose }: Props) {
+export default function RpeSheet({ visible, initial, action, onSave, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [rpe, setRpe] = useState(initial ?? 5);
   useEffect(() => {
@@ -63,11 +61,6 @@ export default function RpeSheet({ visible, initial, action, onSave, onSkip, onC
           <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]} onPress={() => onSave(rpe)}>
             <Text style={styles.btnText}>{action}</Text>
           </Pressable>
-          {onSkip ? (
-            <Pressable style={styles.skip} onPress={onSkip} hitSlop={8}>
-              <Text style={styles.skipText}>Pular</Text>
-            </Pressable>
-          ) : null}
         </View>
       </View>
     </Modal>

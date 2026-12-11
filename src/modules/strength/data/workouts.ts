@@ -1,5 +1,6 @@
 import { supabase } from '../../../core/supabase';
 import type { StrengthSession, StrengthWorkout, WorkoutExercise } from '../domain/types';
+import { isHeavyLegs } from '../domain/legs';
 
 // Biblioteca de treinos de força (strength_workouts) e sessões (strength_sessions).
 
@@ -146,23 +147,18 @@ export async function fetchDays(
   from: string,
   to: string,
   studentId?: string,
-): Promise<{ id: string; day: string; load: number | null; done: boolean }[]> {
-  if (studentId) {
-    const list = await fetchStudentSessions(studentId, from, to);
-    return list.map((s) => ({ id: s.id, day: s.day, load: s.status === 'done' ? s.load : null, done: s.status === 'done' }));
+): Promise<{ id: string; day: string; load: number | null; done: boolean; heavyLegs: boolean; endedAt: string | null }[]> {
+  let list: StrengthSession[];
+  if (studentId) list = await fetchStudentSessions(studentId, from, to);
+  else {
+    const { data, error } = await supabase.from('strength_sessions').select(SESSION_COLUMNS).gte('day', from).lte('day', to);
+    if (error) throw error;
+    list = (data ?? []).map(toSession);
   }
-  const { data, error } = await supabase
-    .from('strength_sessions')
-    .select('id, day, load, status')
-    .gte('day', from)
-    .lte('day', to);
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    day: r.day,
-    load: r.status === 'done' ? r.load : null,
-    done: r.status === 'done',
-  }));
+  return list.map((s) => {
+    const done = s.status === 'done';
+    return { id: s.id, day: s.day, load: done ? s.load : null, done, heavyLegs: done && isHeavyLegs(s), endedAt: s.endedAt };
+  });
 }
 
 /** Agenda no dia uma cópia independente do treino (editar a cópia não muda a biblioteca). */
