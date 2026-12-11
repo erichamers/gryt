@@ -120,10 +120,8 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   useEffect(() => {
     if (!rect || !scroll || !bubbleH || scrolled.current === step) return;
     const visBottomNow = H - insets.bottom - TAB_BAR;
-    // Já cabe com o balão em cima ou embaixo: não rola.
-    const fitsAbove = rect.y - PAD - insets.top - 12 >= bubbleH + 8;
-    const fitsBelow = H - insets.bottom - (rect.y + rect.height + PAD) - 12 >= bubbleH + 8;
-    if (rect.y >= insets.top && rect.y + rect.height <= visBottomNow - 8 && (fitsAbove || fitsBelow)) return;
+    // Só rola se o alvo começa fora da vista (acima do topo ou quase no pé da tela).
+    if (rect.y >= insets.top && rect.y + Math.min(rect.height, 200) <= visBottomNow - 8) return;
     scrolled.current = step;
     // Topo do alvo logo abaixo do balão.
     tourScroll(scroll, rect.y - (insets.top + bubbleH + 32));
@@ -152,7 +150,8 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
     if (H - insets.bottom - (hole.y + hole.h) - gap >= bubbleH + 8) {
       top = hole.y + hole.h + gap;
       arrow = 'up';
-    } else if (hole.y - insets.top - gap >= bubbleH + 8) {
+    } else if (rect && rect.y + rect.height <= visBottom && hole.y - insets.top - gap >= bubbleH + 8) {
+      // Alvo que passa do pé da tela não leva balão em cima (cobriria o título): fica no pé, por cima do alvo.
       top = hole.y - gap - bubbleH;
       arrow = 'down';
     }
