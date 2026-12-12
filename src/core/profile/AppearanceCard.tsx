@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { colors, labelTag, spacing, typography } from '../theme';
-import { loadAppearancePref, setAppearancePref, type AppearancePref } from '../theme/appearance';
+import { currentAppearancePref, setAppearancePref, type AppearancePref } from '../theme/appearance';
 import { themedStyles } from '../theme/themedStyles';
 
 const OPTIONS: { value: AppearancePref; label: string }[] = [
@@ -12,16 +12,16 @@ const OPTIONS: { value: AppearancePref; label: string }[] = [
 
 // Perfil: tema do app. Trocar recarrega o app (os estilos são montados na carga).
 export default function AppearanceCard() {
-  const [pref, setPref] = useState<AppearancePref | null>(null);
-
-  useEffect(() => {
-    loadAppearancePref().then(setPref);
-  }, []);
+  // Já carregada no início: a troca de tema remonta o card sem piscar a seleção.
+  const [pref, setPref] = useState<AppearancePref>(currentAppearancePref);
 
   const choose = (value: AppearancePref) => {
     if (value === pref) return;
     setPref(value);
-    setAppearancePref(value).catch(() => Alert.alert('Não foi possível mudar a aparência.'));
+    // Espera a seleção nova desenhar antes da foto da tela que cobre a troca.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => setAppearancePref(value).catch(() => Alert.alert('Não foi possível mudar a aparência.'))),
+    );
   };
 
   return (

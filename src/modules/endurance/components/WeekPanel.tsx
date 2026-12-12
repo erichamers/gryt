@@ -258,7 +258,8 @@ const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.md },
   cardLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primaryText, ...labelTag },
-  range: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle },
+  // Mesmo respiro do rótulo (labelTag), para a data ficar na linha do SEMANA.
+  range: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, paddingTop: 3, paddingBottom: 2 },
   statsRow: { flexDirection: 'row' },
   statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
   statPlanned: { color: colors.textMuted },

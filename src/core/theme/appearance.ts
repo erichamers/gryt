@@ -9,6 +9,12 @@ export type AppearancePref = 'auto' | 'light' | 'dark';
 
 const KEY = 'gryt.appearance';
 
+let current: AppearancePref = 'auto';
+
+/** Escolha em uso (já carregada no início do app). */
+export const currentAppearancePref = () => current;
+
+
 /**
  * "Automático" só segue o celular em builds com userInterfaceStyle "automatic" (a partir da 1.6.0).
  * Até a 1.5.0 o app nativo trava o modo claro do sistema, então o automático fica no escuro de sempre.
@@ -27,13 +33,13 @@ export function resolveScheme(pref: AppearancePref): Scheme {
 export async function loadAppearancePref(): Promise<AppearancePref> {
   try {
     const v = await AsyncStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'auto';
+    current = v === 'light' || v === 'dark' ? v : 'auto';
+    return current;
   } catch {
     return 'auto';
   }
 }
 
-let current: AppearancePref = 'auto';
 
 /** Salva a escolha e troca o tema na hora, sem sair da tela. */
 export async function setAppearancePref(pref: AppearancePref) {

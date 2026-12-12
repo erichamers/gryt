@@ -292,7 +292,13 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
         {f && (
           <View style={[styles.sheet, { paddingBottom: keyboard ? spacing.md : insets.bottom + spacing.lg }]}>
             <View style={styles.handle} />
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              // Folga para a etiqueta do rótulo (que avança 6 à esquerda no tema claro) não ser cortada.
+              style={{ marginHorizontal: -6 }}
+              contentContainerStyle={{ paddingHorizontal: 6 }}
+            >
               <Text style={styles.label}>NOME</Text>
               <TextInput
                 style={styles.nameInput}
