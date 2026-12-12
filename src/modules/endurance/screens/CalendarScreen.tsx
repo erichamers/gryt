@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +29,7 @@ import { formatDayLine } from '../../../core/format/dayLine';
 import { activityDayKey, gridRange, keyOf, monthGrid, todayKey, type DayKey } from '../domain/calendar';
 import type { EnduranceStackParamList } from '../navigation/types';
 import * as Crypto from 'expo-crypto';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Calendar'>;
 
@@ -406,7 +407,7 @@ function Threshold({ value, label }: { value: number | string | null | undefined
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   studentName: { ...headings.screenTitle, marginBottom: spacing.lg },
   thresholds: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
   cardLabel: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
@@ -440,4 +441,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   empty: headings.empty,
-});
+}));

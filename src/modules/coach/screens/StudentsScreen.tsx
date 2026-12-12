@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState, type ComponentType } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStudents, type Person } from '../../../core/coach';
 import InviteSheet from '../components/InviteSheet';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 /** Card de cada aluno (vem do módulo de corrida: carga, semana e último treino). */
 export type StudentCardType = ComponentType<{ student: Person; onPress: () => void }>;
@@ -116,7 +117,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   title: headings.tabTitle,
@@ -140,4 +141,4 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text, height: 46 },
   empty: headings.empty,
-});
+}));

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { gifUrl, thumbUrl } from '../domain/catalog';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Miniatura do exercício: primeiro quadro em WebP leve (cai para o GIF parado se faltar), sempre num
 // quadrado branco arredondado: o desenho do ExerciseDB é feito para fundo branco e no escuro as sombras
@@ -36,7 +37,7 @@ export default function ExerciseThumb({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   frame: { backgroundColor: '#fff', overflow: 'hidden' },
   img: { flex: 1 },
-});
+}));

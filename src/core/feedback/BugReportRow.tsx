@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 // Linha do Perfil que abre a tela de reportar problema.
 export default function BugReportRow() {
@@ -16,7 +17,7 @@ export default function BugReportRow() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -34,4 +35,4 @@ const styles = StyleSheet.create({
     color: colors.primaryText,
   },
   chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
-});
+}));

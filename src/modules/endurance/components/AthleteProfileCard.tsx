@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import {
   fetchAthleteProfile,
@@ -14,6 +14,7 @@ import {
 } from '../data/athleteProfile';
 import TrainingZonesCard from './TrainingZonesCard';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card do perfil do atleta: FC máxima, FC de limiar e pace de limiar, editáveis.
 export default function AthleteProfileCard() {
@@ -233,7 +234,7 @@ function Field(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -286,4 +287,4 @@ const styles = StyleSheet.create({
   error: { color: colors.danger },
   button: { ...primaryButtonStyle, marginTop: spacing.lg },
   buttonText: primaryButtonText,
-});
+}));

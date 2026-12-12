@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
@@ -7,6 +7,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import { fetchMyCoach, leaveCoach, type Person } from '../../../core/coach';
 import { formatDayLine } from '../../../core/format/dayLine';
 import Avatar from '../components/Avatar';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Treinador do aluno (aberto pelo Perfil): quem é, desde quando, e Sair do treinador no fim.
 export default function CoachDetailScreen() {
@@ -70,7 +71,7 @@ function localDay(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxxl },
   label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
@@ -83,4 +84,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
-});
+}));

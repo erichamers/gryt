@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { countDeletedActivities } from '../data/activities';
 import { onActivitiesChanged } from '../data/activityEvents';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Linha do Perfil que leva às corridas excluídas. Some quando não há nenhuma.
 export default function DeletedActivitiesCard() {
@@ -35,7 +36,7 @@ export default function DeletedActivitiesCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -54,4 +55,4 @@ const styles = StyleSheet.create({
   },
   count: { fontFamily: 'DMMono_400Regular', fontSize: 15, color: colors.textMuted },
   chevron: { fontSize: 26, color: colors.textSubtle, marginLeft: spacing.sm },
-});
+}));

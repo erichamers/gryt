@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag, isLight } from '../../../core/theme';
 import { CALIBRATION_DAYS, STATUS_INFO, STATUS_ORDER, type LoadSummary } from '../domain/load';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 const mono = 'DMMono_400Regular';
 const display = 'BebasNeue_400Regular';
@@ -185,7 +186,7 @@ function InfoSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   cardLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   statsRow: { flexDirection: 'row' },
@@ -259,4 +260,4 @@ const styles = StyleSheet.create({
   itemName: { fontFamily: mono, fontSize: 12, letterSpacing: 1.5, color: colors.text },
   itemRange: { fontFamily: mono, fontSize: 11, letterSpacing: 0, color: colors.textSubtle },
   itemText: { fontFamily: sans, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 3 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
@@ -10,6 +10,10 @@ import TourRow from '../tour/TourRow';
 import AppearanceCard from './AppearanceCard';
 import { useTourScroll } from '../tour/tour';
 import { onBugReported } from '../feedback/bugReport';
+import { themedStyles } from '../theme/themedStyles';
+
+// Posição da rolagem do Perfil, para a troca de tema não jogar de volta ao topo.
+let lastOffset = 0;
 
 // Perfil comum a todos os módulos: conta e botão de sair.
 // Cada módulo injeta suas seções via children (ver src/navigation/ProfileTab.tsx).
@@ -34,11 +38,27 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const sentToast = useSentToast();
   // O tour rola até os cards de relógio.
   const tourScroll = useTourScroll('profile');
+  const restored = useRef(false);
+  useEffect(() => {
+    const t = setTimeout(() => (restored.current = true), 2000);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <KeyboardAvoidingView style={[styles.container, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         {...tourScroll}
+        onScroll={(e) => {
+          tourScroll.onScroll(e);
+          lastOffset = e.nativeEvent.contentOffset.y;
+        }}
+        // A troca de tema remonta a tela: volta para onde estava (o card Aparência fica no meio).
+        onContentSizeChange={(_w, h) => {
+          if (restored.current || lastOffset <= 0) return;
+          tourScroll.ref.current?.scrollTo({ y: lastOffset, animated: false });
+          // Os cards carregam aos poucos: tenta de novo até caber a posição antiga.
+          if (h >= lastOffset + 600) restored.current = true;
+        }}
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
       >
@@ -151,7 +171,7 @@ function Avatar({ name, url }: { name: string | null; url: string | null }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -206,4 +226,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.lg,
   },
-});
+}));

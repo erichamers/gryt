@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { colors, spacing, typography } from '../theme';
 import { startTour } from './tour';
+import { themedStyles } from '../theme/themedStyles';
 
 // Linha do Perfil que começa o tour de novo, pela Home.
 export default function TourRow() {
@@ -13,7 +14,7 @@ export default function TourRow() {
 }
 
 // Mesmo visual da linha Reportar problema.
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -31,4 +32,4 @@ const styles = StyleSheet.create({
     color: colors.primaryText,
   },
   chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
-});
+}));

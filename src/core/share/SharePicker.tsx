@@ -11,6 +11,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { colors, isLight, spacing } from '../theme';
 import { BackButton } from '../components/BackButton';
 import { PRIMARY_BUTTON_HEIGHT } from '../components/PrimaryButton';
+import { themedStyles } from '../theme/themedStyles';
 
 /** Largura de referência da imagem exportada (×3 no iPhone = 1080 px). */
 const EXPORT_WIDTH = 360;
@@ -178,7 +179,7 @@ function Checker() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   root: { flex: 1, backgroundColor: colors.background },
   exportHost: { position: 'absolute', top: 0, left: 0 },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
@@ -228,4 +229,4 @@ const styles = StyleSheet.create({
   },
   shareText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.onPrimary },
   pressed: { opacity: 0.7 },
-});
+}));

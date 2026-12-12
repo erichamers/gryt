@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance, DevSettings } from 'react-native';
+import { Appearance } from 'react-native';
 import * as Updates from 'expo-updates';
-import { scheme, type Scheme } from './colors';
+import { type Scheme } from './colors';
+import { switchScheme } from './switcher';
 
 /** Escolha do usuário no Perfil ("Aparência do app"). */
 export type AppearancePref = 'auto' | 'light' | 'dark';
@@ -32,25 +33,21 @@ export async function loadAppearancePref(): Promise<AppearancePref> {
   }
 }
 
-/** Salva a escolha e recarrega o app se o tema mudar (os estilos são montados na carga). */
+let current: AppearancePref = 'auto';
+
+/** Salva a escolha e troca o tema na hora, sem sair da tela. */
 export async function setAppearancePref(pref: AppearancePref) {
+  current = pref;
   await AsyncStorage.setItem(KEY, pref);
-  if (resolveScheme(pref) !== scheme) await reloadApp();
+  await switchScheme(resolveScheme(pref));
 }
 
-async function reloadApp() {
-  try {
-    await Updates.reloadAsync();
-  } catch {
-    DevSettings.reload();
-  }
-}
-
-/** No automático, recarrega quando o celular troca entre claro e escuro. */
+/** No automático, acompanha o celular quando ele troca entre claro e escuro. */
 export function watchSystemScheme(pref: AppearancePref) {
-  if (pref !== 'auto' || !autoSupported()) return () => {};
+  current = pref;
+  if (!autoSupported()) return () => {};
   const sub = Appearance.addChangeListener(() => {
-    if (resolveScheme('auto') !== scheme) reloadApp();
+    if (current === 'auto') switchScheme(resolveScheme('auto'));
   });
   return () => sub.remove();
 }

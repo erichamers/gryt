@@ -16,6 +16,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import { getStrengthDraft, type ImportedStrength } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 /** Corrida (deste módulo) ou força (do módulo de força, pelo slot de importação). */
 type Item = { key: string; name: string; day: DayKey | null } & (
@@ -212,7 +213,7 @@ function RunBody({ w, ctx }: { w: ImportedWorkout; ctx: ReturnType<typeof useTra
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   header: {
     flexDirection: 'row',
@@ -259,4 +260,4 @@ const styles = StyleSheet.create({
   checkOff: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.borderStrong },
   cta: { ...primaryButtonStyle, marginTop: spacing.md },
   ctaText: primaryButtonText,
-});
+}));

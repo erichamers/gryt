@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../../../core/theme';
 import type { ActivitySummary } from '../data/activities';
 import {
@@ -9,6 +9,7 @@ import {
   formatKm,
   formatPaceFromSpeed,
 } from '../domain/format';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card de uma atividade na lista do dia.
 export default function ActivityRow({
@@ -56,7 +57,7 @@ function Metric({ value, unit }: { value: string; unit: string }) {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   cardPressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
@@ -67,4 +68,4 @@ const styles = StyleSheet.create({
   metric: { flex: 1, paddingRight: spacing.sm },
   metricValue: { fontFamily: mono, fontSize: 18, color: colors.text },
   metricUnit: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, marginTop: 2 },
-});
+}));

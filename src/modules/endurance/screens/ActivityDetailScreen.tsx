@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,6 +22,7 @@ import { activityDayKey } from '../domain/calendar';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -186,7 +187,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm, zIndex: 10 },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
@@ -247,4 +248,4 @@ const styles = StyleSheet.create({
   },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
-});
+}));

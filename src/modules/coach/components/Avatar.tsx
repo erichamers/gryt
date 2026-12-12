@@ -1,5 +1,6 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { colors } from '../../../core/theme';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Foto (ou iniciais) com contorno verde, como no Perfil.
 export default function Avatar({ name, url, size = 44 }: { name: string; url: string | null; size?: number }) {
@@ -20,7 +21,7 @@ export default function Avatar({ name, url, size = 44 }: { name: string; url: st
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   wrap: {
     borderWidth: 1.5,
     borderColor: colors.primary,
@@ -30,4 +31,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   initials: { fontFamily: 'DMMono_400Regular', color: colors.text },
-});
+}));

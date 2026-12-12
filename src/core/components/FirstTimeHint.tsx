@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../theme';
 import { useTourBusy } from '../tour/tour';
+import { themedStyles } from '../theme/themedStyles';
 
 const KEY = (id: string) => `gryt.hint.${id}`;
 // Lido do disco uma vez por dica enquanto o app está aberto.
@@ -74,7 +75,7 @@ export function HintBubble({ text, arrow, arrowLeft, arrowRight, style, onPress 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   bubble: {
     position: 'absolute',
     zIndex: 10,
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   text: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.onPrimary },
-});
+}));

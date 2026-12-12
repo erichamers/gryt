@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useReorderableDrag } from 'react-native-reorderable-list';
 import Animated from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import { formatClock, formatKg } from '../domain/stats';
 import type { SetEntry, WorkoutExercise } from '../domain/types';
 import ExerciseThumb from './ExerciseThumb';
 import SetTable from './SetTable';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
   item: WorkoutExercise;
@@ -105,7 +106,7 @@ export default function ExerciseCard(p: Props) {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,
@@ -139,4 +140,4 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     overflow: 'hidden',
   },
-});
+}));

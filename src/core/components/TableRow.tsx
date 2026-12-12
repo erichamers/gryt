@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 type Props = {
   /** Posição da linha (0 = primeira). A primeira linha e as alternadas a partir dela ganham o fundo cinza. */
@@ -27,7 +28,7 @@ export default function TableRow({ index, bleed = 0, style, children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center' },
   alt: { backgroundColor: colors.surfaceAlt },
-});
+}));

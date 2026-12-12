@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { useActiveSession } from '../data/active';
 import { formatClock } from '../domain/stats';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Faixa acima das abas enquanto há treino de força em andamento. Toque volta para o treino.
 export default function ActiveSessionBanner({ bottom }: { bottom: number }) {
@@ -29,7 +30,7 @@ export default function ActiveSessionBanner({ bottom }: { bottom: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   bar: {
     position: 'absolute',
     left: spacing.screenHorizontal,
@@ -47,4 +48,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
   clock: { fontFamily: 'DMMono_400Regular', fontSize: 16, color: colors.text },
-});
+}));

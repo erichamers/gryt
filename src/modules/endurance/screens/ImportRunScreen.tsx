@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { activityDayKey, keyOf, todayKey, type DayKey } from '../domain/calendar
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'ImportRun'>;
 
@@ -313,7 +314,7 @@ function Stat({ label, value, unit, onPress }: { label: string; value: string; u
 const mono = 'DMMono_400Regular';
 
 // Mesmos estilos da tela da corrida (ActivityDetailScreen).
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   day: headings.dayLine,
   title: { ...headings.screenTitle, paddingVertical: 0 },
@@ -352,4 +353,4 @@ const styles = StyleSheet.create({
   device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
   cta: { ...primaryButtonStyle, marginTop: spacing.md },
   ctaText: primaryButtonText,
-});
+}));

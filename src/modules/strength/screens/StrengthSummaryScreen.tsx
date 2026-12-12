@@ -26,6 +26,7 @@ import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -293,7 +294,7 @@ function SummaryRow({
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   clip: { overflow: 'hidden' },
   day: headings.dayLine,
   hero: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl },
@@ -344,4 +345,4 @@ const styles = StyleSheet.create({
   cmpHead: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle },
   cmpPlan: { flex: 1, color: colors.textSubtle },
   cmpDone: { flex: 1, textAlign: 'right', color: colors.text },
-});
+}));

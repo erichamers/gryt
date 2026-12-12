@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { connectGarmin, disconnectGarmin, fetchGarminConnection, type GarminConnection } from '../data/garmin';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card de conexão com a Garmin: conectar, ver status e permissões, desconectar.
 export default function GarminConnectionCard() {
@@ -107,7 +108,7 @@ export default function GarminConnectionCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -140,4 +141,4 @@ const styles = StyleSheet.create({
   secondaryText: { ...typography.label, color: colors.text },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
-});
+}));

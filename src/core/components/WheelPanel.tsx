@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, isLight } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 // Painel que sobe da parte de baixo da tela, como o teclado do sistema, com rodinhas nativas
 // do iOS (UIPickerView). Usado no tempo da etapa e no número de repetições.
@@ -67,7 +68,7 @@ export function WheelColumn(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1 },
   // Mesmo cinza do teclado do iOS (escuro ou claro, conforme o tema).
   panel: { backgroundColor: isLight() ? '#D1D3D9' : '#1C1C1E', borderTopWidth: StyleSheet.hairlineWidth, borderColor: isLight() ? '#B5B5B5' : '#3A3A3C' },
@@ -88,4 +89,4 @@ const styles = StyleSheet.create({
   picker: { flex: 1 },
   item: { fontSize: 22, color: colors.text, height: 216 },
   unit: { fontSize: 15, color: colors.textMuted, marginRight: 8 },
-});
+}));

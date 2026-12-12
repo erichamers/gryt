@@ -5,6 +5,7 @@ import * as Updates from 'expo-updates';
 import { colors, isLight } from '../../../core/theme';
 import RouteTrace from './RouteTrace';
 import { GOOGLE_DARK_STYLE } from './googleDarkStyle';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Builds Android a partir desta versão nativa levam a chave do Google Maps. Antes dela o mapa
 // fecharia o app, então mostra só o desenho do trajeto.
@@ -100,9 +101,9 @@ function veil(r: { latitude: number; longitude: number; latitudeDelta: number; l
   ];
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   box: { borderRadius: 12, overflow: 'hidden', marginBottom: 20, backgroundColor: colors.surface },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.primaryBorder },
   start: { backgroundColor: colors.primary },
   end: { backgroundColor: colors.background },
-});
+}));

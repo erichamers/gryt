@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchInviteLink } from '../../../core/coach';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Folha do + da aba Alunos: o link de convite e o botão para mandar (WhatsApp etc. pelo menu do celular).
 export default function InviteSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -50,7 +51,7 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
@@ -83,4 +84,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   linkText: { fontFamily: 'DMMono_400Regular', fontSize: 15, color: colors.text },
-});
+}));

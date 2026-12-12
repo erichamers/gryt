@@ -48,6 +48,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -715,7 +716,7 @@ function DoneCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   doneCard: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
   doneHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   doneLabel: { fontFamily: mono, fontSize: 13, letterSpacing: 2, color: colors.primaryText, ...labelTag },
@@ -840,4 +841,4 @@ const styles = StyleSheet.create({
   doneText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.onPrimary },
   doneTextOn: { color: colors.primaryText },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
-});
+}));

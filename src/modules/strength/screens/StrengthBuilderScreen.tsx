@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listItemLayout } from '../../../core/animateLayout';
-import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +37,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -516,7 +517,7 @@ export default function StrengthBuilderScreen() {
 
 const mono = 'DMMono_400Regular';
 
-export const builderStyles = StyleSheet.create({
+export const builderStyles = themedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -614,5 +615,5 @@ export const builderStyles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
-});
+}));
 const styles = builderStyles;

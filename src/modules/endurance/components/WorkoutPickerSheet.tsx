@@ -7,6 +7,7 @@ import type { StudentRef } from '../../../core/coach';
 import { fetchWorkouts } from '../data/workouts';
 import type { Context, Workout } from '../domain/workout';
 import WorkoutCard from './WorkoutCard';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
   visible: boolean;
@@ -96,7 +97,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   seg: {
     flexDirection: 'row',
@@ -133,4 +134,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   new: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.primaryText },
   empty: { ...headings.empty, marginTop: 0, marginVertical: spacing.lg },
-});
+}));

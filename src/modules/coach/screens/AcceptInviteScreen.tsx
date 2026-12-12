@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
@@ -8,6 +8,7 @@ import { primaryButtonStyle, primaryButtonText } from '../../../core/components/
 import { acceptInvite, fetchInvite, fetchMyCoach, type Person } from '../../../core/coach';
 import { supabase } from '../../../core/supabase';
 import Avatar from '../components/Avatar';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Aluno abriu o link de convite: quem é o treinador e o botão Aceitar.
 export default function AcceptInviteScreen() {
@@ -77,10 +78,10 @@ export default function AcceptInviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 120 },
   label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
   bottom: { position: 'absolute', left: spacing.screenHorizontal, right: spacing.screenHorizontal, bottom: 0 },
-});
+}));

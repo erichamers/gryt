@@ -13,6 +13,7 @@ import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutLibrary'>;
 
@@ -179,7 +180,7 @@ function AddOption({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
@@ -229,4 +230,4 @@ const styles = StyleSheet.create({
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.onPrimary },
   empty: headings.empty,
-});
+}));

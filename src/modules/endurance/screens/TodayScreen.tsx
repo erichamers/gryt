@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ import { syncCoachWorkouts } from '../data/coachWorkouts';
 import { fetchGarminConnection } from '../data/garmin';
 import { computeLoad, loadWindowStart, tiredLegs } from '../domain/load';
 import type { EnduranceStackParamList } from '../navigation/types';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Today'>;
 
@@ -231,7 +232,7 @@ export default function TodayScreen() {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background },
   header: { marginBottom: spacing.md },
   date: { ...headings.dayLine, marginBottom: spacing.lg },
@@ -247,4 +248,4 @@ const styles = StyleSheet.create({
   },
   emptyCard: { paddingVertical: spacing.xl },
   empty: { ...headings.empty, marginTop: 0, textAlign: 'center' },
-});
+}));

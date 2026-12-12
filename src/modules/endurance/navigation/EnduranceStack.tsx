@@ -13,7 +13,11 @@ import ImportRunScreen from '../screens/ImportRunScreen';
 import { colors } from '../../../core/theme';
 
 const Stack = createNativeStackNavigator<EnduranceStackParamList>();
-const screenOptions = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
+const screenOptions = {
+  headerShown: false,
+  // Getter: o fundo acompanha a troca de tema sem recarregar.
+  contentStyle: { get backgroundColor() { return colors.background; } },
+};
 
 // Aba Home: resumo do dia e da semana.
 export function EnduranceTodayStack() {

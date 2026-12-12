@@ -29,6 +29,7 @@ import { useModuleSlots } from '../../../core/moduleSlots';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Import'>;
 
@@ -261,7 +262,7 @@ function Source({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   title: headings.screenTitle,
   input: {
@@ -295,4 +296,4 @@ const styles = StyleSheet.create({
   sourceText: { fontFamily: 'DMSans_400Regular', fontSize: 13, color: colors.text },
   cta: { ...primaryButtonStyle, marginTop: spacing.lg },
   ctaText: primaryButtonText,
-});
+}));

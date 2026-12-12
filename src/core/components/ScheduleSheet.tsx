@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
+import { themedStyles } from '../theme/themedStyles';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // semana começa na segunda
@@ -165,7 +166,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
 const mono = 'DMMono_400Regular';
 const CIRCLE = 36;
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
@@ -196,4 +197,4 @@ const styles = StyleSheet.create({
   dayOn: { color: colors.onPrimary },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,
-});
+}));

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Pressable, Text } from 'react-native';
 import { colors, spacing } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 const VISIBLE_MS = 5000;
 
@@ -45,7 +46,7 @@ export default function ActionToast({ toast, bottom, onHide }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   toast: {
     position: 'absolute',
     left: spacing.screenHorizontal,
@@ -61,4 +62,4 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
   action: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primaryText },
-});
+}));

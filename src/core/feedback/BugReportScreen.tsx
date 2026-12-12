@@ -20,6 +20,7 @@ import { colors, headings, spacing } from '../theme';
 import { deviceMeta, metaLabel, notifyBugReported, sendBugReport, type BugImage } from './bugReport';
 import { BackButton } from '../components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
+import { themedStyles } from '../theme/themedStyles';
 
 const MAX_IMAGES = 3;
 const IMAGE_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.5 };
@@ -168,7 +169,7 @@ function useKeyboardVisible(): boolean {
 const THUMB_W = 76;
 const THUMB_H = 120;
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   title: { ...headings.screenTitle, marginBottom: spacing.lg },
   input: {
@@ -225,4 +226,4 @@ const styles = StyleSheet.create({
   buttonOff: { opacity: 0.35 },
   buttonText: primaryButtonText,
   buttonTextOff: {},
-});
+}));

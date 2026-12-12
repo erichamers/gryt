@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { colors } from '../../../core/theme';
 import { projectRoute, toSvgPoints } from '../domain/route';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 const PAD = 16;
 
@@ -39,6 +40,6 @@ export default function RouteTrace({ route, height = 220 }: { route: [number, nu
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   box: { backgroundColor: colors.surface, borderRadius: 12, marginBottom: 20, overflow: 'hidden' },
-});
+}));

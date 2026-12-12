@@ -1,9 +1,10 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../core/theme';
 import { exerciseById, gifUrl, MUSCLE_LABEL } from '../domain/catalog';
 import { BackButton } from '../../../core/components/BackButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Animação do exercício em tela cheia, com músculo, equipamento e execução. ‹ volta.
 export default function ExerciseViewer({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -45,7 +46,7 @@ export default function ExerciseViewer({ id, onClose }: { id: string | null; onC
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { height: 48, justifyContent: 'center' },
   gif: {
@@ -73,4 +74,4 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
   stepN: { fontFamily: 'DMMono_400Regular', fontSize: 14, color: colors.textSubtle, width: 16 },
   stepText: { flex: 1, fontFamily: 'DMSans_300Light', fontSize: 15, lineHeight: 22, color: colors.textMuted },
-});
+}));

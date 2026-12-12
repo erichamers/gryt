@@ -32,6 +32,7 @@ import {
 } from '../domain/workout';
 import { hrZones, paceZones } from '../domain/zones';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
   step: WorkoutStep | null;
@@ -419,7 +420,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
@@ -551,4 +552,4 @@ const styles = StyleSheet.create({
   btnText: primaryButtonText,
   delete: { alignItems: 'center', paddingVertical: spacing.lg },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
-});
+}));

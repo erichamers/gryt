@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import {
@@ -8,6 +8,7 @@ import {
   isHealthConnectAvailable,
   isHealthConnectConnected,
 } from '../data/healthconnect';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card do Android (lê do Health Connect: Samsung Health, Xiaomi, Amazfit, Polar...). Mesmo formato do Apple Watch.
 export default function HealthConnectCard() {
@@ -96,7 +97,7 @@ export default function HealthConnectCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -129,4 +130,4 @@ const styles = StyleSheet.create({
   secondaryText: { ...typography.label, color: colors.text },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
-});
+}));

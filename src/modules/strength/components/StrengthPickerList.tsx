@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts, saveStudentSession, scheduleStrengthWorkout } from '../data/workouts';
 import type { StudentRef } from '../../../core/coach';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Treinos de força na folha do + do calendário: tocar agenda no dia.
 // Com student: agenda no dia do aluno (o treinador escolhe da própria biblioteca).
@@ -59,6 +60,6 @@ export default function StrengthPickerList({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   empty: { ...headings.empty, marginTop: 0, marginVertical: spacing.lg },
-});
+}));

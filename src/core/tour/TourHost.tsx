@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
 import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
+import { themedStyles } from '../theme/themedStyles';
 
 export type TourStep = {
   /** id do TourTarget destacado. */
@@ -214,7 +215,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', backgroundColor: DIM },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
@@ -254,4 +255,4 @@ const styles = StyleSheet.create({
   skipText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: 'rgba(0,0,0,0.6)' },
   next: { backgroundColor: colors.background, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14 },
   nextText: { fontFamily: 'DMSans_500Medium', fontSize: 15, color: colors.primaryText },
-});
+}));

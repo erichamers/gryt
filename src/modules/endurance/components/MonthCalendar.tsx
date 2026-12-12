@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { MONTH_NAMES, WEEKDAY_LABELS, type DayKey, type GridDay } from '../domain/calendar';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 /** O que mostrar num dia: hoje só atividades feitas; depois, treinos planejados também. */
 export type DayMark = { distanceKm: number | null; count: number; planned?: boolean };
@@ -95,7 +96,7 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
 const mono = 'DMMono_400Regular';
 const CIRCLE = 34;
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   month: { flex: 1, fontFamily: 'BebasNeue_400Regular', fontSize: 30, color: colors.text, letterSpacing: 1 },
   year: { color: colors.textSubtle },
@@ -121,4 +122,4 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic, marginTop: 6 },
   ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder, marginTop: 6 },
   markSpace: { height: 12 },
-});
+}));

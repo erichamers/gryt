@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { formatClock, formatTotalKm, totals, type Context, type Workout } from '../domain/workout';
 import WorkoutChart from './WorkoutChart';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = { workout: Workout; ctx: Context; label?: string; done?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> };
 
@@ -35,7 +36,7 @@ export default function WorkoutCard({ workout, ctx, label, done, onPress, style 
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginRight: spacing.md },
@@ -43,4 +44,4 @@ const styles = StyleSheet.create({
   chart: { marginTop: spacing.md, marginBottom: spacing.sm },
   foot: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle },
   done: { color: colors.primaryText },
-});
+}));

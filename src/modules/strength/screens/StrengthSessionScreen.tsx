@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listItemLayout } from '../../../core/animateLayout';
-import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
 import RpeSheet from '../components/RpeSheet';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
@@ -312,7 +313,7 @@ export default function StrengthSessionScreen() {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   clock: {
     fontFamily: mono,
     fontSize: 20,
@@ -342,4 +343,4 @@ const styles = StyleSheet.create({
   restClock: { fontFamily: mono, fontSize: 30, color: colors.text },
   restBtns: { flexDirection: 'row', gap: spacing.lg },
   restBtn: { fontFamily: mono, fontSize: 16, color: colors.textMuted },
-});
+}));

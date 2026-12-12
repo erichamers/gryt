@@ -14,6 +14,7 @@ import { formatDayLine } from '../../../core/format/dayLine';
 import { activityDayKey } from '../domain/calendar';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Stat = { label: string; value: string | null; unit?: string };
 
@@ -323,7 +324,7 @@ function Laps({ data }: { data: AdvancedData }) {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   topBar: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
@@ -355,4 +356,4 @@ const styles = StyleSheet.create({
   lapHeadText: { color: colors.textSubtle, fontSize: 11, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 14, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primaryText },
-});
+}));

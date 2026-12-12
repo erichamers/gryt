@@ -12,6 +12,7 @@ import type { Exercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Route = RouteProp<StrengthStackParamList, 'ExercisePicker'>;
 
@@ -116,7 +117,7 @@ function Row({ ex, on, onPress, onThumb }: { ex: Exercise; on: boolean; onPress:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -189,4 +190,4 @@ const styles = StyleSheet.create({
   },
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
-});
+}));

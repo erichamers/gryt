@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type ViewToken } from 'react-native';
+import { FlatList, Pressable, Text, View, type ViewToken } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
@@ -7,6 +7,7 @@ import { withManualDone } from '../domain/done';
 import { activityDayKey, daysRange, keyOf, MONTH_NAMES, weekOf, WEEKDAY_LABELS, type DayKey } from '../domain/calendar';
 import { formatDuration, formatKm } from '../domain/format';
 import { totals, type Context } from '../domain/workout';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Painel SEMANA da Home: desliza entre semanas. Corridas feitas = barras cheias;
 // treinos agendados de hoje em diante (sem corrida no dia) = barras vazadas.
@@ -252,7 +253,7 @@ const STAT_FLEX = [1, 1.35, 0.75];
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   wrap: { marginBottom: spacing.md, marginHorizontal: -INSET },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.md },
@@ -273,4 +274,4 @@ const styles = StyleSheet.create({
   barEmpty: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.border },
   barLabel: { fontFamily: mono, fontSize: 11, color: colors.textSubtle, marginTop: spacing.xs },
   barLabelToday: { color: colors.primaryText },
-});
+}));

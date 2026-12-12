@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { colors, labelTag, spacing, typography } from '../theme';
 import { loadAppearancePref, setAppearancePref, type AppearancePref } from '../theme/appearance';
+import { themedStyles } from '../theme/themedStyles';
 
 const OPTIONS: { value: AppearancePref; label: string }[] = [
   { value: 'auto', label: 'Automático' },
@@ -44,7 +45,7 @@ export default function AppearanceCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   cardLabel: {
     ...typography.tiny,
@@ -59,4 +60,4 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.primary },
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textMuted },
   segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.onPrimary },
-});
+}));

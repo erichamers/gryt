@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { colors } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 // Voltar padrão do app: "‹" no canto superior esquerdo de toda tela, de qualquer módulo.
 export function BackButton({ onPress }: { onPress: () => void }) {
@@ -16,7 +17,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   back: { width: 40, height: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   text: { fontSize: 36, lineHeight: 40, color: colors.text },
-});
+}));

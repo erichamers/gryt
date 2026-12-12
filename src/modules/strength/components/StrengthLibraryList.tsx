@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts } from '../data/workouts';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Lista de treinos de força da aba Treinos (segmento Força).
 export default function StrengthLibraryList() {
@@ -45,6 +46,6 @@ export default function StrengthLibraryList() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   empty: headings.empty,
-});
+}));

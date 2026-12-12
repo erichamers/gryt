@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { estimatedSeconds, formatClock, totalSets } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
 import ExerciseThumb from './ExerciseThumb';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
   name: string;
@@ -47,11 +48,11 @@ export default function StrengthWorkoutCard({ name, exercises, time, label, done
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginRight: spacing.md },
   time: { fontFamily: mono, fontSize: 14, color: colors.textSubtle },
   thumbs: { flexDirection: 'row', gap: 6, marginTop: spacing.md, marginBottom: spacing.sm },
   foot: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.textSubtle },
-});
+}));

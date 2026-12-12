@@ -4,6 +4,7 @@ import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 const RPE_LABELS: Record<number, string> = {
   1: 'Muito leve',
@@ -69,7 +70,7 @@ export default function RpeSheet({ visible, initial, action, onSave, onClose }: 
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
@@ -99,4 +100,4 @@ const styles = StyleSheet.create({
   btnText: primaryButtonText,
   skip: { alignItems: 'center', paddingVertical: spacing.lg },
   skipText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textSubtle },
-});
+}));

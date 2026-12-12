@@ -1,9 +1,10 @@
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../../core/theme';
 import { formatKg, parseKg } from '../domain/stats';
 import type { SetEntry } from '../domain/types';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
   sets: SetEntry[];
@@ -124,7 +125,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
   th: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle, textAlign: 'center' },
   cell: { fontFamily: mono, fontSize: 16, color: colors.text, textAlign: 'center' },
@@ -155,4 +156,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-});
+}));

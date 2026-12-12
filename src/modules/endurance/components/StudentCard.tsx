@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import type { Person } from '../../../core/coach';
@@ -8,6 +8,7 @@ import { activityDayKey, todayKey, weekOf, WEEKDAY_LABELS, type DayKey } from '.
 import { computeLoad, loadWindowStart, STATUS_INFO } from '../domain/load';
 import { pairDone, withManualDone } from '../domain/done';
 import { formatKm } from '../domain/format';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type DayState = 'done' | 'missed' | 'planned' | 'rest';
 
@@ -138,7 +139,7 @@ function Avatar({ name, url }: { name: string; url: string | null }) {
 
 const mono = 'DMMono_400Regular';
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headText: { flex: 1 },
@@ -165,11 +166,11 @@ const styles = StyleSheet.create({
   },
   avatarImg: { width: 44, height: 44 },
   initials: { fontFamily: mono, fontSize: 15, color: colors.text },
-});
+}));
 
-const squareStyle: Record<DayState, object> = StyleSheet.create({
+const squareStyle: Record<DayState, object> = themedStyles(() => ({
   done: { backgroundColor: colors.primaryGraphic },
   missed: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.textSubtle },
   planned: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primaryBorder },
   rest: {},
-});
+}));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../data/appleWatchWorkouts';
 import { fetchPlannedBetween } from '../data/workouts';
 import { todayKey } from '../domain/calendar';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card do Apple Saúde (lê do app Saúde: Apple Watch, Amazfit, Polar...): conectar, ver status, desconectar. Mesmo formato do card da Garmin.
 export default function AppleWatchCard() {
@@ -118,7 +119,7 @@ export default function AppleWatchCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -151,4 +152,4 @@ const styles = StyleSheet.create({
   secondaryText: { ...typography.label, color: colors.text },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
-});
+}));

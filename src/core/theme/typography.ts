@@ -13,11 +13,11 @@ export const typography = {
 /** Títulos e linha de data: iguais em todas as telas, de qualquer módulo. */
 export const headings = {
   /** Título da aba (Treinos, Calendário, Perfil). */
-  tabTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, color: colors.text },
+  tabTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 44, letterSpacing: 1, get color() { return colors.text; } },
   /** Título de tela empilhada (corrida, treino, importar...). */
-  screenTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, letterSpacing: 1, color: colors.text },
+  screenTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 40, letterSpacing: 1, get color() { return colors.text; } },
   /** Linha de data acima do título (formatDayLine). */
-  dayLine: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 2, color: colors.textMuted, marginBottom: 2 },
+  dayLine: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 2, get color() { return colors.textMuted; }, marginBottom: 2 },
   /** Lista vazia ("Nenhum treino salvo."). */
-  empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textSubtle, marginTop: 8 },
+  empty: { fontFamily: 'DMSans_400Regular', fontSize: 14, get color() { return colors.textSubtle; }, marginTop: 8 },
 };

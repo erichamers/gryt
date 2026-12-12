@@ -75,9 +75,13 @@ export const labelTag: TextStyle = {};
 export const actionText: TextStyle = {};
 
 export let scheme: Scheme = 'dark';
+let version = 0;
+/** Muda a cada troca de tema; os estilos de themedStyles se refazem quando muda. */
+export const themeVersion = () => version;
 
 export function applyScheme(s: Scheme) {
   scheme = s;
+  version += 1;
   Object.assign(colors, s === 'light' ? lightColors : darkColors);
   for (const k of Object.keys(labelTag)) delete (labelTag as Record<string, unknown>)[k];
   if (s === 'light') {

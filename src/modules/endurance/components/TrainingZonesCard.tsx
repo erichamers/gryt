@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { formatPace, type ZoneMethods } from '../data/athleteProfile';
 import {
@@ -12,6 +12,7 @@ import {
   type ZoneResult,
 } from '../domain/zones';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Inputs = { maxHr: number | null; thresholdHr: number | null; thresholdPaceSPerKm: number | null };
 
@@ -161,7 +162,7 @@ function formatPaceRange(z: Zone): string {
   return `${formatPace(z.low)}–${formatPace(z.high)}`;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -192,4 +193,4 @@ const styles = StyleSheet.create({
   button: { ...primaryButtonStyle, marginTop: spacing.lg },
   buttonText: primaryButtonText,
   empty: { ...typography.mono, color: colors.textMuted },
-});
+}));

@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { ImportedStrength } from '../../../core/importedStrength';
 import { colors, spacing } from '../../../core/theme';
 import ExerciseThumb from './ExerciseThumb';
+import { themedStyles } from '../../../core/theme/themedStyles';
 
 const SIZE = 34;
 
@@ -34,7 +35,7 @@ export default function ImportCardBody({ item }: { item: ImportedStrength }) {
 
 const mono = 'DMMono_400Regular';
 
-export const missingStyles = StyleSheet.create({
+export const missingStyles = themedStyles(() => ({
   box: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -43,12 +44,12 @@ export const missingStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   q: { fontFamily: mono, color: colors.textSubtle },
-});
+}));
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: 2 },
   thumbs: { flexDirection: 'row', gap: 6, marginTop: spacing.sm, marginBottom: spacing.sm },
   missing: { ...missingStyles.box, width: SIZE, height: SIZE, borderRadius: SIZE * 0.2 },
   q: { ...missingStyles.q, fontSize: 14 },
   foot: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle },
-});
+}));
