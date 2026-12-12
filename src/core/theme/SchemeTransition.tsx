@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import { captureScreen } from 'react-native-view-shot';
 import { applyScheme, colors, type Scheme } from './colors';
-import { registerSchemeSwitcher } from './switcher';
+import { registerSchemeSwitcher, setSchemeSwitching, waitSchemeHolds } from './switcher';
 
 // Troca de tema com cross-fade: tira uma foto da tela, cobre o app com ela, troca o tema por baixo
 // (remontando a navegação no mesmo lugar, via `children(themeKey)`) e some com a foto devagar.
@@ -16,15 +16,18 @@ export function SchemeTransition({ children }: { children: (themeKey: number) =>
     const p = pending.current;
     if (!p) return;
     pending.current = null;
+    setSchemeSwitching(true);
     applyScheme(p.scheme);
     setThemeKey((k) => k + 1);
-    // Espera a tela nova desenhar antes de sumir com a foto.
-    setTimeout(() => {
+    // Espera a tela nova desenhar (e quem segurou o fade, como o Perfil voltando à rolagem) antes de sumir com a foto.
+    setTimeout(async () => {
+      await waitSchemeHolds(900);
+      setSchemeSwitching(false);
       Animated.timing(fade, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
         setCover(null);
         p.done();
       });
-    }, 120);
+    }, 80);
   }, [fade]);
 
   useEffect(
@@ -54,7 +57,7 @@ export function SchemeTransition({ children }: { children: (themeKey: number) =>
     <View style={{ flex: 1 }}>
       {children(themeKey)}
       {cover ? (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade, backgroundColor: cover.bg }]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade, backgroundColor: cover.uri ? 'transparent' : cover.bg }]}>
           {cover.uri ? (
             <Image source={{ uri: cover.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onLoad={swap} onError={swap} fadeDuration={0} />
           ) : null}

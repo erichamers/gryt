@@ -10,6 +10,7 @@ import TourRow from '../tour/TourRow';
 import AppearanceCard from './AppearanceCard';
 import { useTourScroll } from '../tour/tour';
 import { onBugReported } from '../feedback/bugReport';
+import { holdSchemeFade, isSchemeSwitching } from '../theme/switcher';
 import { themedStyles } from '../theme/themedStyles';
 
 // Posição da rolagem do Perfil, para a troca de tema não jogar de volta ao topo.
@@ -38,10 +39,21 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const sentToast = useSentToast();
   // O tour rola até os cards de relógio.
   const tourScroll = useTourScroll('profile');
-  const restored = useRef(false);
+  // Só restaura a rolagem quando a tela remonta por troca de tema.
+  const restored = useRef(!isSchemeSwitching() || lastOffset <= 0);
+  const viewH = useRef(0);
+  const release = useRef<(() => void) | null>(null);
+  const finishRestore = () => {
+    restored.current = true;
+    release.current?.();
+    release.current = null;
+  };
   useEffect(() => {
-    const t = setTimeout(() => (restored.current = true), 2000);
+    if (restored.current) return;
+    release.current = holdSchemeFade();
+    const t = setTimeout(finishRestore, 900);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -50,14 +62,18 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
         {...tourScroll}
         onScroll={(e) => {
           tourScroll.onScroll(e);
-          lastOffset = e.nativeEvent.contentOffset.y;
+          // Enquanto volta à posição depois da troca de tema, o iOS limita a rolagem: não grava esse valor.
+          if (restored.current) lastOffset = e.nativeEvent.contentOffset.y;
         }}
         // A troca de tema remonta a tela: volta para onde estava (o card Aparência fica no meio).
         onContentSizeChange={(_w, h) => {
-          if (restored.current || lastOffset <= 0) return;
+          if (restored.current) return;
           tourScroll.ref.current?.scrollTo({ y: lastOffset, animated: false });
           // Os cards carregam aos poucos: tenta de novo até caber a posição antiga.
-          if (h >= lastOffset + 600) restored.current = true;
+          if (h - viewH.current >= lastOffset - 1) finishRestore();
+        }}
+        onLayout={(e) => {
+          viewH.current = e.nativeEvent.layout.height;
         }}
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
