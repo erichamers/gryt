@@ -88,7 +88,7 @@ export default function AppleWatchCard() {
   return (
     <View style={styles.card}>
       <Text style={styles.cardLabel}>APPLE SAÚDE</Text>
-      <Text style={styles.subtitle}>Apple Watch, Amazfit, Polar e outros</Text>
+      <Text style={styles.subtitle}>Apple Watch, Amazfit e outros</Text>
       {connected === null ? (
         <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
       ) : connected ? (

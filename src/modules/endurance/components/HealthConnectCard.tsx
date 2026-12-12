@@ -69,7 +69,7 @@ export default function HealthConnectCard() {
   return (
     <View style={styles.card}>
       <Text style={styles.cardLabel}>SAMSUNG HEALTH</Text>
-      <Text style={styles.subtitle}>Xiaomi, Amazfit, Polar e outros</Text>
+      <Text style={styles.subtitle}>Xiaomi, Amazfit e outros</Text>
       {connected === null ? (
         <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
       ) : connected ? (
