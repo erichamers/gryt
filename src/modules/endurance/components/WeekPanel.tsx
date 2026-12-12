@@ -9,15 +9,15 @@ import { formatDuration, formatKm } from '../domain/format';
 import { totals, type Context } from '../domain/workout';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
-// Painel SEMANA da Home: desliza entre semanas. Corridas feitas = barras cheias;
-// treinos agendados de hoje em diante (sem corrida no dia) = barras vazadas.
+// Painel SEMANA da Home: desliza entre semanas. Feito x planejado (km, tempo, treinos);
+// barras: planejado do dia em contorno, feito cheio por cima.
 
 const PAST_WEEKS = 104;
 const FUTURE_WEEKS = 52;
 const GAP = spacing.sm;
 /** O painel ocupa a largura da tela; o card fica alinhado aos outros e as semanas vizinhas aparecem nas laterais. */
 const INSET = spacing.screenHorizontal;
-const BAR_MAX = 56;
+const BAR_MAX = 90;
 /** Pace usado só para a altura da barra quando o treino não permite estimar distância. */
 const FALLBACK_PACE_S = 360;
 
@@ -146,7 +146,6 @@ type CardProps = {
 
 const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }: CardProps) {
   const days = useMemo(() => weekOf(monday), [monday]);
-  const future = days[0] > today;
 
   const view = useMemo(() => {
     const runs: Record<DayKey, ActivitySummary[]> = {};
@@ -156,31 +155,25 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
     const plannedMeters: Record<DayKey, number> = {};
     let pMeters = 0;
     let pSeconds = 0;
-    let pCount = 0;
-    let pHasMeters = false;
-    let pHasSeconds = false;
+    let pMetersEst = false;
+    let pSecondsEst = false;
     for (const p of data?.planned ?? []) {
       const t = totals(p.workout.steps, ctx);
-      pCount += 1;
-      if (t.hasMeters) {
-        pMeters += t.meters;
-        pHasMeters = true;
-      }
-      if (t.hasSeconds) {
-        pSeconds += t.seconds;
-        pHasSeconds = true;
-      }
+      if (t.hasMeters) pMeters += t.meters;
+      if (t.metersEstimated) pMetersEst = true;
+      if (t.hasSeconds) pSeconds += t.seconds;
+      if (t.secondsEstimated) pSecondsEst = true;
       const m = t.hasMeters ? t.meters : t.hasSeconds ? (t.seconds / FALLBACK_PACE_S) * 1000 : 0;
       plannedMeters[p.day] = (plannedMeters[p.day] ?? 0) + m;
     }
 
-    const bars = days.map((d) => {
-      const ran = (runs[d] ?? []).length > 0;
-      if (ran) return { kind: 'run' as const, meters: (runs[d] ?? []).reduce((s, a) => s + (a.distanceM ?? 0), 0) };
-      if (d >= today && plannedMeters[d] !== undefined) return { kind: 'planned' as const, meters: plannedMeters[d] };
-      return { kind: 'none' as const, meters: 0 };
-    });
-    const max = Math.max(...bars.map((b) => b.meters), 1);
+    // Cada dia: planejado em contorno e feito cheio por cima (o feito pode passar do planejado).
+    const bars = days.map((d) => ({
+      ran: (runs[d] ?? []).length > 0,
+      done: (runs[d] ?? []).reduce((s, a) => s + (a.distanceM ?? 0), 0),
+      planned: plannedMeters[d],
+    }));
+    const max = Math.max(...bars.map((b) => Math.max(b.done, b.planned ?? 0)), 1);
 
     return {
       bars,
@@ -188,24 +181,22 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
       runMeters: weekRuns.reduce((s, a) => s + (a.distanceM ?? 0), 0),
       runSeconds: weekRuns.reduce((s, a) => s + (a.durationS ?? 0), 0),
       runCount: weekRuns.length,
-      pMeters: pHasMeters ? pMeters : 0,
-      pSeconds: pHasSeconds ? pSeconds : 0,
-      pCount,
+      pMeters,
+      pSeconds,
+      pMetersEst,
+      pSecondsEst,
+      pCount: data?.planned.length ?? 0,
     };
-  }, [data, days, today, ctx]);
+  }, [data, days, ctx]);
 
   const loading = data === undefined;
-  const stats = future
-    ? [
-        { label: 'KM', value: loading ? '—' : formatKm(view.pMeters || null) },
-        { label: 'TEMPO', value: loading ? '—' : formatDuration(view.pSeconds || null) },
-        { label: 'TREINOS', value: loading ? '—' : String(view.pCount) },
-      ]
-    : [
-        { label: 'KM', value: loading ? '—' : formatKm(view.runMeters || null) },
-        { label: 'TEMPO', value: loading ? '—' : formatDuration(view.runSeconds || null) },
-        { label: 'CORRIDAS', value: loading ? '—' : String(view.runCount) },
-      ];
+  const v = (text: string) => (loading ? '—' : text);
+  const done = [v(formatKm(view.runMeters || null)), v(formatDuration(view.runSeconds || null)), v(view.runCount ? String(view.runCount) : '—')];
+  const planned = [
+    v(view.pMeters > 0 ? `${view.pMetersEst ? '~' : ''}${plannedKm(view.pMeters, view.pMetersEst)}` : '—'),
+    v(view.pSeconds > 0 ? `${view.pSecondsEst ? '~' : ''}${formatDuration(view.pSeconds)}` : '—'),
+    v(view.pCount ? String(view.pCount) : '—'),
+  ];
 
   return (
     <View style={styles.card}>
@@ -213,24 +204,29 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
         <Text style={styles.cardLabel}>SEMANA</Text>
         <Text style={styles.range}>{rangeLabel(days)}</Text>
       </View>
-      <View style={styles.statsRow}>
-        {stats.map((s, i) => (
-          <View key={s.label} style={{ flex: STAT_FLEX[i] }}>
-            <Text style={[styles.statValue, future && styles.statPlanned, s.value === '—' && styles.statEmpty]} numberOfLines={1}>
-              {s.value}
+      <View style={styles.table}>
+        <View style={styles.rowLabels}>
+          <Text style={styles.colHead}> </Text>
+          <Text style={[styles.rowLabel, styles.rowDone]}>FEITO</Text>
+          <Text style={[styles.rowLabel, styles.rowPlanned]}>PLANEJADO</Text>
+        </View>
+        {['KM', 'TEMPO', 'TREINOS'].map((label, i) => (
+          <View key={label} style={{ flex: STAT_FLEX[i] }}>
+            <Text style={styles.colHead}>{label}</Text>
+            <Text style={[styles.doneValue, done[i] === '—' && styles.statEmpty]} numberOfLines={1}>
+              {done[i]}
             </Text>
-            <Text style={styles.statLabel}>{s.label}</Text>
+            <Text style={[styles.plannedValue, planned[i] === '—' && styles.statEmpty]} numberOfLines={1}>
+              {planned[i]}
+            </Text>
           </View>
         ))}
       </View>
       <View style={styles.bars}>
         {days.map((d, i) => {
           const b = view.bars[i];
-          const h = b.meters > 0 ? Math.max(4, (b.meters / view.max) * BAR_MAX) : 0;
-          let bar;
-          if (b.kind === 'run') bar = h > 0 ? <View style={[styles.bar, { height: h }]} /> : <View style={styles.barDot} />;
-          else if (b.kind === 'planned') bar = <View style={[styles.barPlanned, { height: Math.max(h, 6) }]} />;
-          else bar = <View style={styles.barEmpty} />;
+          const hp = b.planned !== undefined ? Math.max(6, (b.planned / view.max) * BAR_MAX) : 0;
+          const hd = b.done > 0 ? Math.max(4, (b.done / view.max) * BAR_MAX) : 0;
           return (
             <Pressable
               key={d}
@@ -238,7 +234,11 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
               onPress={() => onDayPress(d)}
               hitSlop={{ top: 8, bottom: 8 }}
             >
-              <View style={styles.barTrack}>{bar}</View>
+              <View style={styles.barTrack}>
+                {hp > 0 ? <View style={[styles.barPlanned, { height: hp }]} /> : null}
+                {hd > 0 ? <View style={[styles.bar, { height: hd }]} /> : b.ran ? <View style={styles.barDot} /> : null}
+                {hp === 0 && !b.ran ? <View style={styles.barEmpty} /> : null}
+              </View>
               <Text style={[styles.barLabel, d === today && styles.barLabelToday]}>{WEEKDAY_LABELS[i]}</Text>
             </Pressable>
           );
@@ -247,6 +247,12 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
     </View>
   );
 });
+
+/** Km planejado sem unidade: exato como nas etapas ("50", "9,5"), estimado com 1 casa. */
+function plannedKm(m: number, estimated: boolean): string {
+  const km = m / 1000;
+  return estimated ? km.toFixed(1).replace('.', ',') : (Math.round(km * 100) / 100).toString().replace('.', ',');
+}
 
 // TEMPO ("3:48:10") precisa de mais espaço que o número de corridas.
 const STAT_FLEX = [1, 1.35, 0.75];
@@ -260,17 +266,22 @@ const styles = themedStyles(() => ({
   cardLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 2, color: colors.primaryText, ...labelTag },
   // Mesmo respiro do rótulo (labelTag), para a data ficar na linha do SEMANA.
   range: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, paddingTop: 3, paddingBottom: 2 },
-  statsRow: { flexDirection: 'row' },
-  statValue: { fontFamily: mono, fontSize: 24, color: colors.text },
-  statPlanned: { color: colors.textMuted },
+  table: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
+  rowLabels: {},
+  colHead: { fontFamily: mono, fontSize: 9, letterSpacing: 1, color: colors.textSubtle, marginBottom: 4 },
+  rowLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 1, color: colors.textSubtle },
+  // Mesma altura das linhas de valores, para o rótulo ficar alinhado ao número.
+  rowDone: { lineHeight: 28, marginTop: 2 },
+  rowPlanned: { lineHeight: 22, marginTop: 4 },
+  doneValue: { fontFamily: mono, fontSize: 19, lineHeight: 28, color: colors.text, marginTop: 2 },
+  plannedValue: { fontFamily: mono, fontSize: 14, lineHeight: 22, color: colors.textMuted, marginTop: 4 },
   statEmpty: { color: colors.textSubtle },
-  statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
-  bars: { flexDirection: 'row', marginTop: spacing.lg },
+  bars: { flexDirection: 'row', marginTop: spacing.lg + 4 },
   barCol: { flex: 1, alignItems: 'center' },
   barPressed: { opacity: 0.7 },
-  barTrack: { height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
+  barTrack: { height: BAR_MAX, width: 14, justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: 14, borderRadius: 3, backgroundColor: colors.primaryGraphic },
-  barPlanned: { width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },
+  barPlanned: { position: 'absolute', bottom: 0, width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },
   barDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic },
   barEmpty: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.border },
   barLabel: { fontFamily: mono, fontSize: 11, color: colors.textSubtle, marginTop: spacing.xs },
