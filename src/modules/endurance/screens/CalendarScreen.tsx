@@ -279,7 +279,10 @@ export default function CalendarScreen() {
               {student.name.toUpperCase()}
             </Text>
             <LoadCard load={studentLoadSummary} tiredLegs={!!studentLoad && tiredLegs(studentLoad.extra, today)} />
-            <View style={styles.thresholds}>
+            <Pressable
+              style={({ pressed }) => [styles.thresholds, pressed && { opacity: 0.7 }]}
+              onPress={() => navigation.navigate('StudentProfile', { student })}
+            >
               <Text style={styles.cardLabel}>LIMIARES</Text>
               <View style={styles.thresholdRow}>
                 <Threshold value={studentCtx?.profile.maxHr} label="FC MÁX" />
@@ -289,7 +292,7 @@ export default function CalendarScreen() {
                   label="PACE LIMIAR"
                 />
               </View>
-            </View>
+            </Pressable>
           </>
         ) : (
           <View style={styles.header}>

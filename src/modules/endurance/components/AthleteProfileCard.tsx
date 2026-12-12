@@ -17,7 +17,11 @@ import { primaryButtonStyle, primaryButtonText } from '../../../core/components/
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Card do perfil do atleta: FC máxima, FC de limiar e pace de limiar, editáveis.
-export default function AthleteProfileCard() {
+// Com studentId: o treinador editando o perfil do aluno. onDirtyChange avisa a tela de alterações não salvas.
+export default function AthleteProfileCard({
+  studentId,
+  onDirtyChange,
+}: { studentId?: string; onDirtyChange?: (dirty: boolean) => void } = {}) {
   const [maxHr, setMaxHr] = useState('');
   const [thresholdHr, setThresholdHr] = useState('');
   const [thresholdPace, setThresholdPace] = useState('');
@@ -35,7 +39,7 @@ export default function AthleteProfileCard() {
   const [zonesError, setZonesError] = useState<{ section: 'hr' | 'pace'; text: string } | null>(null);
 
   useEffect(() => {
-    fetchAthleteProfile()
+    fetchAthleteProfile(studentId)
       .then(({ profile: p, methods: m }) => {
         setMethods(m);
         setSavedMethods(m);
@@ -50,7 +54,10 @@ export default function AthleteProfileCard() {
         }),
       )
       .finally(() => setLoading(false));
-  }, []);
+  }, [studentId]);
+
+  const methodsDirty = methods.hr !== savedMethods.hr || methods.pace !== savedMethods.pace;
+  useEffect(() => onDirtyChange?.(dirty || methodsDirty), [dirty, methodsDirty, onDirtyChange]);
 
   const edit = (setter: (v: string) => void) => (v: string) => {
     setter(v);
@@ -78,7 +85,7 @@ export default function AthleteProfileCard() {
     setSavingSection(section);
     setZonesError(null);
     try {
-      await saveZoneMethods(next);
+      await saveZoneMethods(next, studentId);
       setSavedMethods(next);
     } catch (e) {
       const err = e as { code?: string; message?: string };
@@ -126,7 +133,7 @@ export default function AthleteProfileCard() {
         maxHr: max,
         thresholdHr: thr,
         thresholdPaceSPerKm: pace,
-      });
+      }, studentId);
       setDirty(false);
       setMessage({ text: 'Perfil salvo.' });
     } catch {

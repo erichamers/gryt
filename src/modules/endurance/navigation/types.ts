@@ -22,6 +22,8 @@ export type EnduranceStackParamList = {
     student?: StudentRef;
     activityId?: string;
   };
+  /** Treinador editando limiares e zonas do aluno (pilha raiz). */
+  StudentProfile: { student: StudentRef };
   /** shared: conteúdo vindo do Compartilhar de outro app; a tela já começa a ler. */
   Import: { shared?: SharedImport } | undefined;
   /** Rascunhos lidos pela IA (chaves em data/workoutImport). */

@@ -22,7 +22,15 @@ export type ZoneMethods = { hr: HrZoneMethod; pace: PaceZoneMethod };
 export const EMPTY_PROFILE: AthleteProfile = { maxHr: null, thresholdHr: null, thresholdPaceSPerKm: null };
 export const DEFAULT_METHODS: ZoneMethods = { hr: DEFAULT_HR_METHOD, pace: DEFAULT_PACE_METHOD };
 
-export async function fetchAthleteProfile(): Promise<{ profile: AthleteProfile; methods: ZoneMethods }> {
+// Com studentId: o treinador lendo e alterando o perfil do aluno (funções coach_* conferem o vínculo).
+
+export async function fetchAthleteProfile(studentId?: string): Promise<{ profile: AthleteProfile; methods: ZoneMethods }> {
+  if (studentId) {
+    const day = new Date().toISOString().slice(0, 10);
+    const { data, error } = await supabase.rpc('coach_student_endurance', { p_student: studentId, p_from: day, p_to: day });
+    if (error) throw error;
+    return profileFromRow(data?.profile ?? null);
+  }
   // select('*') para não quebrar se alguma coluna nova ainda não existir no banco.
   const { data, error } = await supabase.from('athlete_profiles').select('*').maybeSingle();
   if (error) throw error;
@@ -47,7 +55,13 @@ export function profileFromRow(data: any): { profile: AthleteProfile; methods: Z
   };
 }
 
-export async function saveZoneMethods(methods: ZoneMethods): Promise<void> {
+async function saveStudentProfile(studentId: string, patch: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.rpc('coach_save_student_profile', { p_student: studentId, p_patch: patch });
+  if (error) throw error;
+}
+
+export async function saveZoneMethods(methods: ZoneMethods, studentId?: string): Promise<void> {
+  if (studentId) return saveStudentProfile(studentId, { hr_zone_method: methods.hr, pace_zone_method: methods.pace });
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error('Sem sessão');
   const { error } = await supabase.from('athlete_profiles').upsert({
@@ -59,7 +73,13 @@ export async function saveZoneMethods(methods: ZoneMethods): Promise<void> {
   if (error) throw error;
 }
 
-export async function saveAthleteProfile(p: AthleteProfile): Promise<void> {
+export async function saveAthleteProfile(p: AthleteProfile, studentId?: string): Promise<void> {
+  if (studentId)
+    return saveStudentProfile(studentId, {
+      max_hr: p.maxHr,
+      threshold_hr: p.thresholdHr,
+      threshold_pace_s_per_km: p.thresholdPaceSPerKm,
+    });
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error('Sem sessão');
   const { error } = await supabase.from('athlete_profiles').upsert({
