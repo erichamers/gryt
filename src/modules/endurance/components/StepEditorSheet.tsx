@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -176,6 +177,16 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
   const [f, setF] = useState<Draft | null>(step ? toDraft(step) : null);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     setF(step ? toDraft(step) : null);
@@ -278,7 +289,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
       >
         <Pressable style={styles.backdrop} onPress={onClose} />
         {f && (
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <View style={[styles.sheet, { paddingBottom: keyboard ? spacing.md : insets.bottom + spacing.lg }]}>
             <View style={styles.handle} />
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={styles.label}>NOME</Text>
@@ -381,16 +392,16 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
 
               <Text style={styles.preview}>{preview || ' '}</Text>
 
-              <Pressable style={[styles.btn, !valid && { opacity: 0.35 }]} disabled={!valid} onPress={done}>
-                <Text style={styles.btnText}>Concluir</Text>
-              </Pressable>
-
-              {!isNew && (
-                <Pressable style={styles.delete} onPress={onDelete} hitSlop={8}>
-                  <Text style={styles.deleteText}>Excluir etapa</Text>
-                </Pressable>
-              )}
             </ScrollView>
+            {/* Fora da rolagem: o Concluir fica sempre à vista, também acima do teclado. */}
+            <Pressable style={[styles.btn, !valid && { opacity: 0.35 }]} disabled={!valid} onPress={done}>
+              <Text style={styles.btnText}>Concluir</Text>
+            </Pressable>
+            {!isNew && !keyboard && (
+              <Pressable style={styles.delete} onPress={onDelete} hitSlop={8}>
+                <Text style={styles.deleteText}>Excluir etapa</Text>
+              </Pressable>
+            )}
           </View>
         )}
       </KeyboardAvoidingView>
@@ -534,9 +545,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  btn: primaryButtonStyle,
+  btn: { ...primaryButtonStyle, marginTop: spacing.sm },
   btnText: primaryButtonText,
   delete: { alignItems: 'center', paddingVertical: spacing.lg },
   deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
