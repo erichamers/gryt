@@ -37,7 +37,10 @@ export function toExport(w: Workout, ctx: Context): ExportWorkout {
     const target = resolveTarget(s.target, ctx);
     if (s.target.type !== 'open' && !target)
       throw new MissingProfileError(`Preencha ${missingLabel(s)} no Perfil para enviar este treino.`);
-    return { type: 'step', kind: kinds[s.id] ?? 'active', name: s.name, duration: s.duration, target };
+    // Relógio aceita um fim só por etapa: com distância e tempo, termina pela distância (o pace vai no alvo).
+    const d = s.duration;
+    const duration: StepDuration = d.type === 'distance' ? { type: 'distance', meters: d.meters } : d;
+    return { type: 'step', kind: kinds[s.id] ?? 'active', name: s.name, duration, target };
   };
   return {
     id: w.id,

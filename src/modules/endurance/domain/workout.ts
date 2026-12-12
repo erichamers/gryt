@@ -14,7 +14,14 @@ import { hrZones, paceZones, type Zone } from './zones';
 /** Intensidade da etapa para a Garmin, deduzida da posição e do alvo (inferKinds). */
 export type StepKind = 'warmup' | 'active' | 'recovery' | 'cooldown';
 
-export type StepDuration = { type: 'time'; seconds: number } | { type: 'distance'; meters: number } | { type: 'lap' };
+/**
+ * Fim da etapa. Distância pode vir com o tempo junto (o atleta deu os dois e o pace saiu calculado):
+ * o relógio termina pela distância e leva o pace como alvo.
+ */
+export type StepDuration =
+  | { type: 'time'; seconds: number }
+  | { type: 'distance'; meters: number; seconds?: number }
+  | { type: 'lap' };
 
 /**
  * Alvo da etapa. Faixas sempre com low ≤ high no valor guardado:
@@ -171,6 +178,27 @@ export function durationLabel(d: StepDuration): string {
   return 'Lap';
 }
 
+/** Alvo que define um pace (pace, % do pace de limiar, zona de pace). */
+export const isPaceTarget = (t: StepTarget) => t.type === 'pace' || t.type === 'pct_threshold_pace' || t.type === 'pace_zone';
+
+/**
+ * O valor que falta (tempo ou distância), calculado pelo pace do alvo; null se o alvo não define pace
+ * ou se a etapa já tem os dois. exact = pace de um valor só (sem faixa).
+ */
+export function derivedDuration(
+  d: StepDuration,
+  t: StepTarget,
+  ctx: Context,
+): { kind: 'time' | 'distance'; value: number; exact: boolean } | null {
+  if (d.type === 'lap' || (d.type === 'distance' && d.seconds) || !isPaceTarget(t)) return null;
+  const r = resolveTarget(t, ctx);
+  if (r?.kind !== 'pace') return null;
+  const pace = (r.fast + r.slow) / 2;
+  const exact = r.fast === r.slow;
+  if (d.type === 'time') return { kind: 'distance', value: (d.seconds / pace) * 1000, exact };
+  return { kind: 'time', value: (d.meters / 1000) * pace, exact };
+}
+
 const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
 
 export function targetLabel(t: StepTarget): string {
@@ -265,14 +293,18 @@ function estimatedPace(step: WorkoutStep, kind: StepKind, ctx: Context): number 
   return tp ? tp / Math.max(0.4, intensity(step, kind, ctx)) : null;
 }
 
-export type StepEstimate = { seconds: number | null; meters: number | null };
+/** exact: o valor calculado sai de um pace de valor só, não de faixa nem de suposição. */
+export type StepEstimate = { seconds: number | null; meters: number | null; exact: boolean };
 
 function estimateStep(step: WorkoutStep, kind: StepKind, ctx: Context): StepEstimate {
   const d = step.duration;
-  if (d.type === 'lap') return { seconds: null, meters: null };
+  if (d.type === 'lap') return { seconds: null, meters: null, exact: false };
+  if (d.type === 'distance' && d.seconds) return { seconds: d.seconds, meters: d.meters, exact: true };
+  const derived = derivedDuration(d, step.target, ctx);
+  const exact = !!derived?.exact;
   const pace = estimatedPace(step, kind, ctx);
-  if (d.type === 'time') return { seconds: d.seconds, meters: pace ? (d.seconds / pace) * 1000 : null };
-  return { seconds: pace ? (d.meters / 1000) * pace : null, meters: d.meters };
+  if (d.type === 'time') return { seconds: d.seconds, meters: pace ? (d.seconds / pace) * 1000 : null, exact };
+  return { seconds: pace ? (d.meters / 1000) * pace : null, meters: d.meters, exact };
 }
 
 export type WorkoutTotals = {
@@ -301,12 +333,12 @@ export function totals(blocks: WorkoutBlock[], ctx: Context): WorkoutTotals {
     if (e.seconds !== null) {
       out.seconds += e.seconds;
       out.hasSeconds = true;
-      if (s.duration.type !== 'time') out.secondsEstimated = true;
+      if (s.duration.type !== 'time' && !e.exact) out.secondsEstimated = true;
     } else out.secondsEstimated = true;
     if (e.meters !== null) {
       out.meters += e.meters;
       out.hasMeters = true;
-      if (s.duration.type !== 'distance') out.metersEstimated = true;
+      if (s.duration.type !== 'distance' && !e.exact) out.metersEstimated = true;
     } else out.metersEstimated = true;
   }
   return out;
@@ -351,7 +383,7 @@ function parseStep(raw: any): WorkoutStep | null {
     d?.type === 'time' && d.seconds > 0
       ? { type: 'time', seconds: Number(d.seconds) }
       : d?.type === 'distance' && d.meters > 0
-        ? { type: 'distance', meters: Number(d.meters) }
+        ? { type: 'distance', meters: Number(d.meters), ...(d.seconds > 0 ? { seconds: Number(d.seconds) } : {}) }
         : d?.type === 'lap'
           ? { type: 'lap' }
           : null;

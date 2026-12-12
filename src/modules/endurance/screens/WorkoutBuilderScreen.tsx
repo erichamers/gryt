@@ -22,7 +22,9 @@ import {
 import {
   defaultRepeat,
   defaultStep,
+  derivedDuration,
   durationLabel,
+  formatDistance,
   formatClock,
   formatTotalKm,
   isRepeat,
@@ -605,6 +607,18 @@ function StepRow({
   onPress: () => void;
 }) {
   const resolved = resolvedLabel(step.target, ctx);
+  // Segundo valor da etapa: o tempo dado junto com a distância, ou o calculado pelo pace do alvo.
+  const d = step.duration;
+  const derived = derivedDuration(d, step.target, ctx);
+  const second =
+    d.type === 'distance' && d.seconds
+      ? { text: formatClock(d.seconds), exact: true }
+      : derived
+        ? {
+            text: `${derived.exact ? '' : '~'}${derived.kind === 'time' ? formatClock(derived.value) : formatDistance(Math.round(derived.value / 10) * 10)}`,
+            exact: derived.exact,
+          }
+        : null;
   const strong = kind === 'active';
   const soft = kind === 'recovery';
   return (
@@ -618,6 +632,12 @@ function StepRow({
         ) : null}
         <Text style={styles.stepLine} numberOfLines={1}>
           <Text style={styles.stepMono}>{durationLabel(step.duration)}</Text>
+          {second ? (
+            <>
+              <Text style={styles.dot}> · </Text>
+              <Text style={[styles.stepMono, !second.exact && styles.estimated]}>{second.text}</Text>
+            </>
+          ) : null}
           <Text style={styles.dot}> · </Text>
           {targetLabel(step.target)}
         </Text>
@@ -760,6 +780,7 @@ const styles = StyleSheet.create({
   stepName: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted, marginBottom: 4 },
   stepLine: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text },
   stepMono: { fontFamily: mono },
+  estimated: { color: colors.textMuted },
   dot: { color: colors.textSubtle },
   resolved: { fontFamily: mono, fontSize: 13, color: colors.textSubtle },
   repeat: {

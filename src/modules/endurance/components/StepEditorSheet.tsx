@@ -9,18 +9,19 @@ import {
   Text,
   TextInput,
   View,
-  type KeyboardTypeOptions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { maskPace, parsePace } from '../data/athleteProfile';
 import DurationWheel from './DurationWheel';
+import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import {
   DEFAULT_STEP_NAME,
   STEP_NAME_MAX,
   formatClock,
   TARGET_TYPES,
   formatPaceS,
+  derivedDuration,
   resolveTarget,
   type Context,
   type StepDuration,
@@ -39,8 +40,6 @@ type Props = {
   onDelete: () => void;
   onClose: () => void;
 };
-
-type DurType = StepDuration['type'];
 
 // ---------- Máscaras ----------
 
@@ -68,11 +67,19 @@ function zoneOptions(kind: 'hr' | 'pace', ctx: Context) {
 
 // ---------- Estado do formulário ----------
 
+// Duração: tempo e distância. O atleta dá dois de três (tempo, distância, pace) e o terceiro sai calculado.
+// Com alvo que não é pace, só um dos dois fica digitado; o outro aparece em cinza quando dá para calcular.
 type Draft = {
   name: string;
-  durType: DurType;
-  timeS: number;
+  lap: boolean;
+  /** Tempo digitado (null = não digitado). */
+  timeS: number | null;
+  /** Distância digitada ('' = não digitada). */
   km: string;
+  /** Qual dos dois foi digitado por último (o outro sai quando o pace é digitado). */
+  last: 'time' | 'km';
+  /** Pace calculado de tempo + distância (alvo Pace). */
+  paceCalc: boolean;
   target: TargetType;
   low: string;
   high: string;
@@ -94,29 +101,41 @@ function toDraft(s: WorkoutStep): Draft {
     low = String(t.low);
     high = String(t.high);
   }
+  const both = d.type === 'distance' && !!d.seconds && t.type === 'pace';
   return {
     name: s.name,
-    durType: d.type,
-    timeS: d.type === 'time' ? d.seconds : 300,
+    lap: d.type === 'lap',
+    timeS: d.type === 'time' ? d.seconds : both && d.type === 'distance' ? d.seconds! : null,
     km: d.type === 'distance' ? String(d.meters / 1000).replace('.', ',') : '',
+    last: d.type === 'time' ? 'time' : 'km',
+    paceCalc: both,
     target: t.type,
-    low,
-    high,
+    low: both ? '' : low,
+    high: both ? '' : high,
     zone,
   };
 }
 
-function buildDuration(f: Draft): StepDuration | null {
-  if (f.durType === 'lap') return { type: 'lap' };
-  if (f.durType === 'time') {
-    return f.timeS > 0 ? { type: 'time', seconds: f.timeS } : null;
-  }
+/** Pace calculado de tempo + distância, em s/km. */
+function calcPace(f: Draft): number | null {
   const m = parseKm(f.km);
-  return m ? { type: 'distance', meters: m } : null;
+  return f.paceCalc && f.timeS && m ? Math.round(f.timeS / (m / 1000)) : null;
+}
+
+function buildDuration(f: Draft): StepDuration | null {
+  if (f.lap) return { type: 'lap' };
+  const m = parseKm(f.km);
+  if (m && f.timeS && f.paceCalc) return { type: 'distance', meters: m, seconds: f.timeS };
+  if (m) return { type: 'distance', meters: m };
+  return f.timeS ? { type: 'time', seconds: f.timeS } : null;
 }
 
 function buildTarget(f: Draft): StepTarget | null {
   const t = f.target;
+  if (f.paceCalc) {
+    const p = calcPace(f);
+    return p ? { type: 'pace', low: p, high: p } : null;
+  }
   if (t === 'open') return { type: 'open' };
   if (t === 'hr_zone' || t === 'pace_zone') return f.zone ? { type: t, zone: f.zone } : null;
   const parse = (s: string) => {
@@ -136,6 +155,11 @@ function buildTarget(f: Draft): StepTarget | null {
   return { type: t, low, high };
 }
 
+/** Tira o valor digitado há mais tempo (fica só o último). */
+function keepLast(f: Draft): Partial<Draft> {
+  return f.last === 'time' ? { km: '' } : { timeS: null };
+}
+
 const UNITS: Partial<Record<TargetType, string>> = {
   hr: 'bpm',
   pace: '/km',
@@ -144,15 +168,19 @@ const UNITS: Partial<Record<TargetType, string>> = {
   pct_threshold_pace: '%',
 };
 
-// Folha de baixo para editar uma etapa: tipo, duração e alvo (sempre faixa).
+const TARGET_INDEXES = TARGET_TYPES.map((_, i) => i);
+
+// Folha de baixo para editar uma etapa: nome, duração (tempo, distância ou lap) e alvo (sempre faixa).
 export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [f, setF] = useState<Draft | null>(step ? toDraft(step) : null);
   const [wheelOpen, setWheelOpen] = useState(false);
+  const [targetOpen, setTargetOpen] = useState(false);
 
   useEffect(() => {
     setF(step ? toDraft(step) : null);
     setWheelOpen(false);
+    setTargetOpen(false);
   }, [step]);
 
   const set = (patch: Partial<Draft>) => setF((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -160,6 +188,13 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
   const duration = f ? buildDuration(f) : null;
   const target = f ? buildTarget(f) : null;
   const valid = !!duration && !!target;
+
+  // Tempo ou distância que falta, calculado pelo pace do alvo (cinza).
+  const derived = useMemo(
+    () => (duration && target && f && !f.paceCalc ? derivedDuration(duration, target, ctx) : null),
+    [duration, target, f, ctx],
+  );
+  const paceCalcText = f ? (calcPace(f) ? formatPaceS(calcPace(f)!) : '') : '';
 
   const preview = useMemo(() => {
     if (!target || target.type === 'open') return '';
@@ -170,9 +205,52 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
     return r.fast === r.slow ? `${formatPaceS(r.fast)} /km` : `${formatPaceS(r.slow)} – ${formatPaceS(r.fast)} /km`;
   }, [target, ctx]);
 
+  /** Tempo ou distância acabou de ser digitado: com os dois, o pace passa a ser o calculado. */
+  function entered(which: 'time' | 'km', patch: Partial<Draft>) {
+    if (!f) return;
+    const next = { ...f, ...patch, lap: false, last: which };
+    const other = which === 'time' ? !!parseKm(next.km) : next.timeS !== null;
+    if (other && !next.paceCalc) Object.assign(next, { paceCalc: true, target: 'pace', low: '', high: '', zone: '' });
+    setF(next);
+  }
+
+  function openTime() {
+    if (!f) return;
+    if (f.timeS === null) {
+      const start = derived?.kind === 'time' ? Math.round(derived.value / 5) * 5 : 300;
+      entered('time', { timeS: Math.max(5, start) });
+    }
+    setWheelOpen(true);
+  }
+
+  function changeKm(text: string) {
+    if (!f) return;
+    const km = maskKm(text);
+    if (parseKm(km)) entered('km', { km });
+    else if (f.paceCalc) set({ km, paceCalc: false, low: paceCalcText, high: paceCalcText, last: 'time' });
+    else set({ km });
+  }
+
+  function changePace(which: 'low' | 'high', text: string) {
+    if (!f) return;
+    const v = maskPace(text);
+    if (f.paceCalc) {
+      // Digitou o pace com tempo e distância: sai o mais antigo dos dois.
+      setF({
+        ...f,
+        ...keepLast(f),
+        paceCalc: false,
+        low: which === 'low' ? v : paceCalcText,
+        high: which === 'high' ? v : paceCalcText,
+      });
+    } else set({ [which]: v } as Partial<Draft>);
+  }
+
   function changeTarget(t: TargetType) {
-    if (!f || t === f.target) return;
-    set({ target: t, low: '', high: '', zone: '' });
+    if (!f || (t === f.target && !f.paceCalc) || (t === 'pace' && f.paceCalc)) return;
+    const both = f.timeS !== null && !!parseKm(f.km);
+    if (t === 'pace' && both) set({ target: t, paceCalc: true, low: '', high: '', zone: '' });
+    else set({ ...(both ? keepLast(f) : {}), target: t, paceCalc: false, low: '', high: '', zone: '' });
   }
 
   function done() {
@@ -183,8 +261,13 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
   const unit = f ? UNITS[f.target] : undefined;
   const isZone = f?.target === 'hr_zone' || f?.target === 'pace_zone';
   const zones = f && isZone ? zoneOptions(f.target === 'hr_zone' ? 'hr' : 'pace', ctx) : [];
-  const rangeMask = f?.target === 'pace' ? maskPace : digits(3);
-  const rangeKeyboard: KeyboardTypeOptions = 'number-pad';
+  const rangeMask = digits(3);
+  const targetIndex = f ? Math.max(0, TARGET_TYPES.findIndex((t) => t.id === f.target)) : 0;
+  const derivedTime = derived?.kind === 'time' ? `${derived.exact ? '' : '~'}${formatClock(derived.value)}` : '';
+  const derivedKm =
+    derived?.kind === 'distance'
+      ? `${derived.exact ? '' : '~'}${(Math.round(derived.value / 10) / 100).toFixed(2).replace('.', ',')}`
+      : '';
 
   return (
     <Modal visible={!!step} transparent animationType="slide" onRequestClose={onClose}>
@@ -207,58 +290,57 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
               />
 
               <Text style={styles.label}>DURAÇÃO</Text>
-              <View style={styles.seg}>
-                {(
-                  [
-                    ['time', 'Tempo'],
-                    ['distance', 'Distância'],
-                    ['lap', 'Lap'],
-                  ] as [DurType, string][]
-                ).map(([id, label]) => (
-                  <Pressable
-                    key={id}
-                    style={[styles.segItem, f.durType === id && styles.segOn]}
-                    onPress={() => set({ durType: id })}
-                  >
-                    <Text style={[styles.segText, f.durType === id && styles.segTextOn]}>{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              {f.durType === 'time' && (
-                <>
-                  <Pressable onPress={() => setWheelOpen(true)} style={[styles.clockBox, wheelOpen && styles.clockBoxOn]}>
-                    <Text style={styles.clockText}>{formatClock(f.timeS)}</Text>
-                  </Pressable>
-                  <DurationWheel
-                    visible={wheelOpen}
-                    seconds={f.timeS}
-                    onChange={(timeS) => set({ timeS })}
-                    onClose={() => setWheelOpen(false)}
-                  />
-                </>
-              )}
-              {f.durType === 'distance' && (
-                <View style={styles.inputRow}>
+              <View style={styles.durRow}>
+                <Pressable
+                  onPress={openTime}
+                  style={[styles.durBox, wheelOpen && styles.durBoxOn, f.lap && styles.durBoxOff]}
+                >
+                  <Text style={styles.durLabel}>TEMPO</Text>
+                  <Text style={[styles.durValue, f.timeS === null && styles.durValueCalc]} numberOfLines={1}>
+                    {f.lap ? '—' : f.timeS !== null ? formatClock(f.timeS) : derivedTime || '—'}
+                  </Text>
+                </Pressable>
+                <View style={[styles.durBox, f.lap && styles.durBoxOff]}>
+                  <Text style={styles.durLabel}>DISTÂNCIA</Text>
                   <TextInput
-                    style={[styles.bigInput, { flex: 1 }]}
-                    value={f.km}
-                    onChangeText={(t) => set({ km: maskKm(t) })}
+                    style={styles.durInput}
+                    value={f.lap ? '' : f.km}
+                    onChangeText={changeKm}
+                    onFocus={() => f.lap && set({ lap: false })}
                     keyboardType="decimal-pad"
-                    placeholder="0,00"
-                    placeholderTextColor={colors.textHint}
+                    placeholder={f.lap ? '—' : derivedKm || '—'}
+                    placeholderTextColor={colors.textMuted}
                     selectionColor={colors.primaryText}
                   />
-                  <Text style={styles.unit}>km</Text>
                 </View>
-              )}
+                <Pressable
+                  onPress={() => set({ lap: true, timeS: null, km: '', paceCalc: false })}
+                  style={[styles.lapBox, f.lap && styles.lapBoxOn]}
+                >
+                  <Text style={[styles.lapText, f.lap && styles.lapTextOn]}>Lap</Text>
+                </Pressable>
+              </View>
+              <DurationWheel
+                visible={wheelOpen}
+                seconds={f.timeS ?? 300}
+                onChange={(timeS) => entered('time', { timeS })}
+                onClose={() => setWheelOpen(false)}
+              />
 
               <Text style={[styles.label, { marginTop: spacing.xl }]}>ALVO</Text>
-              <View style={styles.chips}>
-                {TARGET_TYPES.map((t) => (
-                  <Chip key={t.id} label={t.label} on={f.target === t.id} onPress={() => changeTarget(t.id)} />
-                ))}
-              </View>
-
+              <Pressable onPress={() => setTargetOpen(true)} style={[styles.select, targetOpen && styles.durBoxOn]}>
+                <Text style={styles.selectText}>{f.paceCalc ? 'Pace' : TARGET_TYPES[targetIndex].label}</Text>
+                <Text style={styles.selectChevron}>▾</Text>
+              </Pressable>
+              <WheelPanel visible={targetOpen} onClose={() => setTargetOpen(false)}>
+                <WheelColumn
+                  value={f.paceCalc ? TARGET_TYPES.findIndex((t) => t.id === 'pace') : targetIndex}
+                  values={TARGET_INDEXES}
+                  unit=""
+                  format={(i) => TARGET_TYPES[i].label}
+                  onChange={(i) => changeTarget(TARGET_TYPES[i].id)}
+                />
+              </WheelPanel>
               {isZone && (
                 <View style={styles.chips}>
                   {zones.map((z) => (
@@ -266,24 +348,25 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                   ))}
                 </View>
               )}
-
               {unit && (
                 <View style={styles.inputRow}>
                   <TextInput
-                    style={[styles.bigInput, { flex: 1 }]}
-                    value={f.low}
-                    onChangeText={(t) => set({ low: rangeMask(t) })}
-                    keyboardType={rangeKeyboard}
+                    style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
+                    value={f.paceCalc ? paceCalcText : f.low}
+                    onChangeText={(t) => (f.target === 'pace' ? changePace('low', t) : set({ low: rangeMask(t) }))}
+                    keyboardType="number-pad"
+                    selectTextOnFocus={f.paceCalc}
                     placeholder={f.target === 'pace' ? '0:00' : '0'}
                     placeholderTextColor={colors.textHint}
                     selectionColor={colors.primaryText}
                   />
                   <Text style={styles.dash}>–</Text>
                   <TextInput
-                    style={[styles.bigInput, { flex: 1 }]}
-                    value={f.high}
-                    onChangeText={(t) => set({ high: rangeMask(t) })}
-                    keyboardType={rangeKeyboard}
+                    style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
+                    value={f.paceCalc ? paceCalcText : f.high}
+                    onChangeText={(t) => (f.target === 'pace' ? changePace('high', t) : set({ high: rangeMask(t) }))}
+                    keyboardType="number-pad"
+                    selectTextOnFocus={f.paceCalc}
                     placeholder={f.target === 'pace' ? '0:00' : '0'}
                     placeholderTextColor={colors.textHint}
                     selectionColor={colors.primaryText}
@@ -297,6 +380,7 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
               <Pressable style={[styles.btn, !valid && { opacity: 0.35 }]} disabled={!valid} onPress={done}>
                 <Text style={styles.btnText}>Concluir</Text>
               </Pressable>
+
               {!isNew && (
                 <Pressable style={styles.delete} onPress={onDelete} hitSlop={8}>
                   <Text style={styles.deleteText}>Excluir etapa</Text>
@@ -385,6 +469,48 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
+  durRow: { flexDirection: 'row', gap: 8, marginTop: spacing.sm },
+  durBox: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingTop: 8,
+    paddingBottom: 6,
+    paddingHorizontal: 12,
+  },
+  durBoxOn: { borderColor: colors.primaryBorder },
+  durBoxOff: { opacity: 0.35 },
+  durLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.textSubtle },
+  durValue: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2, paddingVertical: 2 },
+  durValueCalc: { color: colors.textMuted },
+  durInput: { fontFamily: mono, fontSize: 22, color: colors.text, marginTop: 2, paddingVertical: 2, paddingHorizontal: 0 },
+  lapBox: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+  },
+  lapBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  lapText: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: colors.textMuted },
+  lapTextOn: { color: colors.onPrimary },
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: spacing.sm,
+  },
+  selectText: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },
+  selectChevron: { fontSize: 13, color: colors.textMuted },
+  calcInput: { color: colors.textMuted },
   clockBox: {
     backgroundColor: colors.background,
     borderWidth: 1,
