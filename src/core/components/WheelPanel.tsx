@@ -45,10 +45,12 @@ export function WheelColumn(props: {
   unit: string;
   format?: (v: number) => string;
   onChange: (v: number) => void;
+  /** Coluna mais larga que as outras (ex.: dia com dia da semana). */
+  wide?: boolean;
 }) {
   const format = props.format ?? String;
   return (
-    <View style={styles.col}>
+    <View style={[styles.col, props.wide && styles.colWide]}>
       <Picker
         style={styles.picker}
         itemStyle={styles.item}
@@ -82,6 +84,7 @@ const styles = StyleSheet.create({
   destructive: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   row: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8 },
   col: { flex: 1, maxWidth: 200, flexDirection: 'row', alignItems: 'center' },
+  colWide: { flex: 2, maxWidth: 260 },
   picker: { flex: 1 },
   item: { fontSize: 22, color: colors.text, height: 216 },
   unit: { fontSize: 15, color: colors.textMuted, marginRight: 8 },

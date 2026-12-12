@@ -144,7 +144,8 @@ export default function ImportRunScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: spacing.xl }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -160,6 +161,9 @@ export default function ImportRunScreen() {
           selectionColor={colors.primaryText}
           maxLength={60}
           autoCorrect={false}
+          multiline
+          submitBehavior="blurAndSubmit"
+          returnKeyType="done"
         />
 
         <Pressable onPress={() => setEditing('distance')} style={({ pressed }) => [styles.hero, pressed && { opacity: 0.7 }]}>
@@ -215,7 +219,7 @@ export default function ImportRunScreen() {
       <Pressable
         onPress={save}
         disabled={!canSave}
-        style={[styles.cta, { bottom: insets.bottom + spacing.md }, !canSave && { opacity: 0.35 }]}
+        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canSave && { opacity: 0.35 }]}
       >
         {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>Salvar corrida</Text>}
       </Pressable>
@@ -225,6 +229,7 @@ export default function ImportRunScreen() {
           value={Math.min(89, Math.max(0, daysBetween(run.day, today)))}
           values={DAYS_BACK}
           unit=""
+          wide
           format={(n) => {
             const k = addDays(today, -n);
             const [y, m, d] = k.split('-').map(Number);
@@ -345,6 +350,6 @@ const styles = StyleSheet.create({
   lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primaryText },
   device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
-  cta: { ...primaryButtonStyle, position: 'absolute', left: spacing.screenHorizontal, right: spacing.screenHorizontal },
+  cta: { ...primaryButtonStyle, marginTop: spacing.md },
   ctaText: primaryButtonText,
 });

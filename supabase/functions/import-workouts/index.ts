@@ -129,9 +129,9 @@ const COMPLETED = {
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['workouts', 'completed'],
+  required: ['completedRun', 'workouts'],
   properties: {
-    completed: { type: 'array', items: COMPLETED },
+    completedRun: { type: 'boolean', description: 'true se a imagem é o resultado de uma corrida já feita' },
     workouts: {
       type: 'array',
       items: {
@@ -151,17 +151,31 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = `Você converte treinos de corrida e de musculação escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
-Em imagem ou PDF, leia só o treino: ignore menus, botões, horários da barra do celular e propagandas.
+
+// Segunda chamada, só quando a primeira diz que a imagem é uma corrida feita (um formato só com tudo junto
+// passa do limite de tamanho do formato estruturado da API).
+const COMPLETED_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['runs'],
+  properties: { runs: { type: 'array', items: COMPLETED } },
+};
+
+const COMPLETED_SYSTEM = `Você lê prints do resultado de corridas já feitas e devolve os números que aparecem.
+Ignore menus, botões, horários da barra do celular e propagandas.
 
 Corrida já feita (print do resultado de uma corrida no Strava, Garmin Connect, Nike Run Club, Zepp, Apple Fitness ou outro app, com distância, tempo, ritmo e data de quando foi feita):
-- Vai em "completed", nunca em "workouts". Um item por corrida mostrada em detalhe. Bike, natação, caminhada e outros esportes: ignore.
+- Um item em "runs" por corrida mostrada em detalhe. Bike, natação, caminhada e outros esportes: ignore.
 - name: o título da atividade como aparece ("Corrida matinal"); sem título, "".
 - date: o dia em que a corrida foi feita, YYYY-MM-DD. "Hoje" e "Ontem" contam a partir da data de hoje dada abaixo. Sem ano: o mais recente que não seja no futuro. time: hora de início "HH:MM" (24 h), ou "" se não aparecer.
 - app: o nome do app do print, se der para reconhecer pelo visual ou pelo texto; senão "".
 - distanceM em metros (8,04 km = 8040). durationS: o tempo da corrida em segundos ("Tempo de movimento" ou "Tempo"; 44:22 = 2662, 1:02:10 = 3730). avgHr e maxHr em bpm, elevationGainM em metros, calories em kcal, cadenceSpm em passos por minuto. O número que não aparece = 0. Nunca calcule nem invente um valor que não está na imagem.
-- laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou 0. Sem parciais: [].
-- Quando a imagem é uma corrida feita, "workouts" fica vazio. Treino prescrito (o que ainda vai ser feito) vai em "workouts" e "completed" fica vazio.
+- laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou 0. Sem parciais: [].`;
+
+const SYSTEM = `Você converte treinos de corrida e de musculação escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
+Em imagem ou PDF, leia só o treino: ignore menus, botões, horários da barra do celular e propagandas.
+
+Corrida já feita: se a imagem é o resultado de uma corrida que já aconteceu (print do Strava, Garmin Connect, Nike Run Club, Zepp, Apple Fitness ou outro app, com distância, tempo e ritmo de quando foi feita), completedRun = true e workouts = []. Treino prescrito (o que ainda vai ser feito): completedRun = false.
 
 Regras gerais:
 - Um item em "workouts" por treino. sport "run" para corrida, "strength" para musculação. Um dia com corrida e musculação vira dois itens com o mesmo dia.
@@ -477,7 +491,7 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(502, 'Não foi possível ler o treino.');
   }
 
-  let parsed: { workouts: AiWorkout[]; completed?: AiCompleted[] };
+  let parsed: { workouts: AiWorkout[]; completedRun?: boolean };
   try {
     parsed = JSON.parse(textBlock.text);
   } catch {
@@ -500,7 +514,29 @@ Deno.serve(handler(async (req) => {
     .filter((w) => w != null)
     .sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
 
-  const completed = (parsed.completed ?? []).map((c) => toCompleted(c, today)).filter((c) => c != null);
+  let completed: NonNullable<ReturnType<typeof toCompleted>>[] = [];
+  if (parsed.completedRun === true && content.length) {
+    try {
+      const r = await anthropic.messages.create({
+        model: MODEL,
+        max_tokens: 8000,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: COMPLETED_SCHEMA } },
+        system: COMPLETED_SYSTEM,
+        messages: [
+          { role: 'user', content: [...content, { type: 'text', text: `Hoje é ${weekday}, ${today}. Leia a corrida.` }] },
+        ],
+      });
+      usage.input_tokens += r.usage.input_tokens;
+      usage.output_tokens += r.usage.output_tokens;
+      const block = r.content.find((b) => b.type === 'text');
+      if (r.stop_reason === 'end_turn' && block && block.type === 'text') {
+        const runs = (JSON.parse(block.text) as { runs?: AiCompleted[] }).runs ?? [];
+        completed = runs.map((c) => toCompleted(c, today)).filter((c) => c != null);
+      }
+    } catch (e) {
+      console.error('import-workouts: erro ao ler corrida feita', e);
+    }
+  }
 
   await log(true, workouts.length + completed.length);
   return json({ workouts, completed, model: MODEL, usage });
