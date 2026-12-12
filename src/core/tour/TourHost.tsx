@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
 import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
 import { themedStyles } from '../theme/themedStyles';
+import { BottomSheet } from '../components/BottomSheet';
 
 export type TourStep = {
   /** id do TourTarget destacado. */
@@ -66,28 +67,22 @@ export default function TourHost({ steps, onShowStep }: Props) {
 function WelcomeSheet({ steps }: { steps: number }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={endTour}>
-      <View style={styles.fill}>
-        <Pressable style={styles.backdrop} onPress={endTour} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          <Text style={styles.label}>TOUR · {steps} PASSOS</Text>
-          <Text style={styles.title}>BEM-VINDO AO GRYT</Text>
-          <Text style={styles.welcomeText}>
-            Monte seus treinos, agende no calendário, mande para o relógio e veja o resultado aqui.
-          </Text>
-          <Pressable
-            style={({ pressed }) => [primaryButtonStyle, { marginTop: spacing.xl }, pressed && { opacity: 0.7 }]}
-            onPress={startTour}
-          >
-            <Text style={primaryButtonText}>Fazer o tour</Text>
-          </Pressable>
-          <Pressable onPress={endTour} hitSlop={8} style={({ pressed }) => [styles.notNow, pressed && { opacity: 0.7 }]}>
-            <Text style={styles.notNowText}>Agora não</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
+    <BottomSheet visible onClose={endTour}>
+      <Text style={styles.label}>TOUR · {steps} PASSOS</Text>
+      <Text style={styles.title}>BEM-VINDO AO GRYT</Text>
+      <Text style={styles.welcomeText}>
+        Monte seus treinos, agende no calendário, mande para o relógio e veja o resultado aqui.
+      </Text>
+      <Pressable
+        style={({ pressed }) => [primaryButtonStyle, { marginTop: spacing.xl }, pressed && { opacity: 0.7 }]}
+        onPress={startTour}
+      >
+        <Text style={primaryButtonText}>Fazer o tour</Text>
+      </Pressable>
+      <Pressable onPress={endTour} hitSlop={8} style={({ pressed }) => [styles.notNow, pressed && { opacity: 0.7 }]}>
+        <Text style={styles.notNowText}>Agora não</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 
@@ -216,19 +211,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
 const mono = 'DMMono_400Regular';
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', backgroundColor: DIM },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-  },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   title: { ...headings.screenTitle, marginTop: spacing.xs },
   welcomeText: { fontFamily: 'DMSans_300Light', fontSize: 16, lineHeight: 23, color: colors.textMuted, marginTop: spacing.sm },

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, isLight } from '../theme';
 import { themedStyles } from '../theme/themedStyles';
+import { BottomSheet, SheetDragArea } from './BottomSheet';
 
 // Painel que sobe da parte de baixo da tela, como o teclado do sistema, com rodinhas nativas
 // do iOS (UIPickerView). Usado no tempo da etapa e no número de repetições.
@@ -21,9 +22,8 @@ export function WheelPanel({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.fill} onPress={onClose} />
-      <View style={[styles.panel, { paddingBottom: insets.bottom }]}>
+    <BottomSheet visible={visible} onClose={onClose} bare clearBackdrop dragOnlyFromTop style={[styles.panel, { paddingBottom: insets.bottom }]}>
+      <SheetDragArea>
         <View style={[styles.toolbar, destructive && { justifyContent: 'space-between' }]}>
           {destructive ? (
             <Pressable onPress={destructive.onPress} hitSlop={12}>
@@ -34,9 +34,9 @@ export function WheelPanel({
             <Text style={styles.ok}>OK</Text>
           </Pressable>
         </View>
-        <View style={styles.row}>{children}</View>
-      </View>
-    </Modal>
+      </SheetDragArea>
+      <View style={styles.row}>{children}</View>
+    </BottomSheet>
   );
 }
 
@@ -69,7 +69,6 @@ export function WheelColumn(props: {
 }
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1 },
   // Mesmo cinza do teclado do iOS (escuro ou claro, conforme o tema).
   panel: { backgroundColor: isLight() ? '#D1D3D9' : '#1C1C1E', borderTopWidth: StyleSheet.hairlineWidth, borderColor: isLight() ? '#B5B5B5' : '#3A3A3C' },
   toolbar: {

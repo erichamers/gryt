@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { BottomSheet } from '../../../core/components/BottomSheet';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutLibrary'>;
 
@@ -129,32 +130,26 @@ export default function WorkoutLibraryScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
-        <View style={styles.fill}>
-          <Pressable style={styles.backdrop} onPress={() => setAdding(false)} />
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-            <View style={styles.handle} />
-            <AddOption
-              icon="add"
-              label="Novo treino"
-              onPress={() => {
-                setAdding(false);
-                navigation.navigate('WorkoutBuilder', {});
-              }}
-            />
-            <View style={styles.divider} />
-            <AddOption
-              icon="download-outline"
-              label="Importar"
-              accent
-              onPress={() => {
-                setAdding(false);
-                navigation.navigate('Import');
-              }}
-            />
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={adding} onClose={() => setAdding(false)}>
+        <AddOption
+          icon="add"
+          label="Novo treino"
+          onPress={() => {
+            setAdding(false);
+            navigation.navigate('WorkoutBuilder', {});
+          }}
+        />
+        <View style={styles.divider} />
+        <AddOption
+          icon="download-outline"
+          label="Importar"
+          accent
+          onPress={() => {
+            setAdding(false);
+            navigation.navigate('Import');
+          }}
+        />
+      </BottomSheet>
     </View>
   );
 }
@@ -181,18 +176,6 @@ function AddOption({
 }
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-  },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.md },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.lg },
   optionIcon: {
     width: 44,

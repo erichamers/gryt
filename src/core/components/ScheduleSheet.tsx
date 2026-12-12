@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
 import { themedStyles } from '../theme/themedStyles';
+import { BottomSheet } from './BottomSheet';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // semana começa na segunda
@@ -39,7 +39,6 @@ type Props = {
 
 // Agendar um treino da biblioteca em um ou mais dias (corrida e força). Folha de baixo no padrão do app.
 export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Props) {
-  const insets = useSafeAreaInsets();
   const today = keyOf(new Date());
   const [view, setView] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [days, setDays] = useState<string[]>([]);
@@ -79,87 +78,81 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.fill}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          <Text style={styles.label}>AGENDAR</Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text style={styles.label}>AGENDAR</Text>
+      <Text style={styles.name} numberOfLines={1}>
+        {name}
+      </Text>
 
-          <View style={styles.header}>
-            <Text style={styles.month}>
-              {MONTHS[view.month]} <Text style={styles.year}>{view.year}</Text>
-            </Text>
-            <Pressable onPress={() => shift(-1)} disabled={isCurrentMonth} hitSlop={12} style={styles.arrow}>
-              <Text style={[styles.arrowText, isCurrentMonth && { color: colors.textHint }]}>‹</Text>
-            </Pressable>
-            <Pressable onPress={() => shift(1)} hitSlop={12} style={styles.arrow}>
-              <Text style={styles.arrowText}>›</Text>
-            </Pressable>
-          </View>
-
-          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-            {cell > 0 && (
-              <>
-                <View style={styles.row}>
-                  {WEEKDAYS.map((d, i) => (
-                    <Text key={i} style={[styles.weekday, { width: cell }]}>
-                      {d}
-                    </Text>
-                  ))}
-                </View>
-                {weeks.map((week) => (
-                  <View key={week[0].key} style={styles.row}>
-                    {week.map((d) => {
-                      const past = d.key < today;
-                      const on = days.includes(d.key);
-                      return (
-                        <Pressable
-                          key={d.key}
-                          disabled={past}
-                          onPress={() => toggle(d.key)}
-                          style={[styles.cell, { width: cell }]}
-                        >
-                          <View style={[styles.circle, on && styles.circleOn]}>
-                            <Text
-                              style={[
-                                styles.day,
-                                (!d.inMonth || past) && styles.dayOff,
-                                d.key === today && styles.dayToday,
-                                on && styles.dayOn,
-                              ]}
-                            >
-                              {d.day}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ))}
-              </>
-            )}
-          </View>
-
-          <Pressable
-            style={({ pressed }) => [styles.btn, !days.length && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
-            disabled={!days.length || busy}
-            onPress={confirm}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.btnText}>
-                {days.length > 1 ? `Agendar ${days.length} dias` : 'Agendar'}
-              </Text>
-            )}
-          </Pressable>
-        </View>
+      <View style={styles.header}>
+        <Text style={styles.month}>
+          {MONTHS[view.month]} <Text style={styles.year}>{view.year}</Text>
+        </Text>
+        <Pressable onPress={() => shift(-1)} disabled={isCurrentMonth} hitSlop={12} style={styles.arrow}>
+          <Text style={[styles.arrowText, isCurrentMonth && { color: colors.textHint }]}>‹</Text>
+        </Pressable>
+        <Pressable onPress={() => shift(1)} hitSlop={12} style={styles.arrow}>
+          <Text style={styles.arrowText}>›</Text>
+        </Pressable>
       </View>
-    </Modal>
+
+      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {cell > 0 && (
+          <>
+            <View style={styles.row}>
+              {WEEKDAYS.map((d, i) => (
+                <Text key={i} style={[styles.weekday, { width: cell }]}>
+                  {d}
+                </Text>
+              ))}
+            </View>
+            {weeks.map((week) => (
+              <View key={week[0].key} style={styles.row}>
+                {week.map((d) => {
+                  const past = d.key < today;
+                  const on = days.includes(d.key);
+                  return (
+                    <Pressable
+                      key={d.key}
+                      disabled={past}
+                      onPress={() => toggle(d.key)}
+                      style={[styles.cell, { width: cell }]}
+                    >
+                      <View style={[styles.circle, on && styles.circleOn]}>
+                        <Text
+                          style={[
+                            styles.day,
+                            (!d.inMonth || past) && styles.dayOff,
+                            d.key === today && styles.dayToday,
+                            on && styles.dayOn,
+                          ]}
+                        >
+                          {d.day}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </>
+        )}
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.btn, !days.length && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
+        disabled={!days.length || busy}
+        onPress={confirm}
+      >
+        {busy ? (
+          <ActivityIndicator color={colors.onPrimary} />
+        ) : (
+          <Text style={styles.btnText}>
+            {days.length > 1 ? `Agendar ${days.length} dias` : 'Agendar'}
+          </Text>
+        )}
+      </Pressable>
+    </BottomSheet>
   );
 }
 
@@ -167,18 +160,6 @@ const mono = 'DMMono_400Regular';
 const CIRCLE = 36;
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-  },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: 'center', marginBottom: spacing.lg },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.md },

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, labelTag, isLight } from '../../../core/theme';
 import { CALIBRATION_DAYS, STATUS_INFO, STATUS_ORDER, type LoadSummary } from '../domain/load';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { BottomSheet, SheetScrollView } from '../../../core/components/BottomSheet';
 
 const mono = 'DMMono_400Regular';
 const display = 'BebasNeue_400Regular';
@@ -101,21 +101,14 @@ function Stat({ label, value, dim }: { label: string; value: string; dim: boolea
 }
 
 function LegsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.fill}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          <Text style={styles.sheetTitle}>PERNAS CANSADAS</Text>
-          <Text style={styles.intro}>
-            Você fez força pesada de pernas nas últimas 48 h. Tiros e treinos de limiar tendem a render menos até
-            lá. Rodagem leve não é afetada.
-          </Text>
-        </View>
-      </View>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text style={styles.sheetTitle}>PERNAS CANSADAS</Text>
+      <Text style={styles.intro}>
+        Você fez força pesada de pernas nas últimas 48 h. Tiros e treinos de limiar tendem a render menos até
+        lá. Rodagem leve não é afetada.
+      </Text>
+    </BottomSheet>
   );
 }
 
@@ -132,60 +125,53 @@ function InfoSheet({
   tiredLegs: boolean;
   onClose: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.fill}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={styles.sheetTitle}>COMO LER</Text>
-            <Text style={styles.intro}>
-              <Text style={styles.strong}>Fitness</Text> é a carga média de corrida das últimas 6 semanas.{' '}
-              <Text style={styles.strong}>Fadiga</Text>, da última semana. <Text style={styles.strong}>Forma</Text> é
-              fitness menos fadiga.
-            </Text>
-            {calibrating && (
-              <View style={styles.item}>
-                <View style={[styles.itemDot, styles.segOn]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemName, { color: colors.primaryText }]}>
-                    CALIBRANDO
-                    <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
-                  </Text>
-                  <Text style={styles.itemText}>Ainda há pouco histórico. Os números se ajustam a cada corrida.</Text>
-                </View>
-              </View>
-            )}
-            {STATUS_ORDER.map((s) => {
-              const on = s === current;
-              return (
-                <View key={s} style={styles.item}>
-                  <View style={[styles.itemDot, on && styles.segOn]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.itemName, on && { color: colors.primaryText }]}>
-                      {STATUS_INFO[s].name}
-                      <Text style={styles.itemRange}>{'  '}{STATUS_INFO[s].range}</Text>
-                    </Text>
-                    <Text style={styles.itemText}>{STATUS_INFO[s].text}</Text>
-                  </View>
-                </View>
-              );
-            })}
-            <View style={styles.item}>
-              <View style={[styles.itemDot, tiredLegs && styles.segOn]} />
+    <BottomSheet visible={visible} onClose={onClose}>
+      <SheetScrollView showsVerticalScrollIndicator={false}>
+        <Text style={styles.sheetTitle}>COMO LER</Text>
+        <Text style={styles.intro}>
+          <Text style={styles.strong}>Fitness</Text> é a carga média de corrida das últimas 6 semanas.{' '}
+          <Text style={styles.strong}>Fadiga</Text>, da última semana. <Text style={styles.strong}>Forma</Text> é
+          fitness menos fadiga.
+        </Text>
+        {calibrating && (
+          <View style={styles.item}>
+            <View style={[styles.itemDot, styles.segOn]} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.itemName, { color: colors.primaryText }]}>
+                CALIBRANDO
+                <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
+              </Text>
+              <Text style={styles.itemText}>Ainda há pouco histórico. Os números se ajustam a cada corrida.</Text>
+            </View>
+          </View>
+        )}
+        {STATUS_ORDER.map((s) => {
+          const on = s === current;
+          return (
+            <View key={s} style={styles.item}>
+              <View style={[styles.itemDot, on && styles.segOn]} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.itemName, tiredLegs && { color: colors.primaryText }]}>PERNAS CANSADAS</Text>
-                <Text style={styles.itemText}>
-                  Força pesada de pernas nas últimas 48 h. Tiros e limiar tendem a render menos.
+                <Text style={[styles.itemName, on && { color: colors.primaryText }]}>
+                  {STATUS_INFO[s].name}
+                  <Text style={styles.itemRange}>{'  '}{STATUS_INFO[s].range}</Text>
                 </Text>
+                <Text style={styles.itemText}>{STATUS_INFO[s].text}</Text>
               </View>
             </View>
-          </ScrollView>
+          );
+        })}
+        <View style={styles.item}>
+          <View style={[styles.itemDot, tiredLegs && styles.segOn]} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.itemName, tiredLegs && { color: colors.primaryText }]}>PERNAS CANSADAS</Text>
+            <Text style={styles.itemText}>
+              Força pesada de pernas nas últimas 48 h. Tiros e limiar tendem a render menos.
+            </Text>
+          </View>
         </View>
-      </View>
-    </Modal>
+      </SheetScrollView>
+    </BottomSheet>
   );
 }
 
@@ -229,26 +215,6 @@ const styles = themedStyles(() => ({
     paddingVertical: 3,
   },
   legsText: { fontFamily: mono, fontSize: 10, letterSpacing: 1, color: colors.textMuted },
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-    maxHeight: '85%',
-  },
-  handle: {
-    width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginBottom: spacing.lg,
-  },
   sheetTitle: { fontFamily: display, fontSize: 28, letterSpacing: 1, color: colors.text, marginBottom: spacing.xs },
   intro: { fontFamily: sans, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginBottom: spacing.md },
   strong: { fontFamily: sansRegular, color: colors.text },

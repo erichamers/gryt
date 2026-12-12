@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { BottomSheet } from '../../../core/components/BottomSheet';
 
 const RPE_LABELS: Record<number, string> = {
   1: 'Muito leve',
@@ -29,67 +29,41 @@ type Props = {
 
 // Esforço da sessão (RPE 1–10). Folha de baixo no padrão do app: alça, fundo fecha, ação verde larga.
 export default function RpeSheet({ visible, initial, action, onSave, onClose }: Props) {
-  const insets = useSafeAreaInsets();
   const [rpe, setRpe] = useState(initial ?? 5);
   useEffect(() => {
     if (visible) setRpe(initial ?? 5);
   }, [visible, initial]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.fill}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          <Text style={styles.label}>COMO FOI O TREINO?</Text>
-          <Text style={styles.value}>{rpe}</Text>
-          <Text style={styles.word}>{RPE_LABELS[rpe]}</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={1}
-            maximumValue={10}
-            step={1}
-            value={rpe}
-            onValueChange={(v) => setRpe(Math.round(v))}
-            minimumTrackTintColor={colors.primaryText}
-            maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.primaryText}
-          />
-          <View style={styles.ends}>
-            <Text style={styles.end}>LEVE</Text>
-            <Text style={styles.end}>MÁXIMO</Text>
-          </View>
-          <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]} onPress={() => onSave(rpe)}>
-            <Text style={styles.btnText}>{action}</Text>
-          </Pressable>
-        </View>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text style={styles.label}>COMO FOI O TREINO?</Text>
+      <Text style={styles.value}>{rpe}</Text>
+      <Text style={styles.word}>{RPE_LABELS[rpe]}</Text>
+      <Slider
+        style={styles.slider}
+        minimumValue={1}
+        maximumValue={10}
+        step={1}
+        value={rpe}
+        onValueChange={(v) => setRpe(Math.round(v))}
+        minimumTrackTintColor={colors.primaryText}
+        maximumTrackTintColor={colors.border}
+        thumbTintColor={colors.primaryText}
+      />
+      <View style={styles.ends}>
+        <Text style={styles.end}>LEVE</Text>
+        <Text style={styles.end}>MÁXIMO</Text>
       </View>
-    </Modal>
+      <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]} onPress={() => onSave(rpe)}>
+        <Text style={styles.btnText}>{action}</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 
 const mono = 'DMMono_400Regular';
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-  },
-  handle: {
-    width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginBottom: spacing.lg,
-  },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
   value: { fontFamily: mono, fontSize: 64, color: colors.primaryText, textAlign: 'center', marginTop: spacing.md },
   word: { fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.textMuted, textAlign: 'center' },

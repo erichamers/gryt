@@ -1,21 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
-  ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { maskPace, parsePace } from '../data/athleteProfile';
 import DurationWheel from './DurationWheel';
 import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
+import { BottomSheet, SheetScrollView } from '../../../core/components/BottomSheet';
 import {
   DEFAULT_STEP_NAME,
   STEP_NAME_MAX,
@@ -174,7 +170,6 @@ const TARGET_INDEXES = TARGET_TYPES.map((_, i) => i);
 
 // Folha de baixo para editar uma etapa: nome, duração (tempo, distância ou lap) e alvo (sempre faixa).
 export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, onClose }: Props) {
-  const insets = useSafeAreaInsets();
   const [f, setF] = useState<Draft | null>(step ? toDraft(step) : null);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
@@ -190,7 +185,8 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
   }, []);
 
   useEffect(() => {
-    setF(step ? toDraft(step) : null);
+    // Ao fechar, mantém o rascunho na tela enquanto a folha desce.
+    if (step) setF(toDraft(step));
     setWheelOpen(false);
     setTargetOpen(false);
   }, [step]);
@@ -282,137 +278,135 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
       : '';
 
   return (
-    <Modal visible={!!step} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        // A folha nunca passa da área segura do topo; com o teclado aberto, o conteúdo rola.
-        style={[styles.fill, { paddingTop: insets.top + spacing.md }]}
-      >
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        {f && (
-          <View style={[styles.sheet, { paddingBottom: keyboard ? spacing.md : insets.bottom + spacing.lg }]}>
-            <View style={styles.handle} />
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              // Folga para a etiqueta do rótulo (que avança 6 à esquerda no tema claro) não ser cortada.
-              style={{ marginHorizontal: -6 }}
-              contentContainerStyle={{ paddingHorizontal: 6 }}
-            >
-              <Text style={styles.label}>NOME</Text>
-              <TextInput
-                style={styles.nameInput}
-                value={f.name}
-                onChangeText={(t) => set({ name: t })}
-                maxLength={STEP_NAME_MAX}
-                autoCapitalize="sentences"
-                autoCorrect={false}
-                returnKeyType="done"
-                selectionColor={colors.primaryText}
-              />
+    <BottomSheet
+      visible={!!step}
+      onClose={onClose}
+      avoidKeyboard
+      // A folha nunca passa da área segura do topo; com o teclado aberto, o conteúdo rola.
+      style={[{ maxHeight: '100%' }, keyboard && { paddingBottom: spacing.md }]}
+    >
+      {f && (
+        <>
+          <SheetScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            // Folga para a etiqueta do rótulo (que avança 6 à esquerda no tema claro) não ser cortada.
+            style={{ marginHorizontal: -6 }}
+            contentContainerStyle={{ paddingHorizontal: 6 }}
+          >
+            <Text style={styles.label}>NOME</Text>
+            <TextInput
+              style={styles.nameInput}
+              value={f.name}
+              onChangeText={(t) => set({ name: t })}
+              maxLength={STEP_NAME_MAX}
+              autoCapitalize="sentences"
+              autoCorrect={false}
+              returnKeyType="done"
+              selectionColor={colors.primaryText}
+            />
 
-              <Text style={styles.label}>DURAÇÃO</Text>
-              <View style={styles.durRow}>
-                <Pressable
-                  onPress={openTime}
-                  style={[styles.durBox, wheelOpen && styles.durBoxOn, f.lap && styles.durBoxOff]}
-                >
-                  <Text style={styles.durLabel}>TEMPO</Text>
-                  <Text style={[styles.durValue, f.timeS === null && styles.durValueCalc]} numberOfLines={1}>
-                    {f.lap ? '—' : f.timeS !== null ? formatClock(f.timeS) : derivedTime || '—'}
-                  </Text>
-                </Pressable>
-                <View style={[styles.durBox, f.lap && styles.durBoxOff]}>
-                  <Text style={styles.durLabel}>DISTÂNCIA</Text>
-                  <TextInput
-                    style={styles.durInput}
-                    value={f.lap ? '' : f.km}
-                    onChangeText={changeKm}
-                    onFocus={() => f.lap && set({ lap: false })}
-                    keyboardType="decimal-pad"
-                    placeholder={f.lap ? '—' : derivedKm || '—'}
-                    placeholderTextColor={colors.textMuted}
-                    selectionColor={colors.primaryText}
-                  />
-                </View>
-                <Pressable
-                  onPress={() => set({ lap: true, timeS: null, km: '', paceCalc: false })}
-                  style={[styles.lapBox, f.lap && styles.lapBoxOn]}
-                >
-                  <Text style={[styles.lapText, f.lap && styles.lapTextOn]}>Lap</Text>
-                </Pressable>
-              </View>
-              <DurationWheel
-                visible={wheelOpen}
-                seconds={f.timeS ?? 300}
-                onChange={(timeS) => entered('time', { timeS })}
-                onClose={() => setWheelOpen(false)}
-              />
-
-              <Text style={[styles.label, { marginTop: spacing.xl }]}>ALVO</Text>
-              <Pressable onPress={() => setTargetOpen(true)} style={[styles.select, targetOpen && styles.durBoxOn]}>
-                <Text style={styles.selectText}>{f.paceCalc ? 'Pace' : TARGET_TYPES[targetIndex].label}</Text>
-                <Text style={styles.selectChevron}>▾</Text>
+            <Text style={styles.label}>DURAÇÃO</Text>
+            <View style={styles.durRow}>
+              <Pressable
+                onPress={openTime}
+                style={[styles.durBox, wheelOpen && styles.durBoxOn, f.lap && styles.durBoxOff]}
+              >
+                <Text style={styles.durLabel}>TEMPO</Text>
+                <Text style={[styles.durValue, f.timeS === null && styles.durValueCalc]} numberOfLines={1}>
+                  {f.lap ? '—' : f.timeS !== null ? formatClock(f.timeS) : derivedTime || '—'}
+                </Text>
               </Pressable>
-              <WheelPanel visible={targetOpen} onClose={() => setTargetOpen(false)}>
-                <WheelColumn
-                  value={f.paceCalc ? TARGET_TYPES.findIndex((t) => t.id === 'pace') : targetIndex}
-                  values={TARGET_INDEXES}
-                  unit=""
-                  format={(i) => TARGET_TYPES[i].label}
-                  onChange={(i) => changeTarget(TARGET_TYPES[i].id)}
+              <View style={[styles.durBox, f.lap && styles.durBoxOff]}>
+                <Text style={styles.durLabel}>DISTÂNCIA</Text>
+                <TextInput
+                  style={styles.durInput}
+                  value={f.lap ? '' : f.km}
+                  onChangeText={changeKm}
+                  onFocus={() => f.lap && set({ lap: false })}
+                  keyboardType="decimal-pad"
+                  placeholder={f.lap ? '—' : derivedKm || '—'}
+                  placeholderTextColor={colors.textMuted}
+                  selectionColor={colors.primaryText}
                 />
-              </WheelPanel>
-              {isZone && (
-                <View style={styles.chips}>
-                  {zones.map((z) => (
-                    <Chip key={z} label={z} on={f.zone === z} onPress={() => set({ zone: z })} />
-                  ))}
-                </View>
-              )}
-              {unit && (
-                <View style={styles.inputRow}>
-                  <TextInput
-                    style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
-                    value={f.paceCalc ? paceCalcText : f.low}
-                    onChangeText={(t) => (f.target === 'pace' ? changePace('low', t) : set({ low: rangeMask(t) }))}
-                    keyboardType="number-pad"
-                    selectTextOnFocus={f.paceCalc}
-                    placeholder={f.target === 'pace' ? '0:00' : '0'}
-                    placeholderTextColor={colors.textHint}
-                    selectionColor={colors.primaryText}
-                  />
-                  <Text style={styles.dash}>–</Text>
-                  <TextInput
-                    style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
-                    value={f.paceCalc ? paceCalcText : f.high}
-                    onChangeText={(t) => (f.target === 'pace' ? changePace('high', t) : set({ high: rangeMask(t) }))}
-                    keyboardType="number-pad"
-                    selectTextOnFocus={f.paceCalc}
-                    placeholder={f.target === 'pace' ? '0:00' : '0'}
-                    placeholderTextColor={colors.textHint}
-                    selectionColor={colors.primaryText}
-                  />
-                  <Text style={styles.unit}>{unit}</Text>
-                </View>
-              )}
-
-              <Text style={styles.preview}>{preview || ' '}</Text>
-
-            </ScrollView>
-            {/* Fora da rolagem: o Concluir fica sempre à vista, também acima do teclado. */}
-            <Pressable style={[styles.btn, !valid && { opacity: 0.35 }]} disabled={!valid} onPress={done}>
-              <Text style={styles.btnText}>Concluir</Text>
-            </Pressable>
-            {!isNew && !keyboard && (
-              <Pressable style={styles.delete} onPress={onDelete} hitSlop={8}>
-                <Text style={styles.deleteText}>Excluir etapa</Text>
+              </View>
+              <Pressable
+                onPress={() => set({ lap: true, timeS: null, km: '', paceCalc: false })}
+                style={[styles.lapBox, f.lap && styles.lapBoxOn]}
+              >
+                <Text style={[styles.lapText, f.lap && styles.lapTextOn]}>Lap</Text>
               </Pressable>
+            </View>
+            <DurationWheel
+              visible={wheelOpen}
+              seconds={f.timeS ?? 300}
+              onChange={(timeS) => entered('time', { timeS })}
+              onClose={() => setWheelOpen(false)}
+            />
+
+            <Text style={[styles.label, { marginTop: spacing.xl }]}>ALVO</Text>
+            <Pressable onPress={() => setTargetOpen(true)} style={[styles.select, targetOpen && styles.durBoxOn]}>
+              <Text style={styles.selectText}>{f.paceCalc ? 'Pace' : TARGET_TYPES[targetIndex].label}</Text>
+              <Text style={styles.selectChevron}>▾</Text>
+            </Pressable>
+            <WheelPanel visible={targetOpen} onClose={() => setTargetOpen(false)}>
+              <WheelColumn
+                value={f.paceCalc ? TARGET_TYPES.findIndex((t) => t.id === 'pace') : targetIndex}
+                values={TARGET_INDEXES}
+                unit=""
+                format={(i) => TARGET_TYPES[i].label}
+                onChange={(i) => changeTarget(TARGET_TYPES[i].id)}
+              />
+            </WheelPanel>
+            {isZone && (
+              <View style={styles.chips}>
+                {zones.map((z) => (
+                  <Chip key={z} label={z} on={f.zone === z} onPress={() => set({ zone: z })} />
+                ))}
+              </View>
             )}
-          </View>
-        )}
-      </KeyboardAvoidingView>
-    </Modal>
+            {unit && (
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
+                  value={f.paceCalc ? paceCalcText : f.low}
+                  onChangeText={(t) => (f.target === 'pace' ? changePace('low', t) : set({ low: rangeMask(t) }))}
+                  keyboardType="number-pad"
+                  selectTextOnFocus={f.paceCalc}
+                  placeholder={f.target === 'pace' ? '0:00' : '0'}
+                  placeholderTextColor={colors.textHint}
+                  selectionColor={colors.primaryText}
+                />
+                <Text style={styles.dash}>–</Text>
+                <TextInput
+                  style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
+                  value={f.paceCalc ? paceCalcText : f.high}
+                  onChangeText={(t) => (f.target === 'pace' ? changePace('high', t) : set({ high: rangeMask(t) }))}
+                  keyboardType="number-pad"
+                  selectTextOnFocus={f.paceCalc}
+                  placeholder={f.target === 'pace' ? '0:00' : '0'}
+                  placeholderTextColor={colors.textHint}
+                  selectionColor={colors.primaryText}
+                />
+                <Text style={styles.unit}>{unit}</Text>
+              </View>
+            )}
+
+            <Text style={styles.preview}>{preview || ' '}</Text>
+
+          </SheetScrollView>
+          {/* Fora da rolagem: o Concluir fica sempre à vista, também acima do teclado. */}
+          <Pressable style={[styles.btn, !valid && { opacity: 0.35 }]} disabled={!valid} onPress={done}>
+            <Text style={styles.btnText}>Concluir</Text>
+          </Pressable>
+          {!isNew && !keyboard && (
+            <Pressable style={styles.delete} onPress={onDelete} hitSlop={8}>
+              <Text style={styles.deleteText}>Excluir etapa</Text>
+            </Pressable>
+          )}
+        </>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -427,26 +421,6 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 const mono = 'DMMono_400Regular';
 
 const styles = themedStyles(() => ({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.screenHorizontal,
-    paddingTop: spacing.md,
-    maxHeight: '100%',
-  },
-  handle: {
-    width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginBottom: spacing.lg,
-  },
   label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, marginBottom: spacing.sm, ...labelTag },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
   chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
