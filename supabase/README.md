@@ -65,3 +65,12 @@ Depois, colar a URL nova nos 5 endpoints do portal (Endpoint Configuration). Pus
 - Modelo barato de propósito: Claude Haiku 5.5 (troca com o secret `IMPORT_MODEL`, ex.: `claude-sonnet-5-5`).
 - Só o texto escolhido pelo atleta vai para a IA. O texto não é guardado; `ai_imports` registra tokens e quantidade (limite de 30 por dia por usuário e custo real).
 - Deploy: rodar `migrations/20261209130000_ai_imports.sql`, `supabase secrets set ANTHROPIC_API_KEY=...` e `supabase functions deploy import-workouts`.
+
+## Polar (AccessLink v3)
+
+- Cliente criado em admin.polaraccesslink.com (conta Polar Flow contato@gryt.com.br). Callback: `https://vueoehpextmueaxzeznh.supabase.co/functions/v1/polar-auth-callback`.
+- Secrets: `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET`.
+- Tabelas: `migrations/20261212160000_polar.sql`.
+- Funções: `polar-auth-start`, `polar-auth-callback`, `polar-webhook`, `polar-disconnect`, `polar-admin`.
+- Webhook (um por cliente): `POST /functions/v1/polar-admin` com `Authorization: Bearer <service role key>` e `{"action":"create-webhook"}`. A chave de assinatura fica em `polar_settings` (a Polar só mostra na criação). `{"action":"status"}` mostra o webhook atual.
+- Só chegam treinos enviados depois de conectar. O token não tem refresh (~1 ano); vencido, o card mostra "Reconectar Polar".

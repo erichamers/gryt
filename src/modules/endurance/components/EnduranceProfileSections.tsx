@@ -3,6 +3,7 @@ import HealthConnectCard from './HealthConnectCard';
 import AthleteProfileCard from './AthleteProfileCard';
 import DeletedActivitiesCard from './DeletedActivitiesCard';
 import GarminConnectionCard from './GarminConnectionCard';
+import PolarConnectionCard from './PolarConnectionCard';
 import { TourTarget } from '../../../core/tour/tour';
 import { spacing } from '../../../core/theme';
 
@@ -16,6 +17,7 @@ export default function EnduranceProfileSections() {
       </TourTarget>
       <TourTarget id="profile-watch" trimBottom={spacing.xxxl}>
         <GarminConnectionCard />
+        <PolarConnectionCard />
         <AppleWatchCard />
         <HealthConnectCard />
       </TourTarget>

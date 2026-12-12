@@ -71,13 +71,17 @@ export function isAppleCanceled(e: unknown): boolean {
   return (e as { code?: string })?.code === 'ERR_REQUEST_CANCELED';
 }
 
-// Exclui a conta: revoga a Garmin e apaga os arquivos dela, depois apaga o usuário (cascade no banco)
+// Exclui a conta: revoga a Garmin e a Polar e apaga os arquivos delas, depois apaga o usuário (cascade no banco)
 // e limpa os dados locais.
 export async function deleteAccount() {
   const { error: garminError } = await supabase.functions.invoke('garmin-disconnect', {
     body: { delete_data: true },
   });
   if (garminError) console.warn('garmin-disconnect', garminError);
+  const { error: polarError } = await supabase.functions.invoke('polar-disconnect', {
+    body: { delete_data: true },
+  });
+  if (polarError) console.warn('polar-disconnect', polarError);
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });

@@ -16,3 +16,14 @@ verify_jwt = false
 # Envio manual do e-mail de acesso ao beta, protegido por BETA_ADMIN_KEY.
 [functions.send-beta-access]
 verify_jwt = false
+
+# Polar: redirect do OAuth e webhook não trazem JWT do Supabase (webhook confere a assinatura HMAC).
+[functions.polar-auth-callback]
+verify_jwt = false
+
+[functions.polar-webhook]
+verify_jwt = false
+
+# Administração do cliente AccessLink, protegida pela service role key.
+[functions.polar-admin]
+verify_jwt = false

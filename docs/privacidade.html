@@ -12,7 +12,7 @@
 <header><a class="logo" href="index.html">GR<span>Y</span>T</a>
 <nav><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="excluir-conta.html">Excluir conta</a></nav></header>
 <main>
-<div class="label">Última atualização: 11 de dezembro de 2026</div>
+<div class="label">Última atualização: 12 de dezembro de 2026</div>
 <h1>Política de privacidade</h1>
 <p>Esta política explica quais dados o app Gryt coleta, por que coleta e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).</p>
 
@@ -31,6 +31,7 @@
 <li><strong>Perfil de atleta:</strong> frequência cardíaca máxima, FC de limiar, pace de limiar e outros parâmetros que você informa ou importa.</li>
 <li><strong>Treinos que você cria:</strong> treinos estruturados, agendamentos no calendário e biblioteca.</li>
 <li><strong>Dados da Garmin (se você conectar sua conta):</strong> atividades e seus detalhes (distância, tempo, pace, laps, frequência cardíaca, cadência, elevação, trajeto GPS e o arquivo .FIT da atividade), e dados de saúde que você autorizar na tela de permissão da Garmin.</li>
+<li><strong>Dados da Polar (se você conectar sua conta Polar Flow):</strong> seus treinos registrados no relógio Polar e seus detalhes (esporte, distância, tempo, pace, laps, frequência cardíaca, cadência, elevação, trajeto GPS, calorias, modelo do relógio e o arquivo .FIT do treino).</li>
 <li><strong>Dados do Apple Saúde e do Health Connect (se você conectar):</strong> no iPhone, o Gryt lê do app Saúde (HealthKit) e, no Android, do Health Connect (Samsung Health, Mi Fitness, Zepp, Polar Flow e outros) somente suas corridas: data, duração, distância, frequência cardíaca, passos (para a cadência), calorias ativas, elevação e trajeto GPS.</li>
 <li><strong>Conteúdo que você importa:</strong> quando você usa Importar, o texto que você colou, a foto ou print que você escolheu ou tirou, ou o PDF (por exemplo, a planilha ou a mensagem do seu treinador) é enviado para a IA montar os treinos. O Gryt não guarda esse conteúdo no servidor; guarda só os treinos que você confirmar e um registro de uso (data e quantidade de importações).</li>
 <li><strong>Problemas que você reporta:</strong> quando você usa Reportar problema, o texto que você escreveu, os prints que você anexou, a versão do app e o modelo e sistema do seu celular. O texto e os dados técnicos ficam guardados para acompanharmos o problema; os prints vão só no e-mail de aviso para a equipe.</li>
@@ -46,7 +47,7 @@
 <li>Calcular métricas de treino para você e, no futuro, sugerir treinos e descanso.</li>
 <li>Manter sua conta, dar suporte e garantir a segurança do serviço.</li>
 </ul>
-<p>As bases legais são a execução do contrato (os <a href="termos.html">termos de uso</a>) e o seu consentimento, especialmente para os dados de saúde e de frequência cardíaca, que são dados pessoais sensíveis. Você pode retirar o consentimento a qualquer momento desconectando a Garmin ou excluindo sua conta.</p>
+<p>As bases legais são a execução do contrato (os <a href="termos.html">termos de uso</a>) e o seu consentimento, especialmente para os dados de saúde e de frequência cardíaca, que são dados pessoais sensíveis. Você pode retirar o consentimento a qualquer momento desconectando a Garmin ou a Polar, ou excluindo sua conta.</p>
 
 <h2>O que não fazemos</h2>
 <ul>
@@ -63,6 +64,7 @@
 <li><strong>Google:</strong> login com Google.</li>
 <li><strong>Cloudflare:</strong> DNS do site e estatísticas de visitas ao site (Cloudflare Web Analytics), sem cookies. Não recebe dados do app nem da Garmin.</li>
 <li><strong>Garmin:</strong> quando você conecta sua conta, para receber suas atividades e enviar treinos ao relógio.</li>
+<li><strong>Polar:</strong> quando você conecta sua conta Polar Flow, para receber seus treinos. O Gryt não envia nada à Polar além do pedido de acesso.</li>
 <li><strong>Anthropic (Claude):</strong> só quando você usa Importar. Recebe apenas o texto, a foto ou o PDF que você escolheu importar, para transformar em treinos estruturados. Não recebe dados da Garmin, do seu perfil nem das suas atividades, e não usa esse conteúdo para treinar seus modelos.</li>
 <li>Autoridades, quando exigido por lei.</li>
 </ul>
@@ -77,6 +79,14 @@
 <li>Você pode desconectar a Garmin a qualquer momento no app, em Perfil. Isso retira o consentimento: avisamos a Garmin e paramos de receber dados. Você pode escolher apagar também todos os dados que vieram dela.</li>
 </ul>
 
+<h2 id="polar">Dados da Polar</h2>
+<p>Se você conectar sua conta Polar Flow, o Gryt recebe pelo Polar AccessLink os treinos que você registrar depois de conectar, com os detalhes listados acima. Usamos esses dados só para mostrar suas sessões no app, comparar com o treino planejado e calcular suas métricas de treino. No app, os dados vindos da Polar aparecem com o nome do seu relógio Polar.</p>
+<ul>
+<li>Os dados da Polar não são vendidos, não são usados para publicidade e não são compartilhados com terceiros, exceto o Supabase, que hospeda o serviço. Se você tiver um treinador no Gryt, ele vê suas corridas porque você o aceitou.</li>
+<li>Os dados da Polar, e qualquer coisa derivada deles, não são usados para treinar modelos de inteligência artificial, e nenhum sistema de IA processa esses dados.</li>
+<li>Você pode desconectar a Polar a qualquer momento no app, em Perfil. Isso cancela o acesso do Gryt na Polar, apaga o token de acesso e para o recebimento de dados. Você pode escolher apagar também todos os treinos que vieram dela.</li>
+</ul>
+
 <h2 id="saude">Dados do Apple Saúde e do Health Connect</h2>
 <p>Se você conectar o Apple Watch (app Saúde, no iPhone) ou o Samsung Health (Health Connect, no Android), o Gryt lê no seu celular as corridas e as medidas dessas corridas listadas acima, com a permissão que você der na tela do sistema, e guarda essas corridas na sua conta para mostrar seu histórico e seus treinos.</p>
 <ul>
@@ -86,7 +96,7 @@
 </ul>
 
 <h2>Por quanto tempo guardamos</h2>
-<p>Guardamos seus dados enquanto sua conta existir. Se você desconectar a Garmin, paramos de receber dados dela. Se você excluir a conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
+<p>Guardamos seus dados enquanto sua conta existir. Se você desconectar a Garmin ou a Polar, paramos de receber dados delas. Se você excluir a conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
 
 <h2>Seus direitos</h2>
 <p>Você pode, a qualquer momento: confirmar se tratamos seus dados, acessá-los, corrigi-los, exportá-los (receber uma cópia, incluindo suas atividades e os arquivos .FIT), pedir a exclusão, retirar o consentimento e saber com quem compartilhamos. Faça o pedido pelo app ou pelo e-mail <a href="mailto:contato@gryt.com.br">contato@gryt.com.br</a>.</p>
@@ -95,7 +105,7 @@
 <p>Você pode excluir sua conta dentro do app, em Perfil. Também pode pedir a exclusão por esta página: <a href="excluir-conta.html">como excluir sua conta</a>.</p>
 
 <h2>Segurança</h2>
-<p>Usamos conexão criptografada (HTTPS), controle de acesso por usuário no banco de dados e guardamos os tokens de acesso da Garmin só no servidor.</p>
+<p>Usamos conexão criptografada (HTTPS), controle de acesso por usuário no banco de dados e guardamos os tokens de acesso da Garmin e da Polar só no servidor.</p>
 
 <h2>Idade mínima</h2>
 <p>O Gryt é destinado a maiores de 18 anos.</p>
@@ -105,6 +115,7 @@
 <ul>
 <li><strong>How Garmin data is used:</strong> when you connect your Garmin account, Gryt receives the activities and health data you authorize, and sends the structured workouts you build to Garmin Connect. We use this data only to show your sessions in the app, compare them with the planned workout, calculate your training metrics and send workouts to your watch.</li>
 <li><strong>Third parties:</strong> Supabase (database, authentication, file storage and servers) stores Garmin data. Google (sign-in), Resend (e-mail delivery) and Cloudflare (website DNS and cookie-free website visit statistics) never receive Garmin data. No AI, analytics or advertising service receives Garmin data.</li>
+<li><strong>Polar:</strong> if you connect your Polar Flow account, Gryt receives through Polar AccessLink the training sessions you record after connecting (sport, distance, time, pace, laps, heart rate, cadence, elevation, GPS route, calories, device model and the .FIT file), only to show your sessions, compare them with planned workouts and calculate training metrics. Polar data is not sold, not used for advertising, not shared with third parties other than our hosting provider, and not used to train AI models. You can disconnect in the app (Profile), which revokes Gryt's access at Polar, and choose to delete the imported sessions.</li>
 <li><strong>Apple Health and Health Connect:</strong> if you connect them, Gryt reads only your runs (date, duration, distance, heart rate, steps, active calories, elevation and GPS route) on your phone, read-only, to show your training history. This data is not sold, not used for advertising, not shared with third parties other than our hosting provider, and not used to train AI models. You can disconnect and delete it in the app (Profile).</li>
 <li><strong>No sale:</strong> Garmin data is not sold or shared with any third party other than our hosting provider.</li>
 <li><strong>No AI:</strong> Garmin data, and anything derived from it, is not processed by AI systems and is not used to train, evaluate or improve AI models.</li>
