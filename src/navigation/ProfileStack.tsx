@@ -1,5 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { DeletedActivitiesScreen } from '../modules/endurance';
+import { DeletedActivitiesScreen, IntegrationScreen, IntegrationsScreen, type IntegrationKey } from '../modules/endurance';
 import BugReportScreen from '../core/feedback/BugReportScreen';
 import ProfileTab from './ProfileTab';
 import { CoachDetailScreen } from '../modules/coach';
@@ -8,6 +8,8 @@ import { colors } from '../core/theme';
 export type ProfileStackParamList = {
   Profile: undefined;
   DeletedActivities: undefined;
+  Integrations: undefined;
+  Integration: { key: IntegrationKey };
   BugReport: undefined;
   CoachDetail: undefined;
 };
@@ -20,6 +22,8 @@ export default function ProfileStack() {
     <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="Profile" component={ProfileTab} />
       <Stack.Screen name="DeletedActivities" component={DeletedActivitiesScreen} />
+      <Stack.Screen name="Integrations" component={IntegrationsScreen} />
+      <Stack.Screen name="Integration" component={IntegrationScreen} />
       <Stack.Screen name="BugReport" component={BugReportScreen} />
       <Stack.Screen name="CoachDetail" component={CoachDetailScreen} />
     </Stack.Navigator>

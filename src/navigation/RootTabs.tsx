@@ -37,15 +37,15 @@ function tourSteps(strength: boolean): TourStep[] {
     {
       target: 'library-add',
       text: strength
-        ? 'Monte treinos de corrida ou de força no +. Também dá para importar de uma mensagem, foto ou PDF.'
-        : 'Monte um treino por etapas no +, com alvo de pace ou FC, ou importe de uma mensagem, foto ou PDF.',
+        ? 'Monte treinos de corrida ou de força no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.'
+        : 'Monte um treino por etapas no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.',
     },
     {
       target: 'calendar-add',
       text: 'Toque no + de um dia para agendar um treino e mandar para o relógio. As corridas do relógio aparecem aqui sozinhas.',
     },
     { target: 'profile-thresholds', scroll: 'profile', text: 'Preencha seus limiares: eles definem as zonas de pace e FC dos treinos.' },
-    { target: 'profile-watch', scroll: 'profile', text: 'Conecte seu relógio para as corridas entrarem sozinhas no Gryt.' },
+    { target: 'profile-watch', scroll: 'profile', text: 'Conecte seu relógio ou app de saúde para as corridas entrarem sozinhas no Gryt.' },
   ];
 }
 

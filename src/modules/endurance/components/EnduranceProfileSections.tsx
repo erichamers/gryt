@@ -1,9 +1,6 @@
-import AppleWatchCard from './AppleWatchCard';
-import HealthConnectCard from './HealthConnectCard';
 import AthleteProfileCard from './AthleteProfileCard';
 import DeletedActivitiesCard from './DeletedActivitiesCard';
-import GarminConnectionCard from './GarminConnectionCard';
-import PolarConnectionCard from './PolarConnectionCard';
+import IntegrationsRow from './IntegrationsRow';
 import { TourTarget } from '../../../core/tour/tour';
 import { spacing } from '../../../core/theme';
 
@@ -11,15 +8,12 @@ import { spacing } from '../../../core/theme';
 export default function EnduranceProfileSections() {
   return (
     <>
-      {/* Últimos passos do tour: limiares e relógio. */}
+      {/* Últimos passos do tour: limiares e relógios e apps. */}
       <TourTarget id="profile-thresholds" trimBottom={spacing.xxxl}>
         <AthleteProfileCard />
       </TourTarget>
       <TourTarget id="profile-watch" trimBottom={spacing.xxxl}>
-        <GarminConnectionCard />
-        <PolarConnectionCard />
-        <AppleWatchCard />
-        <HealthConnectCard />
+        <IntegrationsRow />
       </TourTarget>
       <DeletedActivitiesCard />
     </>
