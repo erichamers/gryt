@@ -94,14 +94,15 @@ const EXERCISE = {
 };
 
 // Corrida já feita (print do Strava, Garmin Connect, Nike Run Club, Amazfit/Zepp etc.).
+// Sem tipos com null (o formato estruturado aceita poucos campos opcionais): 0 ou "" = não aparece.
 const LAP = {
   type: 'object',
   additionalProperties: false,
   required: ['distanceM', 'durationS', 'avgHr'],
   properties: {
-    distanceM: { type: ['number', 'null'] },
-    durationS: { type: ['number', 'null'] },
-    avgHr: { type: ['number', 'null'] },
+    distanceM: { type: 'number' },
+    durationS: { type: 'number' },
+    avgHr: { type: 'number' },
   },
 };
 
@@ -110,17 +111,17 @@ const COMPLETED = {
   additionalProperties: false,
   required: ['name', 'date', 'time', 'app', 'distanceM', 'durationS', 'avgHr', 'maxHr', 'elevationGainM', 'calories', 'cadenceSpm', 'laps'],
   properties: {
-    name: { type: ['string', 'null'] },
-    date: { type: ['string', 'null'], description: 'YYYY-MM-DD da corrida' },
-    time: { type: ['string', 'null'], description: 'HH:MM de início, se aparecer' },
-    app: { type: ['string', 'null'], description: 'app de onde é o print (Strava, Garmin Connect...)' },
-    distanceM: { type: ['number', 'null'] },
-    durationS: { type: ['number', 'null'] },
-    avgHr: { type: ['number', 'null'] },
-    maxHr: { type: ['number', 'null'] },
-    elevationGainM: { type: ['number', 'null'] },
-    calories: { type: ['number', 'null'] },
-    cadenceSpm: { type: ['number', 'null'] },
+    name: { type: 'string' },
+    date: { type: 'string', description: 'YYYY-MM-DD da corrida' },
+    time: { type: 'string', description: 'HH:MM de início, ou ""' },
+    app: { type: 'string', description: 'app de onde é o print (Strava, Garmin Connect...), ou ""' },
+    distanceM: { type: 'number' },
+    durationS: { type: 'number' },
+    avgHr: { type: 'number' },
+    maxHr: { type: 'number' },
+    elevationGainM: { type: 'number' },
+    calories: { type: 'number' },
+    cadenceSpm: { type: 'number' },
     laps: { type: 'array', items: LAP },
   },
 };
@@ -155,11 +156,11 @@ Em imagem ou PDF, leia só o treino: ignore menus, botões, horários da barra d
 
 Corrida já feita (print do resultado de uma corrida no Strava, Garmin Connect, Nike Run Club, Zepp, Apple Fitness ou outro app, com distância, tempo, ritmo e data de quando foi feita):
 - Vai em "completed", nunca em "workouts". Um item por corrida mostrada em detalhe. Bike, natação, caminhada e outros esportes: ignore.
-- name: o título da atividade como aparece ("Corrida matinal"); sem título, null.
-- date: o dia em que a corrida foi feita, YYYY-MM-DD. "Hoje" e "Ontem" contam a partir da data de hoje dada abaixo. Sem ano: o mais recente que não seja no futuro. time: hora de início "HH:MM" (24 h), se aparecer.
-- app: o nome do app do print, se der para reconhecer pelo visual ou pelo texto; senão null.
-- distanceM em metros (8,04 km = 8040). durationS: o tempo da corrida em segundos ("Tempo de movimento" ou "Tempo"; 44:22 = 2662, 1:02:10 = 3730). avgHr e maxHr em bpm, elevationGainM em metros, calories em kcal, cadenceSpm em passos por minuto. O que não aparece = null. Nunca calcule nem invente um valor que não está na imagem.
-- laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou null. Sem parciais: [].
+- name: o título da atividade como aparece ("Corrida matinal"); sem título, "".
+- date: o dia em que a corrida foi feita, YYYY-MM-DD. "Hoje" e "Ontem" contam a partir da data de hoje dada abaixo. Sem ano: o mais recente que não seja no futuro. time: hora de início "HH:MM" (24 h), ou "" se não aparecer.
+- app: o nome do app do print, se der para reconhecer pelo visual ou pelo texto; senão "".
+- distanceM em metros (8,04 km = 8040). durationS: o tempo da corrida em segundos ("Tempo de movimento" ou "Tempo"; 44:22 = 2662, 1:02:10 = 3730). avgHr e maxHr em bpm, elevationGainM em metros, calories em kcal, cadenceSpm em passos por minuto. O número que não aparece = 0. Nunca calcule nem invente um valor que não está na imagem.
+- laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou 0. Sem parciais: [].
 - Quando a imagem é uma corrida feita, "workouts" fica vazio. Treino prescrito (o que ainda vai ser feito) vai em "workouts" e "completed" fica vazio.
 
 Regras gerais:
@@ -336,7 +337,7 @@ function toCompleted(c: AiCompleted, today: string) {
     durationS,
     avgHr: inRange(c.avgHr, 30, 250),
     maxHr: inRange(c.maxHr, 30, 250),
-    elevationGainM: inRange(c.elevationGainM, 0, 10000),
+    elevationGainM: inRange(c.elevationGainM, 1, 10000),
     calories: inRange(c.calories, 1, 20000),
     cadenceSpm: inRange(c.cadenceSpm, 60, 260),
     laps,
