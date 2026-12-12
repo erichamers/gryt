@@ -37,12 +37,12 @@ export default function StudentProfileScreen() {
       style={[styles.container, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <BackButton onPress={() => navigation.goBack()} />
       <ScrollView
-        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.title} numberOfLines={2}>
           {student.name.toUpperCase()}
         </Text>

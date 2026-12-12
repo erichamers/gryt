@@ -267,14 +267,14 @@ export default function CalendarScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      {student && <BackButton onPress={() => navigation.goBack()} />}
       <ScrollView
-        contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{ paddingTop: student ? 0 : spacing.lg, paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
       >
         {student ? (
           <>
-            <BackButton onPress={() => navigation.goBack()} />
             <Text style={styles.studentName} numberOfLines={2}>
               {student.name.toUpperCase()}
             </Text>
