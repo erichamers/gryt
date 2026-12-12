@@ -25,8 +25,26 @@ type Result =
   | { sport: 'run'; name: string; day: DayKey | null; steps: WorkoutBlock[] }
   | { sport: 'strength'; name: string; day: DayKey | null; exercises: Omit<ImportedExercise, 'key'>[] };
 
-/** keys: todos os treinos lidos, na ordem (corrida e força misturadas). Força só com withStrength. */
-export type ImportResult = { runs: ImportedWorkout[]; strength: ImportedStrength[]; keys: string[] };
+/** Corrida já feita, lida de um print (Strava ou outro app). Vira atividade só se o atleta salvar. */
+export type ImportedRun = {
+  name: string | null;
+  day: DayKey;
+  /** "HH:MM", se o print mostra. */
+  time: string | null;
+  /** App de onde veio o print (vai como aparelho da corrida). */
+  app: string | null;
+  distanceM: number | null;
+  durationS: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  elevationGainM: number | null;
+  calories: number | null;
+  cadenceSpm: number | null;
+  laps: { distanceM: number | null; durationS: number | null; avgHr: number | null }[];
+};
+
+/** keys: todos os treinos lidos, na ordem (corrida e força misturadas). Força só com withStrength. done: corridas feitas. */
+export type ImportResult = { runs: ImportedWorkout[]; strength: ImportedStrength[]; keys: string[]; done: ImportedRun[] };
 
 export async function importWorkouts(input: ImportInput, today: DayKey, withStrength: boolean): Promise<ImportResult> {
   const base = { today, ...(withStrength ? { strength: true } : {}) };
@@ -36,7 +54,7 @@ export async function importWorkouts(input: ImportInput, today: DayKey, withStre
       : input.kind === 'image'
         ? { image: { data: input.data, mediaType: input.mediaType }, ...base }
         : { pdf: { data: input.data }, ...base };
-  const { data, error } = await supabase.functions.invoke<{ workouts: Result[] }>('import-workouts', {
+  const { data, error } = await supabase.functions.invoke<{ workouts: Result[]; completed?: ImportedRun[] }>('import-workouts', {
     method: 'POST',
     body,
   });
@@ -47,7 +65,7 @@ export async function importWorkouts(input: ImportInput, today: DayKey, withStre
   }
   const imageUri = input.kind === 'image' ? input.uri : undefined;
   const stamp = Date.now().toString(36);
-  const out: ImportResult = { runs: [], strength: [], keys: [] };
+  const out: ImportResult = { runs: [], strength: [], keys: [], done: data?.completed ?? [] };
   (data?.workouts ?? []).forEach((w, i) => {
     const key = `${stamp}-${i}`;
     out.keys.push(key);
@@ -82,3 +100,10 @@ export function updateDraft(key: string, w: { name: string; steps: WorkoutBlock[
   const d = drafts.get(key);
   if (d) drafts.set(key, { ...d, ...w });
 }
+
+// Corrida feita lida pela IA: a prévia abre por aqui (não vai no parâmetro da navegação).
+let doneDraft: ImportedRun | null = null;
+export const setDoneDraft = (r: ImportedRun | null) => {
+  doneDraft = r;
+};
+export const getDoneDraft = () => doneDraft;

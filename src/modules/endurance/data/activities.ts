@@ -169,3 +169,55 @@ export function fetchAdvancedData(fitPath: string): Promise<AdvancedData> {
   }
   return p;
 }
+
+/** Grava a corrida lida de um print (source 'manual', sem mapa). Devolve o id da atividade. */
+export async function saveImportedRun(r: {
+  name: string | null;
+  day: string;
+  time: string | null;
+  app: string | null;
+  distanceM: number | null;
+  durationS: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  elevationGainM: number | null;
+  calories: number | null;
+  cadenceSpm: number | null;
+  laps: { distanceM: number | null; durationS: number | null; avgHr: number | null }[];
+}): Promise<string> {
+  const { data: session } = await supabase.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) throw new Error('sem sessão');
+  const [y, m, d] = r.day.split('-').map(Number);
+  const [hh, mm] = (r.time ?? '12:00').split(':').map(Number);
+  const start = new Date(y, m - 1, d, hh, mm);
+  const speed = (dist: number | null, s: number | null) => (dist && s ? Math.round((dist / s) * 1000) / 1000 : null);
+  const row = {
+    user_id: userId,
+    source: 'manual',
+    source_id: `import-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    sport: 'running',
+    name: r.name,
+    start_time: start.toISOString(),
+    utc_offset_s: -start.getTimezoneOffset() * 60,
+    duration_s: r.durationS,
+    distance_m: r.distanceM,
+    avg_speed_mps: speed(r.distanceM, r.durationS),
+    avg_hr: r.avgHr,
+    max_hr: r.maxHr,
+    elevation_gain_m: r.elevationGainM,
+    calories: r.calories,
+    avg_cadence_spm: r.cadenceSpm,
+    device_name: r.app,
+    laps: r.laps.map((l, i) => ({
+      index: i + 1,
+      distance_m: l.distanceM,
+      duration_s: l.durationS,
+      avg_speed_mps: speed(l.distanceM, l.durationS),
+      avg_hr: l.avgHr,
+    })),
+  };
+  const { data, error } = await supabase.from('activities').insert(row).select('id').single();
+  if (error) throw error;
+  return data.id;
+}

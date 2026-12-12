@@ -9,6 +9,7 @@ import WorkoutBuilderScreen from '../screens/WorkoutBuilderScreen';
 import WorkoutLibraryScreen from '../screens/WorkoutLibraryScreen';
 import ImportScreen from '../screens/ImportScreen';
 import ImportReviewScreen from '../screens/ImportReviewScreen';
+import ImportRunScreen from '../screens/ImportRunScreen';
 import { colors } from '../../../core/theme';
 
 const Stack = createNativeStackNavigator<EnduranceStackParamList>();
@@ -56,6 +57,7 @@ export function EnduranceWorkoutsStack() {
       <Stack.Screen name="WorkoutBuilder" component={WorkoutBuilderScreen} />
       <Stack.Screen name="Import" component={ImportScreen} />
       <Stack.Screen name="ImportReview" component={ImportReviewScreen} />
+      <Stack.Screen name="ImportRun" component={ImportRunScreen} />
     </Stack.Navigator>
   );
 }

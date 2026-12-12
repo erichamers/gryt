@@ -23,7 +23,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, headings, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
-import { importWorkouts, setDrafts, type ImportInput, type SharedImport } from '../data/workoutImport';
+import { importWorkouts, setDoneDraft, setDrafts, type ImportInput, type SharedImport } from '../data/workoutImport';
 import { setStrengthDrafts } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -60,7 +60,13 @@ export default function ImportScreen() {
     Keyboard.dismiss();
     setReading(true);
     try {
-      const { runs, strength, keys } = await importWorkouts(input, todayKey(), !!importer);
+      const { runs, strength, keys, done } = await importWorkouts(input, todayKey(), !!importer);
+      // Print de corrida já feita: abre a prévia para conferir e salvar a corrida.
+      if (done.length) {
+        setDoneDraft(done[0]);
+        navigation.replace('ImportRun');
+        return;
+      }
       if (!keys.length) {
         Alert.alert('Nenhum treino encontrado.');
         setPreview(null);

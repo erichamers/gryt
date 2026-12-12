@@ -1,7 +1,8 @@
 // Importa treinos com IA: texto livre (WhatsApp, planilha, mensagem do treinador), foto/print ou PDF.
 // Corpo: { text?: string, image?: { data: base64, mediaType: 'image/jpeg' | 'image/png' }, pdf?: { data: base64 },
 //          today: 'YYYY-MM-DD', strength?: true }  (today = data local do aparelho; um dos três conteúdos é obrigatório)
-// Resposta: { workouts: ({ sport: 'run', name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }
+// Resposta: { completed: { name, day, time, app, distanceM, durationS, avgHr, maxHr, elevationGainM, calories, cadenceSpm, laps }[],
+//            workouts: ({ sport: 'run', name, day: 'YYYY-MM-DD' | null, steps: WorkoutBlock[] }
 //                      | { sport: 'strength', name, day, exercises: { exerciseId: string | null, name, sets, restS }[] })[] }
 // Treinos de força só vão para quem manda strength: true (app 1.4.0 em diante); versões antigas recebem só corrida.
 // Nada é salvo aqui: o app mostra uma tela de revisão e salva/agenda só o que o atleta confirmar.
@@ -92,11 +93,44 @@ const EXERCISE = {
   },
 };
 
+// Corrida já feita (print do Strava, Garmin Connect, Nike Run Club, Amazfit/Zepp etc.).
+const LAP = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['distanceM', 'durationS', 'avgHr'],
+  properties: {
+    distanceM: { type: ['number', 'null'] },
+    durationS: { type: ['number', 'null'] },
+    avgHr: { type: ['number', 'null'] },
+  },
+};
+
+const COMPLETED = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'date', 'time', 'app', 'distanceM', 'durationS', 'avgHr', 'maxHr', 'elevationGainM', 'calories', 'cadenceSpm', 'laps'],
+  properties: {
+    name: { type: ['string', 'null'] },
+    date: { type: ['string', 'null'], description: 'YYYY-MM-DD da corrida' },
+    time: { type: ['string', 'null'], description: 'HH:MM de início, se aparecer' },
+    app: { type: ['string', 'null'], description: 'app de onde é o print (Strava, Garmin Connect...)' },
+    distanceM: { type: ['number', 'null'] },
+    durationS: { type: ['number', 'null'] },
+    avgHr: { type: ['number', 'null'] },
+    maxHr: { type: ['number', 'null'] },
+    elevationGainM: { type: ['number', 'null'] },
+    calories: { type: ['number', 'null'] },
+    cadenceSpm: { type: ['number', 'null'] },
+    laps: { type: 'array', items: LAP },
+  },
+};
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['workouts'],
+  required: ['workouts', 'completed'],
   properties: {
+    completed: { type: 'array', items: COMPLETED },
     workouts: {
       type: 'array',
       items: {
@@ -117,7 +151,16 @@ const SCHEMA = {
 };
 
 const SYSTEM = `Você converte treinos de corrida e de musculação escritos em texto livre (português do Brasil, estilo WhatsApp ou planilha de assessoria), ou mostrados em foto, print de outro app ou PDF, em treinos estruturados.
-Em imagem ou PDF, leia só o treino prescrito: ignore menus, botões, horários da barra do celular, resultados de treinos já feitos e propagandas.
+Em imagem ou PDF, leia só o treino: ignore menus, botões, horários da barra do celular e propagandas.
+
+Corrida já feita (print do resultado de uma corrida no Strava, Garmin Connect, Nike Run Club, Zepp, Apple Fitness ou outro app, com distância, tempo, ritmo e data de quando foi feita):
+- Vai em "completed", nunca em "workouts". Um item por corrida mostrada em detalhe. Bike, natação, caminhada e outros esportes: ignore.
+- name: o título da atividade como aparece ("Corrida matinal"); sem título, null.
+- date: o dia em que a corrida foi feita, YYYY-MM-DD. "Hoje" e "Ontem" contam a partir da data de hoje dada abaixo. Sem ano: o mais recente que não seja no futuro. time: hora de início "HH:MM" (24 h), se aparecer.
+- app: o nome do app do print, se der para reconhecer pelo visual ou pelo texto; senão null.
+- distanceM em metros (8,04 km = 8040). durationS: o tempo da corrida em segundos ("Tempo de movimento" ou "Tempo"; 44:22 = 2662, 1:02:10 = 3730). avgHr e maxHr em bpm, elevationGainM em metros, calories em kcal, cadenceSpm em passos por minuto. O que não aparece = null. Nunca calcule nem invente um valor que não está na imagem.
+- laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou null. Sem parciais: [].
+- Quando a imagem é uma corrida feita, "workouts" fica vazio. Treino prescrito (o que ainda vai ser feito) vai em "workouts" e "completed" fica vazio.
 
 Regras gerais:
 - Um item em "workouts" por treino. sport "run" para corrida, "strength" para musculação. Um dia com corrida e musculação vira dois itens com o mesmo dia.
@@ -250,6 +293,56 @@ function toExercises(list: AiExercise[]) {
     });
 }
 
+// Corrida feita: confere os números e tira o que não faz sentido (o atleta corrige na prévia).
+type AiCompleted = {
+  name: string | null;
+  date: string | null;
+  time: string | null;
+  app: string | null;
+  distanceM: number | null;
+  durationS: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  elevationGainM: number | null;
+  calories: number | null;
+  cadenceSpm: number | null;
+  laps: { distanceM: number | null; durationS: number | null; avgHr: number | null }[];
+};
+
+function toCompleted(c: AiCompleted, today: string) {
+  const inRange = (v: number | null, min: number, max: number) =>
+    v == null || !isFinite(v) || v < min || v > max ? null : Math.round(v);
+  const distanceM = inRange(c.distanceM, 50, 400000);
+  const durationS = inRange(c.durationS, 30, 48 * 3600);
+  if (distanceM == null && durationS == null) return null;
+  let day = c.date && /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : today;
+  // Data no futuro: o print não tinha ano e a IA chutou o errado.
+  while (day > today) day = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
+  const time = c.time && /^([01]?\d|2[0-3]):[0-5]\d$/.test(c.time) ? c.time.padStart(5, '0') : null;
+  const laps = (c.laps ?? [])
+    .slice(0, 100)
+    .map((l) => ({
+      distanceM: inRange(l.distanceM, 1, 100000),
+      durationS: inRange(l.durationS, 1, 10 * 3600),
+      avgHr: inRange(l.avgHr, 30, 250),
+    }))
+    .filter((l) => l.distanceM != null || l.durationS != null);
+  return {
+    name: c.name ? clip(c.name, 60) : null,
+    day,
+    time,
+    app: c.app ? clip(c.app, 30) : null,
+    distanceM,
+    durationS,
+    avgHr: inRange(c.avgHr, 30, 250),
+    maxHr: inRange(c.maxHr, 30, 250),
+    elevationGainM: inRange(c.elevationGainM, 0, 10000),
+    calories: inRange(c.calories, 1, 20000),
+    cadenceSpm: inRange(c.cadenceSpm, 60, 260),
+    laps,
+  };
+}
+
 // ---------- Datas ----------
 
 const DAY_MS = 86400000;
@@ -356,7 +449,7 @@ Deno.serve(handler(async (req) => {
             type: 'text',
             text: text
               ? `Hoje é ${weekday}, ${today}.\n\n<texto>\n${text}\n</texto>`
-              : `Hoje é ${weekday}, ${today}. Monte os treinos ${source === 'pdf' ? 'deste PDF' : 'desta imagem'}.`,
+              : `Hoje é ${weekday}, ${today}. Leia ${source === 'pdf' ? 'este PDF' : 'esta imagem'}.`,
           },
         ],
       },
@@ -383,7 +476,7 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(502, 'Não foi possível ler o treino.');
   }
 
-  let parsed: { workouts: AiWorkout[] };
+  let parsed: { workouts: AiWorkout[]; completed?: AiCompleted[] };
   try {
     parsed = JSON.parse(textBlock.text);
   } catch {
@@ -406,6 +499,8 @@ Deno.serve(handler(async (req) => {
     .filter((w) => w != null)
     .sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
 
-  await log(true, workouts.length);
-  return json({ workouts, model: MODEL, usage });
+  const completed = (parsed.completed ?? []).map((c) => toCompleted(c, today)).filter((c) => c != null);
+
+  await log(true, workouts.length + completed.length);
+  return json({ workouts, completed, model: MODEL, usage });
 }));

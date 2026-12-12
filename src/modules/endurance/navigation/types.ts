@@ -26,4 +26,6 @@ export type EnduranceStackParamList = {
   Import: { shared?: SharedImport } | undefined;
   /** Rascunhos lidos pela IA (chaves em data/workoutImport). */
   ImportReview: { keys: string[] };
+  /** Prévia de uma corrida feita lida de um print (rascunho em data/workoutImport). */
+  ImportRun: undefined;
 };
