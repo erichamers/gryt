@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import { captureScreen } from 'react-native-view-shot';
-import { applyScheme, colors, type Scheme } from './colors';
+import { applyScheme, colors, scheme, type Scheme } from './colors';
 import { registerSchemeSwitcher, setSchemeSwitching, waitSchemeHolds } from './switcher';
 
 // Troca de tema com cross-fade: tira uma foto da tela, cobre o app com ela, troca o tema por baixo
 // (remontando a navegação no mesmo lugar, via `children(themeKey)`) e some com a foto devagar.
-export function SchemeTransition({ children }: { children: (themeKey: number) => ReactNode }) {
+export function SchemeTransition({ children }: { children: (themeKey: number, barScheme: Scheme) => ReactNode }) {
   const [themeKey, setThemeKey] = useState(0);
+  // A barra de status (hora, bateria) muda junto com o fade, não antes: a foto da tela não inclui a barra.
+  const [barScheme, setBarScheme] = useState<Scheme>(scheme);
   const [cover, setCover] = useState<{ uri: string | null; bg: string } | null>(null);
   const fade = useRef(new Animated.Value(1)).current;
   const pending = useRef<{ scheme: Scheme; done: () => void } | null>(null);
@@ -23,6 +25,7 @@ export function SchemeTransition({ children }: { children: (themeKey: number) =>
     setTimeout(async () => {
       await waitSchemeHolds(900);
       setSchemeSwitching(false);
+      setBarScheme(p.scheme);
       Animated.timing(fade, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
         setCover(null);
         p.done();
@@ -55,7 +58,7 @@ export function SchemeTransition({ children }: { children: (themeKey: number) =>
 
   return (
     <View style={{ flex: 1 }}>
-      {children(themeKey)}
+      {children(themeKey, barScheme)}
       {cover ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade, backgroundColor: cover.uri ? 'transparent' : cover.bg }]}>
           {cover.uri ? (

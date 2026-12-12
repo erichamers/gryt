@@ -60,7 +60,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <SchemeTransition>
-          {(themeKey) => (
+          {(themeKey, barScheme) => (
             <NavigationContainer
               key={themeKey}
               theme={navTheme()}
@@ -69,7 +69,7 @@ export default function App() {
                 navState.current = st;
               }}
             >
-              <StatusBar style={session && isLight() ? 'dark' : 'light'} />
+              <StatusBar style={session && barScheme === 'light' ? 'dark' : 'light'} />
               {session ? <RootStack /> : <LoginScreen />}
             </NavigationContainer>
           )}

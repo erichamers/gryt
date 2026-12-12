@@ -84,14 +84,16 @@ export function applyScheme(s: Scheme) {
   version += 1;
   Object.assign(colors, s === 'light' ? lightColors : darkColors);
   for (const k of Object.keys(labelTag)) delete (labelTag as Record<string, unknown>)[k];
+  // Mesmo respiro vertical nos dois temas: trocar de tema não muda a altura de nada.
+  Object.assign(labelTag, { paddingTop: 3, paddingBottom: 2 } satisfies TextStyle);
   if (s === 'light') {
     Object.assign(labelTag, {
       color: lightColors.onPrimary,
       backgroundColor: lightColors.primary,
       alignSelf: 'flex-start',
+      // A etiqueta avança 6 à esquerda: o texto fica no mesmo lugar do tema escuro.
       paddingHorizontal: 6,
-      paddingTop: 3,
-      paddingBottom: 2,
+      marginLeft: -6,
       borderRadius: 4,
       overflow: 'hidden',
     } satisfies TextStyle);
