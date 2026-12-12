@@ -271,7 +271,11 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
 
   return (
     <Modal visible={!!step} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // A folha nunca passa da área segura do topo; com o teclado aberto, o conteúdo rola.
+        style={[styles.fill, { paddingTop: insets.top + spacing.md }]}
+      >
         <Pressable style={styles.backdrop} onPress={onClose} />
         {f && (
           <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
@@ -415,7 +419,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.screenHorizontal,
     paddingTop: spacing.md,
-    maxHeight: '92%',
+    maxHeight: '100%',
   },
   handle: {
     width: 40,
