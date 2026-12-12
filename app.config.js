@@ -1,8 +1,7 @@
 // Estende o app.json.
 // - A chave do Google Maps (Android) vem da variável de ambiente GOOGLE_MAPS_ANDROID_API_KEY, guardada no EAS.
-// - Health Connect (Android) só entra com HEALTH_CONNECT=1 (ambientes development/preview do EAS). Sem ela o build
-//   sai sem as permissões de saúde e sem o card, para a Play não exigir a declaração de apps de saúde.
-//   Publicar OTA com --environment do canal, para o extra.healthConnect bater com o build.
+// - Health Connect (Android) só entra com HEALTH_CONNECT=1 (variável dos ambientes do EAS). Sem ela o build sai sem as
+//   permissões de saúde. O card aparece conforme o build (canal preview, ou versionCode >= 6 na Play), ver data/healthconnect.ts.
 module.exports = ({ config }) => {
   const key = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
   const healthConnect = process.env.HEALTH_CONNECT === '1';
