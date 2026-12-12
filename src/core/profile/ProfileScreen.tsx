@@ -144,7 +144,7 @@ function useSentToast() {
 function confirmDeleteAccount() {
   Alert.alert(
     'Excluir conta?',
-    'Suas corridas, treinos e perfil serão apagados e a Garmin será desconectada. Não dá para desfazer.',
+    'Suas corridas, treinos e perfil serão apagados e o Garmin será desconectado. Não dá para desfazer.',
     [
       { text: 'Cancelar', style: 'cancel' },
       {

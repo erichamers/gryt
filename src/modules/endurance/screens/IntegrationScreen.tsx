@@ -76,7 +76,7 @@ export default function IntegrationScreen() {
           {connected && (
             <View style={styles.statusRow}>
               <View style={[styles.dot, status.expired && styles.dotOff]} />
-              <Text style={styles.status}>{integration.feminine ? 'Conectada' : 'Conectado'}</Text>
+              <Text style={styles.status}>Conectado</Text>
             </View>
           )}
           <View style={styles.card}>

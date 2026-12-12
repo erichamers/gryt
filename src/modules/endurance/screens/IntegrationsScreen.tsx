@@ -49,7 +49,7 @@ export default function IntegrationsScreen() {
           ) : (
             <View style={styles.status}>
               <View style={styles.dot} />
-              <Text style={styles.statusText}>{i.feminine ? 'CONECTADA' : 'CONECTADO'}</Text>
+              <Text style={styles.statusText}>CONECTADO</Text>
             </View>
           ))}
         <Text style={styles.chevron}>›</Text>

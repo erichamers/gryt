@@ -33,8 +33,6 @@ export type Integration = {
   key: IntegrationKey;
   name: string;
   subtitle?: string;
-  // "Conectada" (a Garmin, a Polar) ou "Conectado" (o Apple Saúde).
-  feminine: boolean;
   available: () => boolean;
   status: () => Promise<IntegrationStatus>;
   // Texto curto para mostrar depois de conectar; null se o usuário desistiu.
@@ -48,8 +46,8 @@ export type Integration = {
 const RECEIVE_RUNS = 'Receber corridas';
 
 function oauthMessage(name: string, result: string): { text: string; error?: boolean } | null {
-  if (result === 'connected') return { text: `${name} conectada. Suas próximas corridas vão aparecer no Gryt.` };
-  if (result === 'denied') return { text: `Você não autorizou o acesso na ${name}.`, error: true };
+  if (result === 'connected') return { text: `${name} conectado. Suas próximas corridas vão aparecer no Gryt.` };
+  if (result === 'denied') return { text: `Você não autorizou o acesso no ${name}.`, error: true };
   if (result === 'failed') return { text: 'Não foi possível conectar.', error: true };
   return null;
 }
@@ -62,7 +60,6 @@ export const INTEGRATIONS: Integration[] = [
   {
     key: 'garmin',
     name: 'Garmin',
-    feminine: true,
     available: () => true,
     async status() {
       const c = await fetchGarminConnection();
@@ -83,7 +80,6 @@ export const INTEGRATIONS: Integration[] = [
   {
     key: 'polar',
     name: 'Polar',
-    feminine: true,
     available: () => true,
     async status() {
       const c = await fetchPolarConnection();
@@ -99,7 +95,6 @@ export const INTEGRATIONS: Integration[] = [
     key: 'applehealth',
     name: 'Apple Saúde',
     subtitle: 'Apple Watch, Amazfit e outros',
-    feminine: false,
     available: isHealthKitAvailable,
     async status() {
       const connected = await isHealthKitConnected().catch(() => false);
@@ -130,7 +125,6 @@ export const INTEGRATIONS: Integration[] = [
     key: 'healthconnect',
     name: 'Samsung Health',
     subtitle: 'Xiaomi, Amazfit e outros',
-    feminine: false,
     available: isHealthConnectAvailable,
     async status() {
       const connected = await isHealthConnectConnected().catch(() => false);
