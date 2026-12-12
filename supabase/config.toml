@@ -24,6 +24,6 @@ verify_jwt = false
 [functions.polar-webhook]
 verify_jwt = false
 
-# Administração do cliente AccessLink, protegida pela service role key.
+# Administração do cliente AccessLink, protegida pela secret key (sb_secret_...).
 [functions.polar-admin]
 verify_jwt = false
