@@ -81,7 +81,7 @@ export default function IntegrationScreen() {
           )}
           <View style={styles.card}>
             <Text style={styles.cardLabel}>PERMISSÕES</Text>
-            {/* Antes de conectar: só o que a conexão pede, sem marca. Depois: ✓ liberado, ✕ não liberado. */}
+            {/* Antes de conectar: só o que a conexão pede, com bolinha cinza. Depois: ✓ liberado, ✕ não liberado. */}
             {connected
               ? status.permissions.map((p) => (
                   <View key={p.label} style={styles.perm}>
@@ -91,6 +91,9 @@ export default function IntegrationScreen() {
                 ))
               : integration.offers.map((label) => (
                   <View key={label} style={styles.perm}>
+                    <View style={styles.bulletBox}>
+                      <View style={styles.bullet} />
+                    </View>
                     <Text style={styles.permText}>{label}</Text>
                   </View>
                 ))}
@@ -149,6 +152,8 @@ const styles = themedStyles(() => ({
   perm: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   mark: { width: 22, fontSize: 15, color: colors.primaryText },
   markOff: { color: colors.textSubtle },
+  bulletBox: { width: 22, justifyContent: 'center' },
+  bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted, marginLeft: 3 },
   permText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
   error: { color: colors.danger },
