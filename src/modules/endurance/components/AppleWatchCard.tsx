@@ -18,7 +18,7 @@ import {
 import { fetchPlannedBetween } from '../data/workouts';
 import { todayKey } from '../domain/calendar';
 
-// Card do Apple Watch (lê do app Saúde): conectar, ver status, desconectar. Mesmo formato do card da Garmin.
+// Card do Apple Saúde (lê do app Saúde: Apple Watch, Amazfit, Polar...): conectar, ver status, desconectar. Mesmo formato do card da Garmin.
 export default function AppleWatchCard() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [canSend, setCanSend] = useState(false);
@@ -51,7 +51,7 @@ export default function AppleWatchCard() {
           .catch(() => {});
       }
       setMessage({
-        text: n === 1 ? '1 corrida importada.' : n > 1 ? `${n} corridas importadas.` : 'Apple Watch conectado.',
+        text: n === 1 ? '1 corrida importada.' : n > 1 ? `${n} corridas importadas.` : 'Apple Saúde conectado.',
       });
       await refresh();
     } catch {
@@ -67,7 +67,7 @@ export default function AppleWatchCard() {
     try {
       await disconnectHealthKit(deleteData);
       await removeAllFromAppleWatch();
-      setMessage({ text: deleteData ? 'Apple Watch desconectado e dados apagados.' : 'Apple Watch desconectado.' });
+      setMessage({ text: deleteData ? 'Apple Saúde desconectado e dados apagados.' : 'Apple Saúde desconectado.' });
       await refresh();
     } catch {
       setMessage({ text: 'Não foi possível desconectar.', error: true });
@@ -77,7 +77,7 @@ export default function AppleWatchCard() {
   }
 
   function confirmDisconnect() {
-    Alert.alert('Desconectar Apple Watch', 'O Gryt para de receber suas corridas e de enviar treinos ao relógio.', [
+    Alert.alert('Desconectar Apple Saúde', 'O Gryt para de receber suas corridas e de enviar treinos ao relógio.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Desconectar', onPress: () => disconnect(false) },
       { text: 'Desconectar e apagar dados', style: 'destructive', onPress: () => disconnect(true) },
@@ -86,7 +86,8 @@ export default function AppleWatchCard() {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.cardLabel}>APPLE WATCH</Text>
+      <Text style={styles.cardLabel}>APPLE SAÚDE</Text>
+      <Text style={styles.subtitle}>Apple Watch, Amazfit, Polar e outros</Text>
       {connected === null ? (
         <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
       ) : connected ? (
@@ -108,7 +109,7 @@ export default function AppleWatchCard() {
           {busy ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.buttonText}>Conectar Apple Watch</Text>
+            <Text style={styles.buttonText}>Conectar Apple Saúde</Text>
           )}
         </TouchableOpacity>
       )}
@@ -132,6 +133,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...labelTag,
   },
+  subtitle: { ...typography.small, color: colors.textMuted, marginTop: -spacing.xs, marginBottom: spacing.sm },
   statusRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: spacing.sm },
   status: { ...typography.label, color: colors.text },
