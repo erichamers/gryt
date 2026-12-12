@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { colors, spacing, typography, labelTag } from '../../../core/theme';
+import { colors, typography } from '../../../core/theme';
+import { ProfileRow } from '../../../core/components/ProfileRow';
 import { availableIntegrations, fetchIntegrationStatuses } from '../data/integrations';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
@@ -19,36 +20,19 @@ export default function IntegrationsRow() {
   );
 
   return (
-    <Pressable onPress={() => navigation.navigate('Integrations')} style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.label}>RELÓGIOS E APPS</Text>
+    <ProfileRow
+      label="RELÓGIOS E APPS"
+      value={
         <Text style={[styles.value, connected?.length === 0 && styles.none]} numberOfLines={1}>
           {connected === null ? ' ' : connected.length ? connected.join(', ') : 'Nenhum conectado'}
         </Text>
-      </View>
-      <Text style={styles.chevron}>›</Text>
-    </Pressable>
+      }
+      onPress={() => navigation.navigate('Integrations')}
+    />
   );
 }
 
 const styles = themedStyles(() => ({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.lg,
-    marginBottom: spacing.xxxl,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  label: {
-    ...typography.tiny,
-    fontFamily: 'DMMono_400Regular',
-    letterSpacing: 2,
-    color: colors.primaryText,
-    marginBottom: spacing.sm,
-    ...labelTag,
-  },
   value: { ...typography.label, color: colors.text },
   none: { color: colors.textMuted },
-  chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
 }));

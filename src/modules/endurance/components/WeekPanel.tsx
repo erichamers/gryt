@@ -267,7 +267,7 @@ const styles = themedStyles(() => ({
   statLabel: { ...typography.tiny, fontFamily: mono, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
   bars: { flexDirection: 'row', marginTop: spacing.lg },
   barCol: { flex: 1, alignItems: 'center' },
-  barPressed: { opacity: 0.5 },
+  barPressed: { opacity: 0.7 },
   barTrack: { height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: 14, borderRadius: 3, backgroundColor: colors.primaryGraphic },
   barPlanned: { width: 14, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },

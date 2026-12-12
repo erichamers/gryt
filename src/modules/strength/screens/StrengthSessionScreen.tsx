@@ -20,6 +20,7 @@ import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
 import RpeSheet from '../components/RpeSheet';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
@@ -259,7 +260,7 @@ export default function StrengthSessionScreen() {
         ListFooterComponent={
           <View>
             <Pressable
-              style={({ pressed }) => [builderStyles.addBtn, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [builderStyles.addBtn, pressed && { opacity: 0.7 }]}
               onPress={() => {
                 Keyboard.dismiss();
                 navigation.navigate('ExercisePicker', { target: PICK_TARGET });
@@ -267,9 +268,7 @@ export default function StrengthSessionScreen() {
             >
               <Text style={builderStyles.addText}>+ Exercício</Text>
             </Pressable>
-            <Pressable style={builderStyles.deleteBtn} onPress={discard}>
-              <Text style={builderStyles.deleteText}>Descartar treino</Text>
-            </Pressable>
+            <DangerButton label="Descartar treino" onPress={discard} />
           </View>
         }
       />

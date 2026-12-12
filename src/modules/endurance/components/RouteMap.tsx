@@ -1,24 +1,9 @@
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import * as Updates from 'expo-updates';
 import { colors, isLight } from '../../../core/theme';
-import RouteTrace from './RouteTrace';
 import { GOOGLE_DARK_STYLE } from './googleDarkStyle';
 import { themedStyles } from '../../../core/theme/themedStyles';
-
-// Builds Android a partir desta versão nativa levam a chave do Google Maps. Antes dela o mapa
-// fecharia o app, então mostra só o desenho do trajeto.
-const ANDROID_MAPS_RUNTIME = '1.5.0';
-
-function androidHasMaps() {
-  const rt = Updates.runtimeVersion;
-  if (!rt) return __DEV__;
-  const a = rt.split('.').map(Number);
-  const b = ANDROID_MAPS_RUNTIME.split('.').map(Number);
-  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
-  return true;
-}
 
 const isAndroid = Platform.OS === 'android';
 
@@ -27,7 +12,6 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
   const ref = useRef<MapView>(null);
   const [width, setWidth] = useState(0);
   if (route.length < 2) return null;
-  if (Platform.OS !== 'ios' && !(isAndroid && androidHasMaps())) return <RouteTrace route={route} height={220} />;
 
   const coords = route.map(([latitude, longitude]) => ({ latitude, longitude }));
   const lats = route.map((p) => p[0]);

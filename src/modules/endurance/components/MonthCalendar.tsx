@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { MONTH_NAMES, WEEKDAY_LABELS, type DayKey, type GridDay } from '../domain/calendar';
+import { formatKm } from '../domain/format';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 /** O que mostrar num dia: hoje só atividades feitas; depois, treinos planejados também. */
@@ -74,7 +75,7 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
                     ) : mark ? (
                       mark.distanceKm ? (
                         <Text style={[styles.km, !d.inMonth && styles.dayOut]} numberOfLines={1}>
-                          {mark.distanceKm.toFixed(1).replace('.', ',')}
+                          {formatKm(mark.distanceKm * 1000)}
                         </Text>
                       ) : (
                         <View style={[styles.dot, !d.inMonth && { opacity: 0.4 }]} />

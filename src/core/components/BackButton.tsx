@@ -18,6 +18,6 @@ export function BackButton({ onPress }: { onPress: () => void }) {
 }
 
 const styles = themedStyles(() => ({
-  back: { width: 40, height: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  back: { width: 40, height: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   text: { fontSize: 36, lineHeight: 40, color: colors.text },
 }));

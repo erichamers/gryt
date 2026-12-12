@@ -359,7 +359,7 @@ export default function CalendarScreen() {
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
           dayPlanned.length || otherDone.some((e) => e.day === selected) ? null : (
-            <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhuma atividade.'}</Text>
+            <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino.'}</Text>
           )
         ) : (
           loose.map((a) => (

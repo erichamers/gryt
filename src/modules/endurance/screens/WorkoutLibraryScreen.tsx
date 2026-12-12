@@ -171,7 +171,7 @@ function AddOption({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.option, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}>
       <View style={styles.optionIcon}>
         <Ionicons name={icon} size={22} color={accent ? colors.primaryText : colors.text} />
       </View>

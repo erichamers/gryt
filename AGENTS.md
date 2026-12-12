@@ -6,7 +6,7 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v54.0.0/ before 
 
 - `src/core/`: base comum pequena (login, cliente Supabase, tema, componentes compartilhados, perfil, flags em `config/features.ts`).
 - `src/modules/endurance/`: módulo de corrida.
-- `src/modules/strength/`: módulo de força (musculação), recomeçado do zero em dez/2026. Telas ficam na pilha raiz (`src/navigation/RootStack.tsx`), por cima das abas. Ligado por `FEATURES.strength`.
+- `src/modules/strength/`: módulo de força (musculação), recomeçado do zero em dez/2026. Telas ficam na pilha raiz (`src/navigation/RootStack.tsx`), por cima das abas. Liberado para todos.
 - `src/modules/coach/`: módulo de treinador (aba Alunos, convite por link, aceitar convite, treinador no Perfil). Liberado por conta (`beta_features` 'coach'). O treinador abre o calendário do aluno com as telas da corrida e da força recebendo `student` (`StudentRef` de `src/core/coach.ts`); os dados do aluno passam só pelas funções `coach_*` do banco.
 - `src/navigation/`: pilha raiz e abas do app, que juntam os módulos. Um módulo aparece dentro de tela de outro só por `src/core/moduleSlots.tsx`.
 - Módulos não importam um do outro. O app importa cada módulo só pelo `index.ts` dele. Módulos podem importar de `src/core`.
@@ -18,7 +18,7 @@ Toda tela, de qualquer módulo, segue a mesma navegação, o mesmo estilo e os m
 
 - Voltar: sempre `BackButton` (`src/core/components/BackButton.tsx`, "‹") no canto superior esquerdo, com o conteúdo começando em `insets.top`, inclusive em tela cheia e modal de tela cheia. Nunca fechar só tocando em área vazia. O voltar do Android também fecha. Folha de baixo (bottom sheet) é outro padrão: alça no topo, fundo escuro que fecha ao tocar, rótulo verde em DM Mono e ação no botão verde largo embaixo (ex.: `StepEditorSheet`, `RpeSheet`).
 - Topo: o "‹" e, à direita, a ação da tela: texto verde (Salvar, Finalizar) ou ícone (compartilhar). Sem menu "···": ações de um item ficam no próprio item aberto (ex.: "Remover exercício", "Excluir etapa" em texto vermelho, com confirmação). Ação que começa algo (Iniciar, Enviar) é o botão verde largo fixo embaixo.
-- Excluir/descartar: botão vermelho de contorno no fim da página, com confirmação. Cópia agendada num dia: "Excluir" tira só daquele dia; na biblioteca: "Excluir treino" apaga o modelo.
+- Excluir/descartar: botão vermelho de contorno no fim da página (`DangerButton`, `src/core/components/DangerButton.tsx`), com confirmação. Cópia agendada num dia: "Excluir" tira só daquele dia; na biblioteca: "Excluir treino" apaga o modelo.
 - Agendar: pelo "+" do dia no calendário ou pelo botão Agendar do treino da biblioteca (folha `ScheduleSheet` com o mês, um ou mais dias). Cópia agendada é independente do modelo.
 - Visual só pelo tema (`src/core/theme`) e pelo guia de marca: DM Mono nos números, Bebas Neue nos títulos, verde só como acento, laranja só para recorde.
 - Tema claro e escuro: nunca cor fixa. Verde como texto = `colors.primaryText`; barra/linha de gráfico = `colors.primaryGraphic`; contorno ativo = `colors.primaryBorder`; texto sobre o verde = `colors.onPrimary`; rótulo de card (CARGA, SEMANA) termina com `...labelTag`; recorde em texto = `colors.highlightText`. `colors.primary` só como preenchimento. Estilos sempre com `themedStyles(() => ({...}))` (de `src/core/theme/themedStyles`), nunca `StyleSheet.create` lendo `colors`: a troca de tema refaz os estilos sem recarregar o app. Constante de módulo com cor vira getter ou função. Imagens de compartilhar e login usam `darkColors`. Toda tela nova é conferida nos dois temas (Perfil > Aparência do app).
@@ -29,5 +29,6 @@ Toda tela, de qualquer módulo, segue a mesma navegação, o mesmo estilo e os m
 - Excluir: botão vermelho de contorno no fim (canto 14, DM Sans 15), também "Excluir conta" no Perfil. Nada sai deslizando o item nem com toque longo. Cópia agendada confirma com "Excluir do dia?"; treino da biblioteca "Excluir treino?"; corrida "Excluir corrida?".
 - Sair com alterações não salvas: listener `beforeRemove` com "Descartar alterações?", para o "‹", o gesto de borda e o voltar do Android.
 - Erro: `Alert.alert('Não foi possível [ação].')`, sem título e sem "tente de novo".
-- Toque em card ou linha: opacidade 0,7. Tabela longa: `TableRow` (zebra). Lista vazia: `headings.empty`.
+- Toque em card, linha ou botão: opacidade 0,7. Linha do Perfil que abre outra tela: `ProfileRow`. Botão verde fixo embaixo: margem `insets.bottom + spacing.md`.
+- Distância: corrida feita sempre com 2 casas (`formatKm`, "9,02"), inclusive no calendário; distância planejada com `formatPlannedKm` (exata igual às etapas, "9 km"; estimada "~9,0 km"). Tabela longa: `TableRow` (zebra). Lista vazia: `headings.empty`.
 - Toda mudança de tela é conferida no simulador, lado a lado com a tela irmã do outro módulo, antes de ser dada como pronta.

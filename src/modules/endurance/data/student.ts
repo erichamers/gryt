@@ -38,11 +38,6 @@ export async function fetchStudentActivity(studentId: string, id: string): Promi
   return toDetail(data);
 }
 
-export async function fetchStudentPlanned(studentId: string, id: string, day: DayKey): Promise<PlannedWorkout | null> {
-  const d = await fetchStudentEndurance(studentId, day, day);
-  return d.planned.find((p) => p.id === id) ?? null;
-}
-
 /** Agenda (sem id) ou edita o treino no dia do aluno e manda para o relógio dele. */
 export async function saveStudentPlanned(
   student: StudentRef,

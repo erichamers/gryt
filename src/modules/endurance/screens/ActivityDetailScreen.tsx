@@ -23,6 +23,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -163,9 +164,7 @@ export default function ActivityDetailScreen() {
 
           {/* Do aluno: o treinador só vê (excluir, compartilhar e dados avançados ficam com o aluno). */}
           {!student && (
-            <Pressable style={styles.deleteBtn} onPress={remove}>
-              <Text style={styles.deleteText}>Excluir</Text>
-            </Pressable>
+            <DangerButton label="Excluir" onPress={remove} />
           )}
         </ScrollView>
       )}
@@ -238,14 +237,5 @@ const styles = themedStyles(() => ({
   lapHeadText: { color: colors.textSubtle, fontSize: 12, letterSpacing: 1 },
   lapCell: { flex: 1, fontFamily: mono, fontSize: 15, color: colors.text, textAlign: 'right' },
   lapIndex: { flex: 0.5, textAlign: 'left', color: colors.primaryText },
-  deleteBtn: {
-    marginTop: spacing.xxxl,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   device: { ...typography.tiny, fontFamily: mono, color: colors.textSubtle, textAlign: 'center' },
 }));

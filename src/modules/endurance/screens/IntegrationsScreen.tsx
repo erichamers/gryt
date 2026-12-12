@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, typography } from '../../../core/theme';
+import { colors, headings, labelTag, spacing, typography } from '../../../core/theme';
 import { BackButton } from '../../../core/components/BackButton';
 import {
   availableIntegrations,
@@ -64,7 +64,11 @@ export default function IntegrationsScreen() {
       {statuses === null ? (
         <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
+        // Folga de 6 dos lados: a etiqueta do rótulo no tema claro avança 6 à esquerda.
+        <ScrollView
+          style={{ marginHorizontal: -6 }}
+          contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: spacing.xxxl + insets.bottom }}
+        >
           {connected.length > 0 && (
             <>
               <Text style={styles.section}>CONECTADOS</Text>
@@ -86,12 +90,14 @@ export default function IntegrationsScreen() {
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   title: { ...headings.screenTitle, marginBottom: spacing.lg },
+  // Igual aos rótulos de seção da Home (ÚLTIMA CORRIDA).
   section: {
+    ...typography.tiny,
     fontFamily: 'DMMono_400Regular',
-    fontSize: 11,
     letterSpacing: 2,
-    color: colors.textSubtle,
-    marginBottom: spacing.sm,
+    color: colors.primaryText,
+    marginBottom: spacing.md,
+    ...labelTag,
   },
   row: {
     backgroundColor: colors.surface,

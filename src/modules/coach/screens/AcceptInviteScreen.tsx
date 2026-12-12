@@ -62,7 +62,7 @@ export default function AcceptInviteScreen() {
       {coach ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.md }]}>
           <Pressable
-            style={({ pressed }) => [primaryButtonStyle, (saving || already) && { opacity: 0.35 }, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [primaryButtonStyle, (saving || already) && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={saving || already}
             onPress={accept}
           >

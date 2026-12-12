@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, labelTag, actionText } from '../../../core/theme';
+import { colors, darkColors, headings, spacing, labelTag, actionText } from '../../../core/theme';
 import StepEditorSheet from '../components/StepEditorSheet';
 import { WheelColumn, WheelPanel } from '../../../core/components/WheelPanel';
 import WorkoutChart from '../components/WorkoutChart';
@@ -26,7 +26,7 @@ import {
   durationLabel,
   formatDistance,
   formatClock,
-  formatTotalKm,
+  formatPlannedKm,
   isRepeat,
   resolvedLabel,
   inferKinds,
@@ -49,6 +49,7 @@ import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -73,7 +74,6 @@ export default function WorkoutBuilderScreen() {
   // Duas visões: treino da biblioteca (id) ou cópia agendada num dia (plannedId), independentes.
   const plannedId = params?.plannedId;
   const [id, setId] = useState<string | undefined>(params?.id);
-  const [templateId, setTemplateId] = useState<string | null>(null);
   // Rascunho importado: preenche o treino. Com keepDraft, salvar grava de volta no rascunho (revisão).
   const draft = params?.draft ? getDraft(params.draft) : null;
   const keepDraft = !!draft && !!params?.keepDraft;
@@ -138,7 +138,6 @@ export default function WorkoutBuilderScreen() {
         if (w) {
           setName(w.name);
           setBlocks(w.steps);
-          setTemplateId(w.templateId ?? null);
         }
       })
       .catch((e) => {
@@ -425,7 +424,7 @@ export default function WorkoutBuilderScreen() {
             />
             <Total
               label="DISTÂNCIA"
-              value={t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '—'}
+              value={t.hasMeters && t.meters > 0 ? formatPlannedKm(t) : '—'}
             />
           </View>
 
@@ -517,14 +516,14 @@ export default function WorkoutBuilderScreen() {
             </Pressable>
           ) : null}
           {plannedId ? (
-            <Pressable style={[styles.deleteBtn, plannedDay && plannedDay <= todayKey() && styles.deleteAfterDone]} onPress={removeFromDay}>
-              <Text style={styles.deleteText}>Excluir</Text>
-            </Pressable>
+            <DangerButton
+              label="Excluir"
+              onPress={removeFromDay}
+              style={plannedDay && plannedDay <= todayKey() ? styles.deleteAfterDone : undefined}
+            />
           ) : (
             id && (
-              <Pressable style={styles.deleteBtn} onPress={remove}>
-                <Text style={styles.deleteText}>Excluir treino</Text>
-              </Pressable>
+              <DangerButton label="Excluir treino" onPress={remove} />
             )
           )}
         </ScrollView>
@@ -533,7 +532,7 @@ export default function WorkoutBuilderScreen() {
       {canSchedule && !loading ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <Pressable
-            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]}
             disabled={saving}
             onPress={async () => {
               nameRef.current?.blur();
@@ -680,7 +679,7 @@ function DoneCard({
   altered: boolean;
   onOpen: () => void;
 }) {
-  const plannedKm = planned.hasMeters && planned.meters > 0 ? `~${formatTotalKm(planned.meters)}` : '';
+  const plannedKm = planned.hasMeters && planned.meters > 0 ? formatPlannedKm(planned) : '';
   const plannedTime = planned.hasSeconds ? formatClock(planned.seconds) : '';
   const plannedPace =
     planned.hasSeconds && planned.hasMeters && planned.meters > 0
@@ -752,7 +751,8 @@ const styles = themedStyles(() => ({
     fontFamily: 'DMMono_400Regular',
     fontSize: 11,
     letterSpacing: 2,
-    color: colors.primaryText,
+    // Etiqueta escura sobre a foto: verde neon nos dois temas.
+    color: darkColors.primaryText,
     backgroundColor: 'rgba(0,0,0,0.7)',
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -815,14 +815,6 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
   },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  deleteBtn: {
-    marginTop: spacing.xxxl,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
   deleteAfterDone: { marginTop: 10 },
   ctaWrap: {
     position: 'absolute',
@@ -840,5 +832,4 @@ const styles = themedStyles(() => ({
   doneBtnOn: { borderColor: colors.primaryBorder },
   doneText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.onPrimary },
   doneTextOn: { color: colors.primaryText },
-  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 }));

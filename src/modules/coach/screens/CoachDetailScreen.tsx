@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
@@ -8,6 +8,7 @@ import { fetchMyCoach, leaveCoach, type Person } from '../../../core/coach';
 import { formatDayLine } from '../../../core/format/dayLine';
 import Avatar from '../components/Avatar';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 // Treinador do aluno (aberto pelo Perfil): quem é, desde quando, e Sair do treinador no fim.
 export default function CoachDetailScreen() {
@@ -57,9 +58,7 @@ export default function CoachDetailScreen() {
             <Text style={styles.label}>TREINADOR{since ? ` DESDE ${since.replace(/^\S+,\s*/, '')}` : ''}</Text>
             <Text style={styles.name}>{coach.name.toUpperCase()}</Text>
           </View>
-          <Pressable style={styles.deleteBtn} onPress={leave}>
-            <Text style={styles.deleteText}>Sair do treinador</Text>
-          </Pressable>
+          <DangerButton label="Sair do treinador" onPress={leave} style={{ marginTop: 0 }} />
         </ScrollView>
       )}
     </View>
@@ -76,12 +75,4 @@ const styles = themedStyles(() => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxxl },
   label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
-  deleteBtn: {
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
 }));

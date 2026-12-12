@@ -39,7 +39,7 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
             )}
           </View>
           <Pressable
-            style={({ pressed }) => [primaryButtonStyle, !link && { opacity: 0.35 }, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [primaryButtonStyle, !link && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={!link}
             onPress={() => link && Share.share({ message: link }).catch(() => {})}
           >

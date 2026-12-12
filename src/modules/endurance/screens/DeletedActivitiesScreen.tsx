@@ -5,9 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, typography } from '../../../core/theme';
 import { fetchDeletedActivities, restoreActivity, type ActivitySummary } from '../data/activities';
 import { notifyActivitiesChanged } from '../data/activityEvents';
-import { formatActivityDate, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
+import { formatActivityTime, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import { BackButton } from '../../../core/components/BackButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { formatDayLine } from '../../../core/format/dayLine';
+import { activityDayKey } from '../domain/calendar';
 
 // Corridas excluídas, com Restaurar.
 export default function DeletedActivitiesScreen() {
@@ -55,7 +57,7 @@ export default function DeletedActivitiesScreen() {
             <View key={a.id} style={styles.card}>
               <View style={styles.topRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.date}>{formatActivityDate(a.startTime, a.utcOffsetS)}</Text>
+                  <Text style={styles.date}>{formatDayLine(activityDayKey(a.startTime, a.utcOffsetS), formatActivityTime(a.startTime, a.utcOffsetS))}</Text>
                   <Text style={styles.name} numberOfLines={1}>
                     {a.name ?? 'Corrida'}
                   </Text>
@@ -63,7 +65,7 @@ export default function DeletedActivitiesScreen() {
                 <Pressable
                   onPress={() => restore(a.id)}
                   disabled={restoring !== null}
-                  style={[styles.restore, restoring === a.id && { opacity: 0.4 }]}
+                  style={({ pressed }) => [styles.restore, (pressed || restoring === a.id) && { opacity: 0.7 }]}
                 >
                   <Text style={styles.restoreText}>Restaurar</Text>
                 </Pressable>
@@ -101,7 +103,7 @@ const styles = themedStyles(() => ({
   empty: headings.empty,
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
-  date: { ...typography.tiny, fontFamily: mono, color: colors.textMuted, marginBottom: 2 },
+  date: headings.dayLine,
   name: { ...typography.label, color: colors.text },
   restore: {
     borderWidth: 1,

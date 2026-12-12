@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, headings, spacing } from '../../../core/theme';
 import WorkoutChart from '../components/WorkoutChart';
 import { keyOf, weekOf, type DayKey } from '../domain/calendar';
-import { formatClock, formatTotalKm, totals } from '../domain/workout';
+import { formatClock, formatPlannedKm, totals } from '../domain/workout';
 import { getDraft, type ImportedWorkout } from '../data/workoutImport';
 import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
 import { useTrainingContext } from '../hooks/useTrainingContext';
@@ -197,7 +197,7 @@ export default function ImportReviewScreen() {
 function RunBody({ w, ctx }: { w: ImportedWorkout; ctx: ReturnType<typeof useTrainingContext> }) {
   const t = totals(w.steps, ctx);
   const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
-  const dist = t.hasMeters && t.meters > 0 ? `${t.metersEstimated ? '~' : ''}${formatTotalKm(t.meters)}` : '';
+  const dist = t.hasMeters && t.meters > 0 ? formatPlannedKm(t) : '';
   return (
     <>
       <Text style={styles.name} numberOfLines={1}>

@@ -27,6 +27,7 @@ import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -170,9 +171,7 @@ export default function StrengthSummaryScreen() {
         }
         ListFooterComponent={
           student ? null : (
-            <Pressable style={builderStyles.deleteBtn} onPress={remove}>
-              <Text style={builderStyles.deleteText}>Excluir treino</Text>
-            </Pressable>
+            <DangerButton label="Excluir treino" onPress={remove} />
           )
         }
         renderItem={({ item }) => (

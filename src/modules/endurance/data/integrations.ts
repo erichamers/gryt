@@ -74,7 +74,7 @@ export const INTEGRATIONS: Integration[] = [
     },
     connect: async () => oauthMessage('Garmin', await connectGarmin()),
     disconnect: disconnectGarmin,
-    disconnectText: 'O Gryt para de receber suas corridas e não envia mais treinos ao relógio.',
+    disconnectText: 'O Gryt para de receber suas corridas e de enviar treinos ao relógio.',
     offers: [RECEIVE_RUNS, 'Enviar treinos ao relógio'],
   },
   {

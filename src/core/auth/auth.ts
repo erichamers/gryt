@@ -8,8 +8,6 @@ WebBrowser.maybeCompleteAuthSession();
 const REDIRECT_URL = 'com.erichamers.gryt://auth/callback';
 
 export async function signInWithGoogle() {
-  console.log('iniciando google sign in');
-  
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -17,35 +15,27 @@ export async function signInWithGoogle() {
       skipBrowserRedirect: true,
     },
   });
-
-  console.log('oauth result:', JSON.stringify({ url: data?.url, error }));
-
   if (error || !data?.url) throw error;
 
   const result = await WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URL);
-  
-  console.log('browser result:', JSON.stringify(result));
-
   if (result.type === 'success') {
-  const url = result.url;
-  
-  // tokens no hash (implicit flow)
-  if (url.includes('access_token')) {
-    const params = new URLSearchParams(url.split('#')[1]);
-    const access_token = params.get('access_token');
-    const refresh_token = params.get('refresh_token');
-    if (access_token && refresh_token) {
-      await supabase.auth.setSession({ access_token, refresh_token });
-    }
-  } else {
-    // code flow
-    const code = new URL(url).searchParams.get('code');
-    if (code) {
-      await supabase.auth.exchangeCodeForSession(code);
+    const url = result.url;
+    if (url.includes('access_token')) {
+      // Tokens no hash (fluxo implícito).
+      const params = new URLSearchParams(url.split('#')[1]);
+      const access_token = params.get('access_token');
+      const refresh_token = params.get('refresh_token');
+      if (access_token && refresh_token) {
+        await supabase.auth.setSession({ access_token, refresh_token });
+      }
+    } else {
+      // Fluxo com código.
+      const code = new URL(url).searchParams.get('code');
+      if (code) {
+        await supabase.auth.exchangeCodeForSession(code);
+      }
     }
   }
-}
-
   return result;
 }
 
@@ -93,9 +83,4 @@ export async function signOut() {
   const keys = await AsyncStorage.getAllKeys();
   const supabaseKeys = keys.filter(k => k.includes('supabase'));
   await AsyncStorage.multiRemove(supabaseKeys);
-}
-
-export async function getSession() {
-  const { data } = await supabase.auth.getSession();
-  return data.session;
 }

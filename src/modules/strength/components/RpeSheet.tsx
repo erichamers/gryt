@@ -59,7 +59,7 @@ export default function RpeSheet({ visible, initial, action, onSave, onClose }: 
             <Text style={styles.end}>LEVE</Text>
             <Text style={styles.end}>MÁXIMO</Text>
           </View>
-          <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]} onPress={() => onSave(rpe)}>
+          <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]} onPress={() => onSave(rpe)}>
             <Text style={styles.btnText}>{action}</Text>
           </Pressable>
         </View>

@@ -28,17 +28,14 @@ const TOUR_TABS = [
   ['ProfileTab', 'Profile'],
 ] as const;
 
-function tourSteps(strength: boolean): TourStep[] {
-  return [
+const TOUR_STEPS: TourStep[] = [
     {
       target: 'home',
       text: 'Sua carga e sua semana ficam aqui, e logo abaixo o treino do dia. Tudo se enche quando você agenda treinos e corre.',
     },
     {
       target: 'library-add',
-      text: strength
-        ? 'Monte treinos de corrida ou de força no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.'
-        : 'Monte um treino por etapas no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.',
+      text: 'Monte treinos de corrida ou de força no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.',
     },
     {
       target: 'calendar-add',
@@ -46,8 +43,7 @@ function tourSteps(strength: boolean): TourStep[] {
     },
     { target: 'profile-thresholds', scroll: 'profile', text: 'Preencha seus limiares: eles definem as zonas de pace e FC dos treinos.' },
     { target: 'profile-watch', scroll: 'profile', text: 'Conecte seu relógio ou app de saúde para as corridas entrarem sozinhas no Gryt.' },
-  ];
-}
+];
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -69,7 +65,6 @@ const isTabRoot = (name: string | undefined) => name === undefined || TAB_ROOTS.
 
 export default function RootTabs() {
   const insets = useSafeAreaInsets();
-  const strength = useFeature('strength');
   const coach = useFeature('coach');
   const navigation = useNavigation<{ navigate: (name: string, params?: object) => void }>();
 
@@ -104,12 +99,12 @@ export default function RootTabs() {
         {coach && <Tab.Screen name="StudentsTab" component={CoachStack} options={{ tabBarLabel: 'Alunos' }} />}
         <Tab.Screen name="ProfileTab" component={ProfileStack} options={{ tabBarLabel: 'Perfil' }} />
       </Tab.Navigator>
-      {strength && <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />}
+      <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
       <ShareIntentHandler />
       <InviteLinkHandler />
       <TourHost
-        steps={tourSteps(strength)}
+        steps={TOUR_STEPS}
         onShowStep={(i) => {
           const [tab, screen] = TOUR_TABS[i];
           navigation.navigate('Tabs', { screen: tab, params: tab === 'ProfileTab' ? undefined : { screen } });

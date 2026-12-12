@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Updates from 'expo-updates';
 import { supabase } from '../supabase';
@@ -12,6 +12,7 @@ import { useTourScroll } from '../tour/tour';
 import { onBugReported } from '../feedback/bugReport';
 import { holdSchemeFade, isSchemeSwitching } from '../theme/switcher';
 import { themedStyles } from '../theme/themedStyles';
+import { DangerButton } from '../components/DangerButton';
 
 // Posição da rolagem do Perfil, para a troca de tema não jogar de volta ao topo.
 let lastOffset = 0;
@@ -94,14 +95,12 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
       <TourRow />
       <BugReportRow />
 
-      <TouchableOpacity style={styles.signOutButton} onPress={signOut} hitSlop={8}>
+      <Pressable style={({ pressed }) => [styles.signOutButton, pressed && { opacity: 0.7 }]} onPress={signOut} hitSlop={8}>
         <Text style={styles.signOutText}>Sair</Text>
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Excluir: botão vermelho de contorno no fim da página, com confirmação (padrão do app). */}
-      <TouchableOpacity style={styles.deleteButton} onPress={confirmDeleteAccount}>
-        <Text style={styles.deleteText}>Excluir conta</Text>
-      </TouchableOpacity>
+      <DangerButton label="Excluir conta" onPress={confirmDeleteAccount} />
 
       <Text style={styles.version}>{versionLabel()}</Text>
       </ScrollView>
@@ -144,7 +143,7 @@ function useSentToast() {
 function confirmDeleteAccount() {
   Alert.alert(
     'Excluir conta?',
-    'Suas corridas, treinos e perfil serão apagados e o Garmin será desconectado. Não dá para desfazer.',
+    'Suas corridas, treinos e perfil serão apagados e os relógios e apps serão desconectados. Não dá para desfazer.',
     [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -210,15 +209,6 @@ const styles = themedStyles(() => ({
   avatarInitials: { fontFamily: 'BebasNeue_400Regular', fontSize: 32, color: colors.primaryText, letterSpacing: 1 },
   signOutButton: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
   signOutText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
-  deleteButton: {
-    marginTop: spacing.xxxl,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  deleteText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   toast: {
     position: 'absolute',
     left: spacing.screenHorizontal,

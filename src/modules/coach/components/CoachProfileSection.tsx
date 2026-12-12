@@ -36,7 +36,7 @@ export default function CoachProfileSection() {
 }
 
 const styles = themedStyles(() => ({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xxxl },
   label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },

@@ -145,7 +145,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
           </View>
 
           <Pressable
-            style={({ pressed }) => [styles.btn, !days.length && { opacity: 0.35 }, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.btn, !days.length && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={!days.length || busy}
             onPress={confirm}
           >

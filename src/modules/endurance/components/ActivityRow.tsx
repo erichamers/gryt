@@ -1,8 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../../../core/theme';
+import { colors, headings, spacing, typography } from '../../../core/theme';
 import type { ActivitySummary } from '../data/activities';
 import {
-  formatActivityDate,
   formatActivityTime,
   formatDuration,
   formatInt,
@@ -10,6 +9,8 @@ import {
   formatPaceFromSpeed,
 } from '../domain/format';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { formatDayLine } from '../../../core/format/dayLine';
+import { activityDayKey } from '../domain/calendar';
 
 // Card de uma atividade na lista do dia.
 export default function ActivityRow({
@@ -26,7 +27,9 @@ export default function ActivityRow({
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.time}>
-            {showDate ? formatActivityDate(a.startTime, a.utcOffsetS) : formatActivityTime(a.startTime, a.utcOffsetS)}
+            {showDate
+              ? formatDayLine(activityDayKey(a.startTime, a.utcOffsetS), formatActivityTime(a.startTime, a.utcOffsetS))
+              : formatActivityTime(a.startTime, a.utcOffsetS)}
           </Text>
           <Text style={styles.name} numberOfLines={1}>
             {a.name ?? 'Corrida'}
@@ -61,9 +64,9 @@ const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
   cardPressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
-  time: { ...typography.tiny, fontFamily: mono, color: colors.textMuted, marginBottom: 2 },
+  time: { ...headings.dayLine },
   name: { ...typography.label, color: colors.text },
-  chevron: { fontSize: 26, color: colors.textSubtle, marginLeft: spacing.sm },
+  chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
   metrics: { flexDirection: 'row' },
   metric: { flex: 1, paddingRight: spacing.sm },
   metricValue: { fontFamily: mono, fontSize: 18, color: colors.text },

@@ -60,17 +60,6 @@ export function toSummary(r: any): ActivitySummary {
   };
 }
 
-export async function fetchActivities(): Promise<ActivitySummary[]> {
-  const { data, error } = await supabase
-    .from('activities')
-    .select(LIST_COLUMNS)
-    .is('deleted_at', null)
-    .order('start_time', { ascending: false })
-    .limit(200);
-  if (error) throw error;
-  return (data ?? []).map(toSummary);
-}
-
 export async function fetchActivity(id: string): Promise<ActivityDetail> {
   // '*' para não quebrar se uma coluna nova (ex.: route) ainda não existir no banco.
   const { data, error } = await supabase.from('activities').select('*').eq('id', id).single();

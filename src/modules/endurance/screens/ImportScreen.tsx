@@ -254,7 +254,7 @@ function Source({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.source, (pressed || disabled) && { opacity: 0.5 }]}
+      style={({ pressed }) => [styles.source, disabled && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
     >
       <Ionicons name={icon} size={22} color={colors.text} />
       <Text style={styles.sourceText}>{label}</Text>

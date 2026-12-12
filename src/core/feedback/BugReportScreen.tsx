@@ -16,7 +16,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, headings, spacing } from '../theme';
+import { colors, darkColors, headings, spacing } from '../theme';
 import { deviceMeta, metaLabel, notifyBugReported, sendBugReport, type BugImage } from './bugReport';
 import { BackButton } from '../components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
@@ -90,8 +90,8 @@ export default function BugReportScreen() {
       style={[styles.container, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <BackButton onPress={() => navigation.goBack()} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: keyboard ? spacing.sm : spacing.xl }}>
-        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.title}>Reportar problema</Text>
 
         <TextInput
@@ -123,7 +123,7 @@ export default function BugReportScreen() {
           {images.length < MAX_IMAGES && (
             <Pressable
               onPress={addImage}
-              style={({ pressed }) => [styles.thumb, styles.add, pressed && { backgroundColor: colors.surface }]}
+              style={({ pressed }) => [styles.thumb, styles.add, pressed && { opacity: 0.7 }]}
             >
               <Text style={styles.addText}>+</Text>
             </Pressable>
@@ -139,12 +139,12 @@ export default function BugReportScreen() {
         style={({ pressed }) => [
           styles.button,
           !canSend && !sending && styles.buttonOff,
-          pressed && { opacity: 0.85 },
-          { marginBottom: spacing.lg },
+          pressed && { opacity: 0.7 },
+          { marginBottom: keyboard ? spacing.md : insets.bottom + spacing.md },
         ]}
       >
         {sending ? (
-          <ActivityIndicator color="#000" />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={[styles.buttonText, !canSend && styles.buttonTextOff]}>Enviar</Text>
         )}
@@ -214,7 +214,8 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { color: colors.text, fontSize: 15, lineHeight: 17 },
+  // Sempre sobre o círculo escuro: branco nos dois temas.
+  removeText: { color: darkColors.text, fontSize: 15, lineHeight: 17 },
   meta: {
     fontFamily: 'DMMono_400Regular',
     fontSize: 12,

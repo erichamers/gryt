@@ -7,6 +7,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { findIntegration, type IntegrationKey, type IntegrationStatus } from '../data/integrations';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 // Tela de uma integração: não conectada = permissões que pede + "Conectar" verde embaixo;
 // conectada = status, permissões e "Desconectar" vermelho no fim (como o excluir).
@@ -17,7 +18,7 @@ export default function IntegrationScreen() {
   const integration = findIntegration(key)!;
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string } | null>(null);
 
   const refresh = useCallback(async () => {
     setStatus(await integration.status().catch((): IntegrationStatus => ({ connected: false, permissions: [] })));
@@ -31,10 +32,13 @@ export default function IntegrationScreen() {
     setBusy(true);
     setMessage(null);
     try {
-      setMessage(await integration.connect());
+      const result = await integration.connect();
+      // Erro é alerta, como no resto do app; sucesso fica escrito embaixo das permissões.
+      if (result?.error) Alert.alert(result.text);
+      else setMessage(result);
       await refresh();
     } catch {
-      setMessage({ text: 'Não foi possível conectar.', error: true });
+      Alert.alert('Não foi possível conectar.');
     } finally {
       setBusy(false);
     }
@@ -76,7 +80,7 @@ export default function IntegrationScreen() {
           {connected && (
             <View style={styles.statusRow}>
               <View style={[styles.dot, status.expired && styles.dotOff]} />
-              <Text style={styles.status}>Conectado</Text>
+              <Text style={styles.status}>{status.expired ? 'Conexão expirada' : 'Conectado'}</Text>
             </View>
           )}
           <View style={styles.card}>
@@ -98,19 +102,14 @@ export default function IntegrationScreen() {
                   </View>
                 ))}
           </View>
-          {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
+          {message && <Text style={styles.message}>{message.text}</Text>}
           {connected && (
-            <Pressable
+            <DangerButton
+              label="Desconectar"
               onPress={confirmDisconnect}
+              busy={busy && !showConnect}
               disabled={busy}
-              style={({ pressed }) => [styles.disconnect, (pressed || (busy && !showConnect)) && { opacity: 0.7 }]}
-            >
-              {busy && !showConnect ? (
-                <ActivityIndicator color={colors.danger} />
-              ) : (
-                <Text style={styles.disconnectText}>Desconectar</Text>
-              )}
-            </Pressable>
+            />
           )}
         </ScrollView>
       )}
@@ -118,7 +117,7 @@ export default function IntegrationScreen() {
         <Pressable
           onPress={connect}
           disabled={busy}
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }, { marginBottom: insets.bottom + spacing.lg }]}
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }, { marginBottom: insets.bottom + spacing.md }]}
         >
           {busy ? (
             <ActivityIndicator color={colors.onPrimary} />
@@ -156,16 +155,6 @@ const styles = themedStyles(() => ({
   bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted, marginLeft: 3 },
   permText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   message: { ...typography.small, color: colors.textMuted, marginTop: spacing.md },
-  error: { color: colors.danger },
-  disconnect: {
-    marginTop: spacing.xxl,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  disconnectText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   button: primaryButtonStyle,
   buttonText: primaryButtonText,
 }));

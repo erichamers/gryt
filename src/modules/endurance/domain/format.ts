@@ -30,19 +30,10 @@ export function formatInt(v: number | null): string {
   return v === null || v <= 0 ? DASH : String(Math.round(v));
 }
 
-const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 /** Hora local da atividade (fuso do relógio na hora da corrida). */
 function localDate(startTime: string, utcOffsetS: number | null): Date {
   return new Date(new Date(startTime).getTime() + (utcOffsetS ?? -3 * 3600) * 1000);
-}
-
-/** "sáb, 5 dez · 21:59" */
-export function formatActivityDate(startTime: string, utcOffsetS: number | null): string {
-  const d = localDate(startTime, utcOffsetS);
-  const time = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${time}`;
 }
 
 export function formatActivityTime(startTime: string, utcOffsetS: number | null): string {

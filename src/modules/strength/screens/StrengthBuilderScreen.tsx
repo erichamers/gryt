@@ -38,6 +38,7 @@ import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { DangerButton } from '../../../core/components/DangerButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -407,7 +408,7 @@ export default function StrengthBuilderScreen() {
             !item.exerciseId ? (
               <View style={styles.missingWrap}>
                 <Pressable
-                  style={({ pressed }) => [styles.missing, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.missing, pressed && { opacity: 0.7 }]}
                   onPress={() => {
                     Keyboard.dismiss();
                     replacing.current = item.key;
@@ -449,7 +450,7 @@ export default function StrengthBuilderScreen() {
           ListFooterComponent={
             <View>
               <Pressable
-                style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
                 onPress={() => {
                   Keyboard.dismiss();
                   navigation.navigate('ExercisePicker', {
@@ -460,13 +461,9 @@ export default function StrengthBuilderScreen() {
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
               {importKey ? null : plannedId ? (
-                <Pressable style={styles.deleteBtn} onPress={removeFromDay}>
-                  <Text style={styles.deleteText}>Excluir</Text>
-                </Pressable>
+                <DangerButton label="Excluir" onPress={removeFromDay} />
               ) : id ? (
-                <Pressable style={styles.deleteBtn} onPress={remove}>
-                  <Text style={styles.deleteText}>Excluir treino</Text>
-                </Pressable>
+                <DangerButton label="Excluir treino" onPress={remove} />
               ) : null}
             </View>
           }
@@ -478,7 +475,7 @@ export default function StrengthBuilderScreen() {
           <View style={styles.ctaRow}>
             {canSchedule ? (
               <Pressable
-                style={({ pressed }) => [styles.ctaAlt, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.ctaAlt, pressed && { opacity: 0.7 }]}
                 disabled={saving}
                 onPress={async () => {
                   Keyboard.dismiss();
@@ -490,7 +487,7 @@ export default function StrengthBuilderScreen() {
                 <Text style={styles.ctaAltText}>Agendar</Text>
               </Pressable>
             ) : null}
-            <Pressable style={({ pressed }) => [styles.cta, { flex: 1 }, pressed && { opacity: 0.8 }]} onPress={start}>
+            <Pressable style={({ pressed }) => [styles.cta, { flex: 1 }, pressed && { opacity: 0.7 }]} onPress={start}>
               <Text style={styles.ctaText}>Iniciar</Text>
             </Pressable>
           </View>
@@ -564,15 +561,6 @@ export const builderStyles = themedStyles(() => ({
     color: colors.text,
   },
   day: headings.dayLine,
-  // Igual ao excluir da corrida: botão vermelho no fim da página.
-  deleteBtn: {
-    marginTop: spacing.xxxl,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
   deleteText: {
     fontFamily: 'DMSans_400Regular',
     fontSize: 15,

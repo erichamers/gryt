@@ -165,6 +165,14 @@ export function formatTotalKm(m: number): string {
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
+/**
+ * Distância total planejada. Exata (só etapas por distância): igual às etapas ("10 km", "10,4 km").
+ * Estimada pelo pace: "~10,4 km", com 1 casa (o resto é chute).
+ */
+export function formatPlannedKm(t: { meters: number; metersEstimated: boolean }): string {
+  return t.metersEstimated ? `~${formatTotalKm(t.meters)}` : formatDistance(t.meters);
+}
+
 /** 400 → "400 m"; 5000 → "5 km"; 1500 → "1,5 km". */
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.round(m)} m`;

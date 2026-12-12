@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 
-// Liga/desliga módulos inteiros do app.
-// Força (musculação): em teste. Liga no simulador (dev) e nas contas listadas em beta_features.
-// Para liberar para todos, troque RELEASED.strength para true.
-export type Feature = 'strength' | 'coach';
-
+// Liga módulos que ainda não são de todos: ligados no simulador (dev) e nas contas listadas em beta_features.
+// Para liberar para todos, troque RELEASED para true (e depois tire a flag do código).
 // Treinador: só para contas liberadas à mão (beta_features 'coach').
-const RELEASED: Record<Feature, boolean> = { strength: true, coach: false };
+type Feature = 'coach';
+
+const RELEASED: Record<Feature, boolean> = { coach: false };
 
 // Por conta: trocar de conta não herda o que a anterior tinha.
 let cache: { userId: string; features: Set<string> } | null = null;

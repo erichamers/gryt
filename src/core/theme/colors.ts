@@ -63,8 +63,8 @@ export const lightColors: Colors = {
 };
 
 /**
- * Cores do tema em uso. O tema é escolhido antes de o app carregar (src/core/theme/ThemeBoot.tsx)
- * e trocar de tema recarrega o app, então os StyleSheet criados na carga dos módulos já saem certos.
+ * Cores do tema em uso. O tema salvo é aplicado antes de o app carregar (src/core/theme/ThemeBoot.tsx).
+ * Trocar de tema muda este objeto no lugar (applyScheme) e os estilos de themedStyles se refazem.
  */
 export const colors: Colors = { ...darkColors };
 

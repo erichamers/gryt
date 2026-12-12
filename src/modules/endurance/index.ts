@@ -10,4 +10,3 @@ export type { IntegrationKey } from './data/integrations';
 export { default as UndoToastHost } from './components/UndoToastHost';
 export { ENDURANCE_STUDENT_SCREENS } from './navigation/rootScreens';
 export { default as StudentCard } from './components/StudentCard';
-export { syncCoachWorkouts } from './data/coachWorkouts';

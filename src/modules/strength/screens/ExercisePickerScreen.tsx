@@ -90,7 +90,7 @@ export default function ExercisePickerScreen() {
       />
       {selected.length > 0 ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.8 }]} onPress={add}>
+          <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]} onPress={add}>
             <Text style={styles.ctaText}>Adicionar {selected.length}</Text>
           </Pressable>
         </View>
@@ -102,7 +102,7 @@ export default function ExercisePickerScreen() {
 
 function Row({ ex, on, onPress, onThumb }: { ex: Exercise; on: boolean; onPress: () => void; onThumb: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
       <ExerciseThumb id={ex.id} size={52} onPress={onThumb} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={2}>

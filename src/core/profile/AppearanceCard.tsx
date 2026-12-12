@@ -10,7 +10,7 @@ const OPTIONS: { value: AppearancePref; label: string }[] = [
   { value: 'dark', label: 'Escuro' },
 ];
 
-// Perfil: tema do app. Trocar recarrega o app (os estilos são montados na carga).
+// Perfil: tema do app. A troca acontece sem recarregar (src/core/theme/switcher.ts).
 export default function AppearanceCard() {
   // Já carregada no início: a troca de tema remonta o card sem piscar a seleção.
   const [pref, setPref] = useState<AppearancePref>(currentAppearancePref);

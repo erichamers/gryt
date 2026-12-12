@@ -1,5 +1,4 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useFeature } from '../core/config/features';
 import { ModuleSlotsProvider, type ModuleSlots } from '../core/moduleSlots';
 import {
   STRENGTH_SCREENS,
@@ -36,13 +35,11 @@ const STRENGTH_SLOTS: ModuleSlots = {
     save: saveImportedStrength,
   },
 };
-const NO_SLOTS: ModuleSlots = {};
 
 // Pilha raiz: abas + telas de módulo que abrem por cima delas (força).
 export default function RootStack() {
-  const strength = useFeature('strength');
   return (
-    <ModuleSlotsProvider value={strength ? STRENGTH_SLOTS : NO_SLOTS}>
+    <ModuleSlotsProvider value={STRENGTH_SLOTS}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="Tabs" component={RootTabs} />
         {/* Treinador: calendário e telas de corrida de um aluno. Aluno: aceitar convite. */}
@@ -50,8 +47,9 @@ export default function RootStack() {
           <Stack.Screen key={s.name} name={s.name} component={s.component} />
         ))}
         <Stack.Screen name="CoachInvite" component={AcceptInviteScreen} />
-        {strength &&
-          STRENGTH_SCREENS.map((s) => <Stack.Screen key={s.name} name={s.name} component={s.component} options={s.options} />)}
+        {STRENGTH_SCREENS.map((s) => (
+          <Stack.Screen key={s.name} name={s.name} component={s.component} options={s.options} />
+        ))}
       </Stack.Navigator>
     </ModuleSlotsProvider>
   );
