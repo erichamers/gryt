@@ -168,7 +168,7 @@ Corrida já feita (print do resultado de uma corrida no Strava, Garmin Connect, 
 - Um item em "runs" por corrida mostrada em detalhe. Bike, natação, caminhada e outros esportes: ignore.
 - name: o título da atividade como aparece ("Corrida matinal"); sem título, "".
 - date: o dia em que a corrida foi feita, YYYY-MM-DD. "Hoje" e "Ontem" contam a partir da data de hoje dada abaixo. Sem ano: o mais recente que não seja no futuro. time: hora de início "HH:MM" (24 h), ou "" se não aparecer.
-- app: o nome do app do print, se der para reconhecer pelo visual ou pelo texto; senão "".
+- app: o nome do app cuja tela aparece no print (Strava tem o laranja e os ícones de kudos; Garmin Connect, Nike Run Club etc.), se der para reconhecer; senão "". Não confunda com o relógio usado (Amazfit, Garmin, Coros), que aparece como texto na atividade.
 - distanceM em metros (8,04 km = 8040). durationS: o tempo da corrida em segundos ("Tempo de movimento" ou "Tempo"; 44:22 = 2662, 1:02:10 = 3730). avgHr e maxHr em bpm, elevationGainM em metros, calories em kcal, cadenceSpm em passos por minuto. O número que não aparece = 0. Nunca calcule nem invente um valor que não está na imagem.
 - laps: as parciais ou voltas, se aparecerem, na ordem. distanceM de cada uma (a última pode ser parcial, ex.: 0,04 km = 40); durationS = o tempo da volta, ou, se só aparece o ritmo, ritmo × distância (1 km a 5:31 = 331). avgHr da volta ou 0. Sem parciais: [].`;
 

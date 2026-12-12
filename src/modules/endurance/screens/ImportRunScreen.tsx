@@ -237,8 +237,8 @@ export default function ImportRunScreen() {
           }}
           onChange={(n) => set({ day: addDays(today, -n) })}
         />
-        <WheelColumn value={hh} values={HOURS} unit="h" format={pad} onChange={(v) => set({ time: `${pad(v)}:${pad(mm)}` })} />
-        <WheelColumn value={mm} values={MINUTES} unit="min" format={pad} onChange={(v) => set({ time: `${pad(hh)}:${pad(v)}` })} />
+        <WheelColumn value={hh} values={HOURS} unit=":" format={pad} onChange={(v) => set({ time: `${pad(v)}:${pad(mm)}` })} />
+        <WheelColumn value={mm} values={MINUTES} unit="" format={pad} onChange={(v) => set({ time: `${pad(hh)}:${pad(v)}` })} />
       </WheelPanel>
 
       <WheelPanel visible={editing === 'distance'} onClose={close}>

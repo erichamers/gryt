@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   destructive: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   row: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8 },
   col: { flex: 1, maxWidth: 200, flexDirection: 'row', alignItems: 'center' },
-  colWide: { flex: 2, maxWidth: 260 },
+  colWide: { flex: 1.6, maxWidth: 200 },
   picker: { flex: 1 },
   item: { fontSize: 22, color: colors.text, height: 216 },
   unit: { fontSize: 15, color: colors.textMuted, marginRight: 8 },
