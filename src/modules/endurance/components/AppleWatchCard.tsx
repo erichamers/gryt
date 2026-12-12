@@ -98,7 +98,7 @@ export default function AppleWatchCard() {
           </View>
           <Text style={styles.detail}>
             ✓ Receber corridas
-            {isWorkoutKitAvailable() ? `\n${canSend ? '✓' : '✕'} Enviar treinos ao relógio` : ''}
+            {isWorkoutKitAvailable() ? `\n${canSend ? '✓' : '✕'} Enviar treinos ao Apple Watch` : ''}
           </Text>
           <TouchableOpacity style={styles.secondaryButton} onPress={confirmDisconnect} disabled={busy}>
             {busy ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryText}>Desconectar</Text>}

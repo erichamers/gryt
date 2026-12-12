@@ -74,7 +74,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "O Gryt lê suas corridas do Apple Watch e do iPhone para mostrar os dados de cada sessão.",
+          "NSHealthShareUsageDescription": "O Gryt lê suas corridas do app Saúde para mostrar os dados de cada sessão.",
           "NSHealthUpdateUsageDescription": "O Gryt pode gravar no Saúde treinos registrados no app."
         }
       ],
