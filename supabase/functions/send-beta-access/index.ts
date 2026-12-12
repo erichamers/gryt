@@ -1,13 +1,20 @@
 // Supabase Edge Function: send-beta-access
-// Envia o e-mail de acesso ao beta (iOS ou Android) via Resend, um e-mail por destinatário.
+// Envia e-mails aos usuários via Resend, um por destinatário: acesso ao beta (ios/android) e novidades de versão.
 // Protegida pelo header x-admin-key = secret BETA_ADMIN_KEY. Não é chamada pelo app.
-// Templates: ios.html / android.html nesta pasta; depois de editar, regerar templates.ts.
+// Templates: .html nesta pasta; depois de editar, regerar templates.ts.
 //
-// POST { "platform": "ios" | "android", "to": ["a@gmail.com", ...] }
+// POST { "platform": "ios" | "android" | "novidades-1.5.0-ios" | "novidades-1.5.0-android", "to": ["a@gmail.com", ...] }
 
-import { ANDROID, IOS } from './templates.ts';
+import { ANDROID, IOS, NOVIDADES_150_ANDROID, NOVIDADES_150_IOS } from './templates.ts';
 
-const TEMPLATES: Record<string, string> = { ios: IOS, android: ANDROID };
+const BETA = 'O Gryt está liberado';
+const NOVIDADES_150 = 'Gryt 1.5.0: o que mudou';
+const TEMPLATES: Record<string, { html: string; subject: string }> = {
+  ios: { html: IOS, subject: BETA },
+  android: { html: ANDROID, subject: BETA },
+  'novidades-1.5.0-ios': { html: NOVIDADES_150_IOS, subject: NOVIDADES_150 },
+  'novidades-1.5.0-android': { html: NOVIDADES_150_ANDROID, subject: NOVIDADES_150 },
+};
 
 Deno.serve(async (req) => {
   const key = Deno.env.get('BETA_ADMIN_KEY');
@@ -15,9 +22,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method', { status: 405 });
 
   const body = await req.json().catch(() => null);
-  const html = TEMPLATES[body?.platform];
+  const tpl = TEMPLATES[body?.platform];
   const to: unknown = body?.to;
-  if (!html || !Array.isArray(to) || to.length === 0 || to.length > 50 || !to.every((e) => typeof e === 'string' && e.includes('@'))) {
+  if (!tpl || !Array.isArray(to) || to.length === 0 || to.length > 50 || !to.every((e) => typeof e === 'string' && e.includes('@'))) {
     return new Response('bad request', { status: 400 });
   }
 
@@ -30,8 +37,8 @@ Deno.serve(async (req) => {
         from: 'Gryt <contato@gryt.com.br>',
         reply_to: 'contato@gryt.com.br',
         to: [email],
-        subject: 'O Gryt está liberado',
-        html,
+        subject: tpl.subject,
+        html: tpl.html,
       }),
     });
     results.push({ to: email, status: res.status, body: await res.text() });
