@@ -82,6 +82,7 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
         visible={info}
         current={load && !load.calibrating ? load.status : null}
         calibrating={!!load?.calibrating}
+        tiredLegs={!!tiredLegs}
         onClose={() => setInfo(false)}
       />
     </View>
@@ -122,11 +123,13 @@ function InfoSheet({
   visible,
   current,
   calibrating,
+  tiredLegs,
   onClose,
 }: {
   visible: boolean;
   current: LoadSummary['status'] | null;
   calibrating: boolean;
+  tiredLegs: boolean;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -171,9 +174,9 @@ function InfoSheet({
               );
             })}
             <View style={styles.item}>
-              <View style={[styles.itemDot, styles.segOn]} />
+              <View style={[styles.itemDot, tiredLegs && styles.segOn]} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.itemName, { color: colors.primaryText }]}>PERNAS CANSADAS</Text>
+                <Text style={[styles.itemName, tiredLegs && { color: colors.primaryText }]}>PERNAS CANSADAS</Text>
                 <Text style={styles.itemText}>
                   Força pesada de pernas nas últimas 48 h. Tiros e limiar tendem a render menos.
                 </Text>
