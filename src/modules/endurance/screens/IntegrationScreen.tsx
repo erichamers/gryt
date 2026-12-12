@@ -80,7 +80,7 @@ export default function IntegrationScreen() {
             </View>
           )}
           <View style={styles.card}>
-            <Text style={styles.cardLabel}>{connected ? 'PERMISSÕES' : 'O GRYT VAI'}</Text>
+            <Text style={styles.cardLabel}>PERMISSÕES</Text>
             {(connected ? status.permissions : integration.offers.map((label) => ({ label, ok: true }))).map((p) => (
               <View key={p.label} style={styles.perm}>
                 <Text style={[styles.mark, !p.ok && styles.markOff]}>{p.ok ? '✓' : '✕'}</Text>

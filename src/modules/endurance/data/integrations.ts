@@ -45,7 +45,6 @@ export type Integration = {
   offers: string[];
 };
 
-const RECEIVE_ACTIVITIES = 'Receber atividades';
 const RECEIVE_RUNS = 'Receber corridas';
 
 function oauthMessage(name: string, result: string): { text: string; error?: boolean } | null {
@@ -71,15 +70,15 @@ export const INTEGRATIONS: Integration[] = [
       return {
         connected: !!c,
         permissions: [
-          { label: RECEIVE_ACTIVITIES, ok: perms.includes('ACTIVITY_EXPORT') },
+          { label: RECEIVE_RUNS, ok: perms.includes('ACTIVITY_EXPORT') },
           { label: 'Enviar treinos ao relógio', ok: perms.includes('WORKOUT_IMPORT') },
         ],
       };
     },
     connect: async () => oauthMessage('Garmin', await connectGarmin()),
     disconnect: disconnectGarmin,
-    disconnectText: 'O Gryt para de receber suas atividades e não envia mais treinos ao relógio.',
-    offers: [RECEIVE_ACTIVITIES, 'Enviar treinos ao relógio'],
+    disconnectText: 'O Gryt para de receber suas corridas e não envia mais treinos ao relógio.',
+    offers: [RECEIVE_RUNS, 'Enviar treinos ao relógio'],
   },
   {
     key: 'polar',
@@ -89,12 +88,12 @@ export const INTEGRATIONS: Integration[] = [
     async status() {
       const c = await fetchPolarConnection();
       const expired = !!c?.expiresAt && new Date(c.expiresAt).getTime() < Date.now();
-      return { connected: !!c, expired, permissions: [{ label: RECEIVE_ACTIVITIES, ok: !expired }] };
+      return { connected: !!c, expired, permissions: [{ label: RECEIVE_RUNS, ok: !expired }] };
     },
     connect: async () => oauthMessage('Polar', await connectPolar()),
     disconnect: disconnectPolar,
-    disconnectText: 'O Gryt para de receber suas atividades.',
-    offers: [RECEIVE_ACTIVITIES],
+    disconnectText: 'O Gryt para de receber suas corridas.',
+    offers: [RECEIVE_RUNS],
   },
   {
     key: 'applehealth',
