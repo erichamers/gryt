@@ -8,7 +8,7 @@ import { primaryButtonStyle, primaryButtonText } from '../../../core/components/
 import { findIntegration, type IntegrationKey, type IntegrationStatus } from '../data/integrations';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
-// Tela de uma integração: não conectada = o que ela faz + "Conectar" verde embaixo;
+// Tela de uma integração: não conectada = permissões que pede + "Conectar" verde embaixo;
 // conectada = status, permissões e "Desconectar" vermelho no fim (como o excluir).
 export default function IntegrationScreen() {
   const insets = useSafeAreaInsets();
@@ -81,12 +81,19 @@ export default function IntegrationScreen() {
           )}
           <View style={styles.card}>
             <Text style={styles.cardLabel}>PERMISSÕES</Text>
-            {(connected ? status.permissions : integration.offers.map((label) => ({ label, ok: true }))).map((p) => (
-              <View key={p.label} style={styles.perm}>
-                <Text style={[styles.mark, !p.ok && styles.markOff]}>{p.ok ? '✓' : '✕'}</Text>
-                <Text style={styles.permText}>{p.label}</Text>
-              </View>
-            ))}
+            {/* Antes de conectar: só o que a conexão pede, sem marca. Depois: ✓ liberado, ✕ não liberado. */}
+            {connected
+              ? status.permissions.map((p) => (
+                  <View key={p.label} style={styles.perm}>
+                    <Text style={[styles.mark, !p.ok && styles.markOff]}>{p.ok ? '✓' : '✕'}</Text>
+                    <Text style={styles.permText}>{p.label}</Text>
+                  </View>
+                ))
+              : integration.offers.map((label) => (
+                  <View key={label} style={styles.perm}>
+                    <Text style={styles.permText}>{label}</Text>
+                  </View>
+                ))}
           </View>
           {message && <Text style={[styles.message, message.error && styles.error]}>{message.text}</Text>}
           {connected && (
