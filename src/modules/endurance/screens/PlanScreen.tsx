@@ -8,9 +8,9 @@ import { themedStyles } from '../../../core/theme/themedStyles';
 import { BackButton } from '../../../core/components/BackButton';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
-import PlanBars from '../components/PlanBars';
+import PlanLineChart from '../components/PlanLineChart';
 import PlanStartSheet from '../components/PlanStartSheet';
-import { perWeek, planById, planWorkoutCount, weekVolumes } from '../domain/plans';
+import { longestRuns, perWeek, planById, planWorkoutCount } from '../domain/plans';
 import { flatten, formatClock, totals, type Context, type WorkoutBlock } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { Total } from './WorkoutBuilderScreen';
@@ -68,8 +68,8 @@ export default function PlanScreen() {
           <Total label="POR SEMANA" value={String(perWeek(plan))} />
         </View>
         <View style={styles.chartCard}>
-          <Text style={styles.chartLabel}>MINUTOS CORRENDO POR SEMANA</Text>
-          <PlanBars values={weekVolumes(plan)} height={80} gap={8} />
+          <Text style={styles.chartLabel}>CORRIDA MAIS LONGA DA SEMANA</Text>
+          <PlanLineChart points={longestRuns(plan)} height={150} />
         </View>
 
         {plan.weeks.map((week, i) => {

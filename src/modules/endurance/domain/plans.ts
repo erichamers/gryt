@@ -196,14 +196,42 @@ export function materialize(w: PlanWorkout, ctx: Context): PlanWorkout {
   };
 }
 
-// ---------- Volume (gráfico das semanas) ----------
+// ---------- Resumo e gráfico ----------
 
-/** Segundos correndo do treino (sem caminhada); distância sem tempo conta a 6:30/km. */
-export function runningSeconds(steps: WorkoutBlock[]): number {
-  const one = (s: WorkoutStep) =>
-    s.name === 'Caminhada' ? 0 : s.duration.type === 'time' ? s.duration.seconds : s.duration.type === 'distance' ? s.duration.meters * 0.39 : 0;
-  return steps.reduce((sum, b) => sum + (b.kind === 'repeat' ? b.count * b.steps.reduce((x, s) => x + one(s), 0) : one(b)), 0);
+/** Segundos da etapa; distância sem tempo conta a 6:30/km (só para resumo e escala do gráfico). */
+const stepSeconds = (s: WorkoutStep) =>
+  s.duration.type === 'time' ? s.duration.seconds : s.duration.type === 'distance' ? s.duration.seconds ?? s.duration.meters * 0.39 : 0;
+
+const blocksSeconds = (steps: WorkoutBlock[]) =>
+  steps.reduce((sum, b) => sum + (b.kind === 'repeat' ? b.count * b.steps.reduce((x, s) => x + stepSeconds(s), 0) : stepSeconds(b)), 0);
+
+/** Tempo total de treino do plano (estimado), em segundos. */
+export const planTotalSeconds = (p: Plan) => p.weeks.flat().reduce((s, w) => s + blocksSeconds(w.steps), 0);
+
+export type LongestRun = { value: number; label: string };
+
+/**
+ * Corrida mais longa de cada semana (etapa sem caminhada), para o gráfico de linha do plano.
+ * value: escala em segundos (distância a 6:30/km); label: "20'", "1'30\"", "6,5" ou "5 km".
+ * Plano todo por distância: só o número, e "km" no último ponto.
+ */
+export function longestRuns(p: Plan): LongestRun[] {
+  const best = p.weeks.map((week) => {
+    let top: WorkoutStep | null = null;
+    for (const w of week)
+      for (const b of w.steps)
+        for (const s of b.kind === 'repeat' ? b.steps : [b])
+          if (s.name !== 'Caminhada' && (!top || stepSeconds(s) > stepSeconds(top))) top = s;
+    return top;
+  });
+  const allDistance = best.every((s) => s?.duration.type === 'distance');
+  return best.map((s, i) => {
+    if (!s) return { value: 0, label: '' };
+    const value = stepSeconds(s);
+    if (s.duration.type === 'distance') {
+      const km = String(s.duration.meters / 1000).replace('.', ',');
+      return { value, label: allDistance && i < best.length - 1 ? km : `${km} km` };
+    }
+    return { value, label: clock(Math.round(value)) };
+  });
 }
-
-/** Volume de cada semana (segundos correndo), para as barras do plano. */
-export const weekVolumes = (p: Plan) => p.weeks.map((w) => w.reduce((s, x) => s + runningSeconds(x.steps), 0));

@@ -2,11 +2,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, labelTag, spacing } from '../../../core/theme';
+import { colors, headings, spacing } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BackButton } from '../../../core/components/BackButton';
-import PlanBars from '../components/PlanBars';
-import { PLANS, perWeek, weekVolumes } from '../domain/plans';
+import { Total } from './WorkoutBuilderScreen';
+import { PLANS, planTotalSeconds, planWorkoutCount } from '../domain/plans';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'Plans'>;
@@ -27,12 +27,10 @@ export default function PlansScreen() {
             style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.name}>{p.name.toUpperCase()}</Text>
-            <Text style={styles.meta}>
-              {p.weeks.length} SEMANAS · {perWeek(p)} TREINOS POR SEMANA
-            </Text>
-            <Text style={styles.chartLabel}>MINUTOS CORRENDO POR SEMANA</Text>
-            <View style={{ marginTop: spacing.sm }}>
-              <PlanBars values={weekVolumes(p)} height={44} gap={5} />
+            <View style={styles.stats}>
+              <Total label="SEMANAS" value={String(p.weeks.length)} />
+              <Total label="TREINOS" value={`${planWorkoutCount(p)}`} />
+              <Total label="TEMPO" value={`~${Math.round(planTotalSeconds(p) / 3600)} h`} />
             </View>
           </Pressable>
         ))}
@@ -46,6 +44,5 @@ const styles = themedStyles(() => ({
   title: { ...headings.screenTitle, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   name: { fontFamily: 'BebasNeue_400Regular', fontSize: 34, letterSpacing: 1, color: colors.text, lineHeight: 36 },
-  chartLabel: { fontFamily: 'DMMono_400Regular', fontSize: 11, letterSpacing: 2, color: colors.primaryText, marginTop: spacing.md, ...labelTag },
-  meta: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 4 },
+  stats: { flexDirection: 'row', marginTop: spacing.md },
 }));
