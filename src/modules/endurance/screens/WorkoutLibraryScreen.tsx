@@ -242,6 +242,7 @@ const styles = themedStyles(() => ({
     padding: spacing.lg,
     marginBottom: spacing.xl,
   },
-  plansTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, letterSpacing: 1, color: colors.text, lineHeight: 32 },
-  chevron: { fontSize: 30, color: colors.textSubtle, fontWeight: '300' },
+  // Bebas tem a caixa da linha alta em cima: o padding desce o texto para o centro óptico do card.
+  plansTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, letterSpacing: 1, color: colors.text, lineHeight: 32, paddingTop: 7 },
+  chevron: { fontSize: 30, lineHeight: 34, color: colors.textSubtle, fontWeight: '300', marginTop: -4 },
 }));

@@ -165,7 +165,7 @@ export default function TodayScreen() {
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
-            <TourTarget id="home">
+            <TourTarget id="home" trimBottom={spacing.md}>
             <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
 
             <WeekPanel

@@ -64,7 +64,7 @@ export default function App() {
             <NavigationContainer
               key={themeKey}
               theme={navTheme()}
-              initialState={navState.current}
+              initialState={withoutNestedTargets(navState.current)}
               onStateChange={(st) => {
                 navState.current = st;
               }}
@@ -84,5 +84,26 @@ function navTheme() {
   return {
     ...base,
     colors: { ...base.colors, background: colors.background, card: colors.background, text: colors.text, border: colors.border, primary: colors.primaryText },
+  };
+}
+
+/**
+ * Estado salvo sem os pedidos de tela aninhada (params.screen) dos navigate antigos: na remontagem,
+ * o navegador filho reaplicaria esse pedido e pularia para a última aba aberta assim (ex.: pelo tour).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withoutNestedTargets(state: any): any {
+  if (!state?.routes) return state;
+  return {
+    ...state,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    routes: state.routes.map((r: any) => {
+      let params = r.params;
+      if (params && 'screen' in params) {
+        const { screen: _s, params: _p, initial: _i, ...rest } = params;
+        params = Object.keys(rest).length ? rest : undefined;
+      }
+      return { ...r, params, state: withoutNestedTargets(r.state) };
+    }),
   };
 }

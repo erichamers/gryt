@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, labelTag } from '../theme';
+import { colors, darkColors, headings, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
 import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
 import { themedStyles } from '../theme/themedStyles';
@@ -140,6 +140,8 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
         return { x, y, w, h };
       })()
     : null;
+  // Alvo pequeno (botão "+" redondo): recorte em círculo; card: canto do card.
+  const radius = hole ? (Math.max(hole.w, hole.h) <= 64 ? Math.min(hole.w, hole.h) / 2 : RADIUS) : RADIUS;
 
   // Balão embaixo do alvo se couber; senão em cima; senão por cima do alvo, no pé da tela.
   const gap = 12 + PAD; // do contorno, que fica PAD para fora do buraco
@@ -178,22 +180,22 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
               style={{
                 position: 'absolute',
                 overflow: 'hidden',
-                width: RADIUS,
-                height: RADIUS,
-                left: c[1] === 'l' ? hole.x : hole.x + hole.w - RADIUS,
-                top: c[0] === 't' ? hole.y : hole.y + hole.h - RADIUS,
+                width: radius,
+                height: radius,
+                left: c[1] === 'l' ? hole.x : hole.x + hole.w - radius,
+                top: c[0] === 't' ? hole.y : hole.y + hole.h - radius,
               }}
             >
               <View
                 style={{
                   position: 'absolute',
-                  width: 2 * (RADIUS + CORNER_B),
-                  height: 2 * (RADIUS + CORNER_B),
-                  borderRadius: RADIUS + CORNER_B,
+                  width: 2 * (radius + CORNER_B),
+                  height: 2 * (radius + CORNER_B),
+                  borderRadius: radius + CORNER_B,
                   borderWidth: CORNER_B,
                   borderColor: DIM,
-                  left: c[1] === 'l' ? -CORNER_B : -RADIUS - CORNER_B,
-                  top: c[0] === 't' ? -CORNER_B : -RADIUS - CORNER_B,
+                  left: c[1] === 'l' ? -CORNER_B : -radius - CORNER_B,
+                  top: c[0] === 't' ? -CORNER_B : -radius - CORNER_B,
                 }}
               />
             </View>
@@ -206,9 +208,10 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
               top: hole.y - PAD,
               width: hole.w + 2 * PAD,
               height: hole.h + 2 * PAD,
-              borderRadius: RADIUS + PAD,
+              borderRadius: radius + PAD,
               borderWidth: 2,
-              borderColor: colors.primaryBorder,
+              // Sobre o escuro: verde neon nos dois temas.
+              borderColor: darkColors.primary,
             }}
           />
         </>
