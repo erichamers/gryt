@@ -35,6 +35,8 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   const [step, setStep] = useState<1 | 2>(1);
   const [width, setWidth] = useState(0);
   const ids = useRef<string[]>([]);
+  // Próximo e Agendar ficam no mesmo lugar: um toque duplo em Próximo não pode agendar.
+  const step2At = useRef(0);
   const cell = width ? Math.floor(width / 7) : 0;
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   }
 
   async function confirm() {
-    if (!ready || busy || !days.length) return;
+    if (!ready || busy || !days.length || Date.now() - step2At.current < 600) return;
     setBusy(true);
     try {
       const workouts = plan.weeks.flat();
@@ -112,7 +114,10 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
           <Pressable
             style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={!ready}
-            onPress={() => setStep(2)}
+            onPress={() => {
+              step2At.current = Date.now();
+              setStep(2);
+            }}
           >
             <Text style={styles.btnText}>Próximo</Text>
           </Pressable>
@@ -328,7 +333,7 @@ const styles = themedStyles(() => ({
     fontSize: 12,
     letterSpacing: 1,
     color: colors.textSubtle,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,
