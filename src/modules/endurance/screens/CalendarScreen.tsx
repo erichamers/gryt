@@ -185,15 +185,17 @@ export default function CalendarScreen() {
     const withManual: Record<DayKey, ActivitySummary[]> = {};
     for (const a of withManualDone(activities ?? [], planned, ctx))
       (withManual[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
-    for (const [key, list] of Object.entries(withManual)) {
-      const meters = list.reduce((sum, a) => sum + (a.distanceM ?? 0), 0);
-      out[key] = { distanceKm: meters > 0 ? meters / 1000 : null, count: list.length };
+    const plannedByDay: Record<DayKey, number> = {};
+    for (const p of planned) plannedByDay[p.day] = (plannedByDay[p.day] ?? 0) + 1;
+    // Corrida: cada atividade é uma feita; agendados além das feitas do dia (pareados por ordem) ficam pendentes.
+    for (const key of new Set([...Object.keys(withManual), ...Object.keys(plannedByDay)])) {
+      const done = withManual[key]?.length ?? 0;
+      out[key] = { done, pending: Math.max(0, (plannedByDay[key] ?? 0) - done) };
     }
     for (const e of otherDone) {
-      const m = out[e.day] ?? { distanceKm: null, count: 0 };
-      out[e.day] = e.done ? { ...m, count: m.count + 1 } : { ...m, planned: true };
+      const m = out[e.day] ?? { done: 0, pending: 0 };
+      out[e.day] = e.done ? { ...m, done: m.done + 1 } : { ...m, pending: m.pending + 1 };
     }
-    for (const p of planned) out[p.day] = { ...(out[p.day] ?? { distanceKm: null, count: 0 }), planned: true };
     return out;
   }, [activities, planned, ctx, otherDone]);
 

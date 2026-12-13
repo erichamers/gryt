@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { colors, spacing } from '../../../core/theme';
 import { MONTH_NAMES, WEEKDAY_LABELS, type DayKey, type GridDay } from '../domain/calendar';
-import { formatKm } from '../domain/format';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
-/** O que mostrar num dia: hoje só atividades feitas; depois, treinos planejados também. */
-export type DayMark = { distanceKm: number | null; count: number; planned?: boolean };
+/** Bolinhas do dia: cheia = treino feito, vazia = agendado ainda não feito. */
+export type DayMark = { done: number; pending: number };
+
+const MAX_DOTS = 2;
 
 type Props = {
   year: number;
@@ -70,19 +71,10 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
                         {d.day}
                       </Text>
                     </View>
-                    {mark && mark.count === 0 && mark.planned ? (
-                      <View style={[styles.ring, !d.inMonth && { opacity: 0.4 }]} />
-                    ) : mark ? (
-                      mark.distanceKm ? (
-                        <Text style={[styles.km, !d.inMonth && styles.dayOut]} numberOfLines={1}>
-                          {formatKm(mark.distanceKm * 1000)}
-                        </Text>
-                      ) : (
-                        <View style={[styles.dot, !d.inMonth && { opacity: 0.4 }]} />
-                      )
-                    ) : (
-                      <View style={styles.markSpace} />
-                    )}
+                    <View style={[styles.marks, !d.inMonth && { opacity: 0.4 }]}>
+                      {mark &&
+                        dotsOf(mark).map((full, i) => <View key={i} style={full ? styles.dot : styles.ring} />)}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -92,6 +84,13 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
       )}
     </View>
   );
+}
+
+/** Cheias primeiro, no máximo duas. */
+function dotsOf(mark: DayMark): boolean[] {
+  const full = Math.min(mark.done, MAX_DOTS);
+  const empty = Math.min(mark.pending, MAX_DOTS - full);
+  return [...Array(full).fill(true), ...Array(empty).fill(false)];
 }
 
 const mono = 'DMMono_400Regular';
@@ -119,8 +118,7 @@ const styles = themedStyles(() => ({
   dayOut: { color: colors.textHint },
   dayToday: { color: colors.primaryText },
   daySelected: { color: colors.onPrimary },
-  km: { fontFamily: mono, fontSize: 10, color: colors.primaryText, marginTop: 2 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic, marginTop: 6 },
-  ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder, marginTop: 6 },
-  markSpace: { height: 12 },
+  marks: { flexDirection: 'row', gap: 4, marginTop: 6, height: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic },
+  ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },
 }));
