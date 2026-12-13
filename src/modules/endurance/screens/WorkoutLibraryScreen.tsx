@@ -11,6 +11,7 @@ import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTime
 import { TourTarget } from '../../../core/tour/tour';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
+import { PLANS } from '../domain/plans';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { themedStyles } from '../../../core/theme/themedStyles';
@@ -98,6 +99,21 @@ export default function WorkoutLibraryScreen() {
           </View>
         ) : null}
         </TourTarget>
+
+        {!(other && showOther) ? (
+          <TourTarget id="library-plans">
+            <Pressable
+              onPress={() => navigation.navigate('Plans')}
+              style={({ pressed }) => [styles.plans, pressed && { opacity: 0.7 }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.plansTitle}>PLANOS PRONTOS</Text>
+                <Text style={styles.plansMeta}>{PLANS.map((p) => p.name.toUpperCase()).join(' · ')}</Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          </TourTarget>
+        ) : null}
 
         {other && showOther ? (
           <other.List />
@@ -213,4 +229,15 @@ const styles = themedStyles(() => ({
   segText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   segTextOn: { fontFamily: 'DMSans_500Medium', color: colors.onPrimary },
   empty: headings.empty,
+  plans: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+  },
+  plansTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, letterSpacing: 1, color: colors.text, lineHeight: 32 },
+  plansMeta: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
+  chevron: { fontSize: 30, color: colors.textSubtle, fontWeight: '300' },
 }));

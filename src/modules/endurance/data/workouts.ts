@@ -148,6 +148,31 @@ export async function scheduleWorkoutOnDays(
   void syncPlannedToAppleWatch((data ?? []).map(toPlanned));
 }
 
+/**
+ * Agenda vários treinos diferentes de uma vez (plano pronto): cada item vira uma cópia independente
+ * no seu dia, sem treino da biblioteca de origem. ids como em scheduleWorkoutOnDays (tentar de novo não duplica).
+ */
+export async function scheduleMany(
+  items: { day: DayKey; name: string; steps: Workout['steps'] }[],
+  ids: string[] = [],
+): Promise<void> {
+  if (!items.length) return;
+  const rows = items.map((it, i) => ({
+    id: (ids[i] ??= Crypto.randomUUID()),
+    workout_id: null,
+    day: it.day,
+    name: it.name,
+    steps: it.steps,
+  }));
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .upsert(rows, { onConflict: 'id' })
+    .select(PLANNED_COLUMNS);
+  if (error) throw error;
+  void syncPlannedToGarmin((data ?? []).map(toPlanned));
+  void syncPlannedToAppleWatch((data ?? []).map(toPlanned));
+}
+
 export async function unscheduleWorkout(id: string): Promise<void> {
   const { error } = await supabase.from('planned_workouts').delete().eq('id', id);
   if (error) throw error;

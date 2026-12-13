@@ -12,7 +12,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** Semanas (segunda a domingo) que cobrem o mês. */
-function monthWeeks(year: number, month: number): { key: string; day: number; inMonth: boolean }[][] {
+export function monthWeeks(year: number, month: number): { key: string; day: number; inMonth: boolean }[][] {
   const first = new Date(year, month, 1);
   const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
   const weeks = [];

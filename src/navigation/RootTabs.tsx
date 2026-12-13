@@ -23,6 +23,7 @@ import TourHost, { type TourStep } from '../core/tour/TourHost';
 const TOUR_TABS = [
   ['TodayTab', 'Today'],
   ['PlannerTab', 'WorkoutLibrary'],
+  ['PlannerTab', 'WorkoutLibrary'],
   ['CalendarTab', 'Calendar'],
   ['ProfileTab', 'Profile'],
   ['ProfileTab', 'Profile'],
@@ -36,6 +37,10 @@ const TOUR_STEPS: TourStep[] = [
     {
       target: 'library-add',
       text: 'Monte treinos de corrida ou de força no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.',
+    },
+    {
+      target: 'library-plans',
+      text: 'Ou escolha um plano pronto, como 0 a 5K ou 5 a 10K: o Gryt agenda todos os treinos no seu calendário.',
     },
     {
       target: 'calendar-add',

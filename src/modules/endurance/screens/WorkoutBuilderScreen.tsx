@@ -586,7 +586,7 @@ export default function WorkoutBuilderScreen() {
   );
 }
 
-function Total({ label, value }: { label: string; value: string }) {
+export function Total({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ marginRight: spacing.xxl }}>
       <Text style={styles.totalLabel}>{label}</Text>
@@ -595,7 +595,7 @@ function Total({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StepRow({
+export function StepRow({
   step,
   kind,
   ctx,
@@ -604,7 +604,7 @@ function StepRow({
   step: WorkoutStep;
   kind: StepKind;
   ctx: Context;
-  onPress: () => void;
+  onPress?: () => void;
 }) {
   const resolved = resolvedLabel(step.target, ctx);
   // Segundo valor da etapa: o tempo dado junto com a distância, ou o calculado pelo pace do alvo.
@@ -622,7 +622,7 @@ function StepRow({
   const strong = kind === 'active';
   const soft = kind === 'recovery';
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.step, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.step, pressed && { opacity: 0.7 }]}>
       <View style={[styles.stepBar, { opacity: strong ? 1 : soft ? 0.3 : 0.5 }]} />
       <View style={{ flex: 1 }}>
         {step.name ? (

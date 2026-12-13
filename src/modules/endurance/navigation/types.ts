@@ -22,6 +22,11 @@ export type EnduranceStackParamList = {
     student?: StudentRef;
     activityId?: string;
   };
+  /** Planos prontos (aba Treinos). */
+  Plans: undefined;
+  Plan: { id: string };
+  /** Treino de um plano pronto, só leitura. */
+  PlanWorkout: { id: string; week: number; index: number };
   /** Treinador editando limiares e zonas do aluno (pilha raiz). */
   StudentProfile: { student: StudentRef };
   /** shared: conteúdo vindo do Compartilhar de outro app; a tela já começa a ler. */
