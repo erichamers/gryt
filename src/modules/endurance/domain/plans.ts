@@ -17,6 +17,10 @@ export type Plan = {
   weeks: PlanWorkout[][];
   /** Dias da semana sugeridos (0 = segunda … 6 = domingo). */
   defaultDays: number[];
+  /** Etiqueta de nível no card ("INICIANTE"). */
+  level: string;
+  description: string;
+  method: string;
 };
 
 // ---------- Montagem ----------
@@ -71,6 +75,9 @@ const C25K: Plan = {
   id: '0-5k',
   name: '0 a 5K',
   defaultDays: [1, 3, 5],
+  level: 'INICIANTE',
+  description: 'Para quem está começando do zero. Alterna corrida e caminhada até correr 30 minutos sem parar e fechar os primeiros 5 km.',
+  method: 'Método corrida e caminhada progressiva',
   weeks: [
     same(intervals(60, 90, 8)),
     same(intervals(90, 120, 6)),
@@ -130,6 +137,9 @@ const K10: Plan = {
   id: '5-10k',
   name: '5 a 10K',
   defaultDays: [1, 3, 5],
+  level: 'JÁ CORRE 5 KM',
+  description: 'Para quem já corre 5 km. Um treino leve, um de ritmo e um longão por semana, até completar 10 km.',
+  method: 'Método longão progressivo + ritmo',
   weeks: [
     [easy(25), strides(25), long(5)],
     [easy(30), quality("Fartlek 6× 1'", 6, step('Forte', m(1), HARD), step('Leve', m(2), EASY)), long(6)],
