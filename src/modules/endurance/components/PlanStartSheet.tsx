@@ -13,6 +13,7 @@ import { scheduleMany } from '../data/workouts';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // 0 = segunda
+const WEEKDAY_SHORT = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
 
 type Props = {
   plan: Plan;
@@ -23,7 +24,7 @@ type Props = {
   onScheduled: (firstDay: DayKey, count: number) => void;
 };
 
-// Começar um plano pronto: dias da semana e dia de início; agenda todos os treinos de uma vez.
+// Começar um plano pronto em duas etapas na mesma folha: dias da semana, depois dia de início; agenda todos os treinos de uma vez.
 export default function PlanStartSheet({ plan, ctx, visible, onClose, onScheduled }: Props) {
   const today = todayKey();
   const need = perWeek(plan);
@@ -31,6 +32,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   const [start, setStart] = useState<DayKey>(today);
   const [view, setView] = useState(() => ({ year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) - 1 }));
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
   const [width, setWidth] = useState(0);
   const ids = useRef<string[]>([]);
   const cell = width ? Math.floor(width / 7) : 0;
@@ -41,6 +43,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
     setStart(today);
     setView({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
     setBusy(false);
+    setStep(1);
     ids.current = [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, plan.id]);
@@ -85,99 +88,126 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <Text style={styles.label}>COMEÇAR PLANO</Text>
-      <Text style={styles.name}>{plan.name}</Text>
-
-      <Text style={[styles.label, { marginTop: spacing.lg }]}>DIAS</Text>
-      <View style={styles.chips}>
-        {WEEKDAYS.map((d, i) => {
-          const on = weekdays.includes(i);
-          return (
-            <Pressable
-              key={i}
-              onPress={() => toggleWeekday(i)}
-              style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && { opacity: 0.7 }]}
-            >
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{d}</Text>
+      {step === 1 ? (
+        <>
+          <Text style={styles.label}>COMEÇAR PLANO · 1 DE 2</Text>
+          <Text style={styles.question}>QUAIS DIAS VOCÊ VAI TREINAR?</Text>
+          <View style={styles.chips}>
+            {WEEKDAYS.map((d, i) => {
+              const on = weekdays.includes(i);
+              return (
+                <Pressable
+                  key={i}
+                  onPress={() => toggleWeekday(i)}
+                  style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{d}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.count}>
+            {weekdays.length} DE {need}
+          </Text>
+          <Pressable
+            style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
+            disabled={!ready}
+            onPress={() => setStep(2)}
+          >
+            <Text style={styles.btnText}>Próximo</Text>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>COMEÇAR PLANO · 2 DE 2</Text>
+          <Text style={styles.question}>QUANDO COMEÇAR?</Text>
+          <View style={styles.summary}>
+            <Text style={styles.summaryText}>
+              {[...weekdays]
+                .sort((x, y) => x - y)
+                .map((i) => WEEKDAY_SHORT[i])
+                .join(' · ')}
+            </Text>
+            <Pressable onPress={() => setStep(1)} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <Text style={styles.change}>Trocar</Text>
             </Pressable>
-          );
-        })}
-      </View>
+          </View>
 
-      <Text style={styles.label}>INÍCIO</Text>
-      <View style={styles.header}>
-        <Text style={styles.month}>
-          {MONTHS[view.month]} <Text style={styles.year}>{view.year}</Text>
-        </Text>
-        <Pressable onPress={() => shift(-1)} disabled={isCurrentMonth} hitSlop={12} style={styles.arrow}>
-          <Text style={[styles.arrowText, isCurrentMonth && { color: colors.textHint }]}>‹</Text>
-        </Pressable>
-        <Pressable onPress={() => shift(1)} hitSlop={12} style={styles.arrow}>
-          <Text style={styles.arrowText}>›</Text>
-        </Pressable>
-      </View>
+          <View style={styles.header}>
+            <Text style={styles.month}>
+              {MONTHS[view.month]} <Text style={styles.year}>{view.year}</Text>
+            </Text>
+            <Pressable onPress={() => shift(-1)} disabled={isCurrentMonth} hitSlop={12} style={styles.arrow}>
+              <Text style={[styles.arrowText, isCurrentMonth && { color: colors.textHint }]}>‹</Text>
+            </Pressable>
+            <Pressable onPress={() => shift(1)} hitSlop={12} style={styles.arrow}>
+              <Text style={styles.arrowText}>›</Text>
+            </Pressable>
+          </View>
 
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {cell > 0 && (
-          <>
-            <View style={styles.row}>
-              {WEEKDAYS.map((d, i) => (
-                <Text key={i} style={[styles.weekday, { width: cell }]}>
-                  {d}
-                </Text>
-              ))}
-            </View>
-            {weeks.map((week) => (
-              <View key={week[0].key} style={styles.row}>
-                {week.map((d) => {
-                  const past = d.key < today;
-                  const on = d.key === days[0] || (!days.length && d.key === start);
-                  const planned = !on && daySet.has(d.key);
-                  return (
-                    <Pressable
-                      key={d.key}
-                      disabled={past}
-                      onPress={() => {
-                        ids.current = [];
-                        setStart(d.key);
-                      }}
-                      style={[styles.cell, { width: cell }]}
-                    >
-                      <View style={[styles.circle, on && styles.circleOn]}>
-                        <Text
-                          style={[
-                            styles.day,
-                            (!d.inMonth || past) && styles.dayOff,
-                            d.key === today && styles.dayToday,
-                            on && styles.dayOn,
-                          ]}
+          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            {cell > 0 && (
+              <>
+                <View style={styles.row}>
+                  {WEEKDAYS.map((d, i) => (
+                    <Text key={i} style={[styles.weekday, { width: cell }]}>
+                      {d}
+                    </Text>
+                  ))}
+                </View>
+                {weeks.map((week) => (
+                  <View key={week[0].key} style={styles.row}>
+                    {week.map((d) => {
+                      const past = d.key < today;
+                      const on = d.key === days[0] || (!days.length && d.key === start);
+                      const planned = !on && daySet.has(d.key);
+                      return (
+                        <Pressable
+                          key={d.key}
+                          disabled={past}
+                          onPress={() => {
+                            ids.current = [];
+                            setStart(d.key);
+                          }}
+                          style={[styles.cell, { width: cell }]}
                         >
-                          {d.day}
-                        </Text>
-                      </View>
-                      {planned ? <View style={styles.ring} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-          </>
-        )}
-      </View>
+                          <View style={[styles.circle, on && styles.circleOn]}>
+                            <Text
+                              style={[
+                                styles.day,
+                                (!d.inMonth || past) && styles.dayOff,
+                                d.key === today && styles.dayToday,
+                                on && styles.dayOn,
+                              ]}
+                            >
+                              {d.day}
+                            </Text>
+                          </View>
+                          {planned ? <View style={styles.ring} /> : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </>
+            )}
+          </View>
 
-      {days.length ? <Text style={styles.end}>TERMINA {formatDayLine(days[days.length - 1])}</Text> : null}
+          {days.length ? <Text style={styles.end}>TERMINA {formatDayLine(days[days.length - 1])}</Text> : null}
 
-      <Pressable
-        style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
-        disabled={!ready || busy}
-        onPress={confirm}
-      >
-        {busy ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
-        )}
-      </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
+            disabled={!ready || busy}
+            onPress={confirm}
+          >
+            {busy ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
+            )}
+          </Pressable>
+        </>
+      )}
     </BottomSheet>
   );
 }
@@ -186,12 +216,54 @@ const mono = 'DMMono_400Regular';
 const CIRCLE = 34;
 
 const styles = themedStyles(() => ({
-  label: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.primaryText, ...labelTag },
-  name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: spacing.xs },
-  chips: { flexDirection: 'row', gap: 6, marginTop: spacing.sm, marginBottom: spacing.lg },
+  label: {
+    fontFamily: mono,
+    fontSize: 12,
+    letterSpacing: 3,
+    color: colors.primaryText,
+    ...labelTag,
+  },
+  question: {
+    fontFamily: 'BebasNeue_400Regular',
+    fontSize: 30,
+    letterSpacing: 1,
+    color: colors.text,
+    marginTop: spacing.xs,
+  },
+  chips: { flexDirection: 'row', gap: 6, marginTop: spacing.md },
+  count: {
+    fontFamily: mono,
+    fontSize: 12,
+    letterSpacing: 1,
+    color: colors.textSubtle,
+    marginTop: spacing.sm,
+  },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    height: 48,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
+  },
+  summaryText: {
+    fontFamily: mono,
+    fontSize: 14,
+    letterSpacing: 1,
+    color: colors.text,
+  },
+  change: {
+    fontFamily: 'DMSans_400Regular',
+    fontSize: 15,
+    color: colors.primaryText,
+  },
   chip: {
     flex: 1,
-    height: 40,
+    height: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
@@ -201,22 +273,63 @@ const styles = themedStyles(() => ({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
   chipTextOn: { color: colors.onPrimary },
-  header: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs, marginBottom: spacing.sm },
-  month: { flex: 1, fontFamily: 'BebasNeue_400Regular', fontSize: 30, color: colors.text, letterSpacing: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  month: {
+    flex: 1,
+    fontFamily: 'BebasNeue_400Regular',
+    fontSize: 30,
+    color: colors.text,
+    letterSpacing: 1,
+  },
   year: { color: colors.textSubtle },
-  arrow: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' },
+  arrow: {
+    width: 40,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   arrowText: { fontSize: 30, lineHeight: 34, color: colors.text },
   row: { flexDirection: 'row' },
-  weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
+  weekday: {
+    fontFamily: mono,
+    fontSize: 12,
+    color: colors.textSubtle,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
   cell: { alignItems: 'center', height: 44 },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   circleOn: { backgroundColor: colors.primary },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },
   dayOff: { color: colors.textHint },
   dayToday: { color: colors.primaryText },
   dayOn: { color: colors.onPrimary },
-  ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder, marginTop: 1 },
-  end: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: spacing.xs },
+  ring: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    marginTop: 1,
+  },
+  end: {
+    fontFamily: mono,
+    fontSize: 12,
+    letterSpacing: 1,
+    color: colors.textSubtle,
+    marginTop: spacing.xs,
+  },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,
 }));
