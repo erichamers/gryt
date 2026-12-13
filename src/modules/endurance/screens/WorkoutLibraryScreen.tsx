@@ -11,7 +11,6 @@ import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTime
 import { TourTarget, useTourState } from '../../../core/tour/tour';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
-import { PLANS } from '../domain/plans';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { themedStyles } from '../../../core/theme/themedStyles';
@@ -115,10 +114,7 @@ export default function WorkoutLibraryScreen() {
               onPress={() => navigation.navigate('Plans')}
               style={({ pressed }) => [styles.plans, pressed && { opacity: 0.7 }]}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.plansTitle}>PLANOS PRONTOS</Text>
-                <Text style={styles.plansMeta}>{PLANS.map((p) => p.name.toUpperCase()).join(' · ')}</Text>
-              </View>
+              <Text style={[styles.plansTitle, { flex: 1 }]}>PLANOS PRONTOS</Text>
               <Text style={styles.chevron}>›</Text>
             </Pressable>
           </TourTarget>
@@ -247,6 +243,5 @@ const styles = themedStyles(() => ({
     marginBottom: spacing.xl,
   },
   plansTitle: { fontFamily: 'BebasNeue_400Regular', fontSize: 30, letterSpacing: 1, color: colors.text, lineHeight: 32 },
-  plansMeta: { fontFamily: 'DMMono_400Regular', fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 2 },
   chevron: { fontSize: 30, color: colors.textSubtle, fontWeight: '300' },
 }));

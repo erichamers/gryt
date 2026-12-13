@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing } from '../../../core/theme';
+import { colors, headings, labelTag, spacing } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BackButton } from '../../../core/components/BackButton';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
@@ -49,19 +49,13 @@ export default function PlanScreen() {
   const { params } = useRoute<Route>();
   const ctx = useTrainingContext();
   const plan = planById(params.id);
-  const [open, setOpen] = useState<Set<number>>(() => new Set([0]));
+  // Uma semana aberta por vez: abrir outra fecha a anterior.
+  const [open, setOpen] = useState<number | null>(0);
   const [starting, setStarting] = useState(false);
   const { toast, show, hide } = useScheduledToast(navigation);
   if (!plan) return null;
 
-  function toggle(i: number) {
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
-  }
+  const toggle = (i: number) => setOpen((prev) => (prev === i ? null : i));
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -74,6 +68,7 @@ export default function PlanScreen() {
           <Total label="POR SEMANA" value={String(perWeek(plan))} />
         </View>
         <View style={styles.chartCard}>
+          <Text style={styles.chartLabel}>MINUTOS CORRENDO POR SEMANA</Text>
           <PlanBars values={weekVolumes(plan)} height={80} gap={8} />
         </View>
 
@@ -81,7 +76,7 @@ export default function PlanScreen() {
           const times = week.map((w) => workoutTime(w.steps, ctx));
           const sameAll = week.every((w) => w.name === week[0].name);
           const summary = sameAll && times[0] ? `${week.length} × ${times[0]}` : `${week.length} treinos`;
-          const isOpen = open.has(i);
+          const isOpen = open === i;
           return (
             <View key={i} style={styles.week}>
               <Pressable onPress={() => toggle(i)} style={({ pressed }) => [styles.weekHead, pressed && { opacity: 0.7 }]}>
@@ -134,6 +129,7 @@ const styles = themedStyles(() => ({
   title: headings.screenTitle,
   totals: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: spacing.lg },
   chartCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, paddingBottom: 10, marginBottom: spacing.md },
+  chartLabel: { fontFamily: mono, fontSize: 12, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   week: { backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, marginBottom: spacing.sm },
   weekHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
   weekName: { fontFamily: mono, fontSize: 12, letterSpacing: 3, color: colors.textMuted },
