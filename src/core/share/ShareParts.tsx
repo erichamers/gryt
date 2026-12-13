@@ -54,8 +54,8 @@ export function StatRow({ stats, u }: { stats: Stat[]; u: number }) {
   );
 }
 
-export function Wordmark({ u }: { u: number }) {
-  const fs = 34 * u;
+export function Wordmark({ u, size = 34 }: { u: number; size?: number }) {
+  const fs = size * u;
   return (
     <Text
       style={[

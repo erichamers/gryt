@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,7 +42,10 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
 
   const rows = Math.ceil(layouts.length / 2);
   const cellW = (area.w - GAP) / 2;
-  const cellH = Math.min(cellW * 1.45, (area.h - GAP * (rows - 1)) / Math.max(rows, 1));
+  // Cabendo tudo, a grade ocupa a área; com muitos layouts as células ficam num tamanho bom e a grade rola.
+  const fitH = (area.h - GAP * (rows - 1)) / Math.max(rows, 1);
+  const scrolls = fitH < cellW * 1.2;
+  const cellH = scrolls ? cellW * 1.3 : Math.min(cellW * 1.45, fitH);
   const cardW = Math.floor(Math.min(cellW - 2 * CELL_PAD, (cellH - 2 * CELL_PAD) / maxRatio));
 
   const capture = (result: 'tmpfile' | 'base64') => captureRef(exportRef, { format: 'png', quality: 1, result });
@@ -98,7 +101,12 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
           {!layouts.length || !area.w ? (
             <ActivityIndicator color={colors.primaryText} />
           ) : (
-            <View style={styles.grid}>
+            <ScrollView
+              scrollEnabled={scrolls}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.scroll}
+            >
+              <View style={styles.grid}>
               {layouts.map((k) => {
                 const on = k === current;
                 return (
@@ -122,7 +130,8 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
                   </Pressable>
                 );
               })}
-            </View>
+              </View>
+            </ScrollView>
           )}
         </View>
 
@@ -185,6 +194,7 @@ const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   close: { marginBottom: spacing.md },
   area: { flex: 1, justifyContent: 'center' },
+  scroll: { flexGrow: 1, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: GAP },
   cell: {
     borderRadius: 14,
