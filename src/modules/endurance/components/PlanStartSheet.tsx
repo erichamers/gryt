@@ -46,7 +46,10 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   }, [visible, plan.id]);
 
   const ready = weekdays.length === need;
-  const days = useMemo(() => (ready ? planDays(plan, start, weekdays) : []), [plan, start, weekdays, ready]);
+  const days = useMemo(
+    () => (ready ? planDays(plan, start, [...weekdays].sort((a, b) => a - b)) : []),
+    [plan, start, weekdays, ready],
+  );
   const daySet = useMemo(() => new Set(days), [days]);
   const weeks = useMemo(() => monthWeeks(view.year, view.month), [view]);
   const isCurrentMonth = `${view.year}-${String(view.month + 1).padStart(2, '0')}` <= today.slice(0, 7);
@@ -58,7 +61,8 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
 
   function toggleWeekday(i: number) {
     ids.current = [];
-    setWeekdays((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i].sort()));
+    // Com os dias já completos, tocar num dia novo troca o escolhido há mais tempo (a ordem guarda os toques).
+    setWeekdays((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i].slice(-need)));
   }
 
   async function confirm() {
