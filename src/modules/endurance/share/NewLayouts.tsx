@@ -567,7 +567,7 @@ export const ReceiptLayout = forwardRef<View, NewLayoutProps>(function ReceiptLa
             backgroundColor: PAPER,
             paddingHorizontal: pad,
             paddingTop: pad,
-            paddingBottom: 10 * u,
+            paddingBottom: 14 * u,
           }}
         >
           <Text
@@ -636,7 +636,6 @@ export const ReceiptLayout = forwardRef<View, NewLayoutProps>(function ReceiptLa
               <Rect key={i} x={b.x + 2 * u} y={0} width={b.w} height={34 * u} fill={INK} />
             ))}
           </Svg>
-          <Text style={mono(10, { letterSpacing: 2 * u, marginTop: 4 * u })}>OBRIGADO PELA PREFERÊNCIA</Text>
         </View>
         <Svg width={paperW} height={6 * u}>
           <Polygon points={zig} fill={PAPER} />
