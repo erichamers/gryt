@@ -161,19 +161,25 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /**
- * Dias dos treinos: a partir de start, o n-ésimo dia da semana escolhido recebe o n-ésimo treino.
+ * Dias dos treinos, com as semanas do plano alinhadas às do calendário (segunda a domingo): o j-ésimo treino
+ * de cada semana cai no j-ésimo dia escolhido, então o longão fica sempre no último. O plano começa na semana
+ * de start se o primeiro dia escolhido dela ainda não passou de start; senão, na semana seguinte.
  * weekdays: 0 = segunda … 6 = domingo.
  */
 export function planDays(p: Plan, start: DayKey, weekdays: number[]): DayKey[] {
-  const total = planWorkoutCount(p);
   if (!weekdays.length) return [];
+  const wd = [...weekdays].sort((a, b) => a - b);
   const [y, mo, d] = start.split('-').map(Number);
-  const cur = new Date(y, mo - 1, d);
+  const startDate = new Date(y, mo - 1, d);
+  const monday = new Date(y, mo - 1, d - ((startDate.getDay() + 6) % 7));
+  if (wd[0] < (startDate.getDay() + 6) % 7) monday.setDate(monday.getDate() + 7);
   const out: DayKey[] = [];
-  while (out.length < total) {
-    if (weekdays.includes((cur.getDay() + 6) % 7)) out.push(dayKey(cur));
-    cur.setDate(cur.getDate() + 1);
-  }
+  p.weeks.forEach((week, k) =>
+    week.forEach((_, j) => {
+      const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * k + wd[j % wd.length]);
+      out.push(dayKey(day));
+    }),
+  );
   return out;
 }
 

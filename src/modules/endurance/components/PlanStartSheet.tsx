@@ -14,23 +14,6 @@ import { scheduleMany } from '../data/workouts';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // 0 = segunda
 
-const weekdayOf = (key: DayKey) => {
-  const [y, m, d] = key.split('-').map(Number);
-  return (new Date(y, m - 1, d).getDay() + 6) % 7;
-};
-
-/** Primeiro dia de hoje em diante que cai num dos dias da semana escolhidos. */
-function firstDayFrom(from: DayKey, weekdays: number[]): DayKey {
-  const [y, m, d] = from.split('-').map(Number);
-  const cur = new Date(y, m - 1, d);
-  for (let i = 0; i < 7; i++) {
-    const key = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
-    if (weekdays.includes(weekdayOf(key))) return key;
-    cur.setDate(cur.getDate() + 1);
-  }
-  return from;
-}
-
 type Props = {
   plan: Plan;
   ctx: Context;
@@ -45,7 +28,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   const today = todayKey();
   const need = perWeek(plan);
   const [weekdays, setWeekdays] = useState<number[]>(plan.defaultDays);
-  const [start, setStart] = useState<DayKey>(() => firstDayFrom(today, plan.defaultDays));
+  const [start, setStart] = useState<DayKey>(today);
   const [view, setView] = useState(() => ({ year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) - 1 }));
   const [busy, setBusy] = useState(false);
   const [width, setWidth] = useState(0);
@@ -54,10 +37,9 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
 
   useEffect(() => {
     if (!visible) return;
-    const first = firstDayFrom(today, plan.defaultDays);
     setWeekdays(plan.defaultDays);
-    setStart(first);
-    setView({ year: Number(first.slice(0, 4)), month: Number(first.slice(5, 7)) - 1 });
+    setStart(today);
+    setView({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
     setBusy(false);
     ids.current = [];
     // eslint-disable-next-line react-hooks/exhaustive-deps

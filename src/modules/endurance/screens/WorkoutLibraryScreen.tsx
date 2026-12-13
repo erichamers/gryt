@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,7 +8,7 @@ import { colors, headings, spacing } from '../../../core/theme';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
-import { TourTarget } from '../../../core/tour/tour';
+import { TourTarget, useTourState } from '../../../core/tour/tour';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { PLANS } from '../domain/plans';
@@ -39,6 +39,15 @@ export default function WorkoutLibraryScreen() {
 
   // Dica de primeira vez: depois do primeiro treino salvo, mostra que é abrindo o treino que se agenda.
   const hint = useFirstTimeHint('library-schedule', !showOther && !!workouts?.length);
+
+  // Tour: o passo dos planos destaca um card que só existe no segmento Corrida.
+  const tourRunning = useTourState().phase === 'running';
+  useEffect(() => {
+    if (tourRunning && showOther) {
+      lastShowOther = false;
+      setShowOther(false);
+    }
+  }, [tourRunning, showOther]);
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +110,7 @@ export default function WorkoutLibraryScreen() {
         </TourTarget>
 
         {!(other && showOther) ? (
-          <TourTarget id="library-plans">
+          <TourTarget id="library-plans" trimBottom={spacing.xl}>
             <Pressable
               onPress={() => navigation.navigate('Plans')}
               style={({ pressed }) => [styles.plans, pressed && { opacity: 0.7 }]}

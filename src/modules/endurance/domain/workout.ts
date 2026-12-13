@@ -264,6 +264,8 @@ export function targetIntensity(step: WorkoutStep, ctx: Context): number | null 
   return 0.85;
 }
 
+/** ~45% da velocidade de limiar: limiar 5:00/km dá caminhada a ~11:00/km. */
+const WALK_INTENSITY = 0.45;
 const DEFAULT_INTENSITY: Record<StepKind, number> = { warmup: 0.68, active: 0.85, recovery: 0.6, cooldown: 0.68 };
 
 /**
@@ -290,6 +292,8 @@ export function inferKinds(blocks: WorkoutBlock[], ctx: Context): Record<string,
 
 /** Intensidade usada no gráfico e nas estimativas: a do alvo, ou um padrão pelo papel da etapa. */
 function intensity(step: WorkoutStep, kind: StepKind, ctx: Context): number {
+  // Caminhada sem alvo (planos de corrida e caminhada): bem mais lenta que um trote.
+  if (step.target.type === 'open' && /^caminhada/i.test(step.name.trim())) return WALK_INTENSITY;
   return targetIntensity(step, ctx) ?? DEFAULT_INTENSITY[kind];
 }
 
