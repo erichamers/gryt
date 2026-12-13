@@ -39,13 +39,13 @@ export default function PlansScreen() {
           >
             <View style={styles.photo}>
               <Image source={IMAGES[p.id]} style={styles.photoImg} resizeMode="cover" />
-              {/* A foto some no fundo do card embaixo, onde fica o nome. */}
+              {/* A foto escurece embaixo, onde fica o nome (escuro nos dois temas; no claro o corpo do card começa em corte reto). */}
               <Svg style={styles.photoFade} width="100%" height="100%">
                 <Defs>
                   <LinearGradient id={`fade-${p.id}`} x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0" stopColor="#000" stopOpacity={0.05} />
                     <Stop offset="0.5" stopColor="#000" stopOpacity={0.25} />
-                    <Stop offset="1" stopColor={colors.surface} stopOpacity={1} />
+                    <Stop offset="1" stopColor={darkColors.surface} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
                 <Rect x="0" y="0" width="100%" height="100%" fill={`url(#fade-${p.id})`} />
@@ -99,11 +99,11 @@ const styles = themedStyles(() => ({
     fontSize: 46,
     lineHeight: 48,
     letterSpacing: 1,
-    color: colors.text,
+    color: darkColors.text,
     paddingHorizontal: spacing.lg,
     paddingBottom: 4,
   },
-  body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: 4 },
+  body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: spacing.md },
   desc: { fontFamily: 'DMSans_400Regular', fontSize: 15, lineHeight: 21, color: colors.text },
   method: { fontFamily: mono, fontSize: 11, letterSpacing: 1.5, color: colors.textSubtle, marginTop: 10 },
   stats: {
