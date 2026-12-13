@@ -105,7 +105,7 @@ const styles = themedStyles(() => ({
   arrowText: { fontSize: 30, lineHeight: 34, color: colors.text },
   row: { flexDirection: 'row' },
   weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
-  cell: { alignItems: 'center', paddingTop: 2, height: 52 },
+  cell: { alignItems: 'center', paddingTop: 2, height: 56 },
   dayCircle: {
     width: CIRCLE,
     height: CIRCLE,
@@ -118,7 +118,7 @@ const styles = themedStyles(() => ({
   dayOut: { color: colors.textHint },
   dayToday: { color: colors.primaryText },
   daySelected: { color: colors.onPrimary },
-  marks: { flexDirection: 'row', gap: 4, marginTop: 6, height: 6 },
+  marks: { flexDirection: 'row', gap: 4, marginTop: 4, height: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryGraphic },
   ring: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.primaryBorder },
 }));
