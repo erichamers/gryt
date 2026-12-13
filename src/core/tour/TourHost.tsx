@@ -21,9 +21,10 @@ type Props = {
   onShowStep: (index: number) => void;
 };
 
-const PAD = 6; // folga do destaque em volta do alvo
+const PAD = 6; // folga do contorno em volta do alvo
 const DIM = 'rgba(0,0,0,0.74)';
-const RADIUS = 14;
+const RADIUS = 12; // canto dos cards: o escuro chega até a borda do card, com o canto arredondado
+const CORNER_B = 16; // espessura do escuro desenhado nos cantos
 const TAB_BAR = 49;
 
 // Folha de boas-vindas e o tour por cima das abas (montado em src/navigation/RootTabs).
@@ -128,18 +129,20 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
 
   // Destaque limitado à parte visível (o alvo do Perfil pode passar da tela).
   const visBottom = H - insets.bottom - TAB_BAR;
+  // Buraco no escuro = o próprio alvo (o escuro encosta no card, sem moldura do fundo da tela);
+  // o contorno fica PAD para fora. Limitado à parte visível (o alvo do Perfil pode passar da tela).
   const hole = rect
     ? (() => {
-        const x = Math.max(rect.x - PAD, 8);
-        const y = Math.max(rect.y - PAD, insets.top);
-        const w = Math.min(rect.x + rect.width + PAD, W - 8) - x;
-        const h = Math.max(Math.min(rect.y + rect.height + PAD, visBottom) - y, 0);
+        const x = Math.max(rect.x, 8);
+        const y = Math.max(rect.y, insets.top);
+        const w = Math.min(rect.x + rect.width, W - 8) - x;
+        const h = Math.max(Math.min(rect.y + rect.height, visBottom) - y, 0);
         return { x, y, w, h };
       })()
     : null;
 
   // Balão embaixo do alvo se couber; senão em cima; senão por cima do alvo, no pé da tela.
-  const gap = 12;
+  const gap = 12 + PAD; // do contorno, que fica PAD para fora do buraco
   let top = visBottom - bubbleH - spacing.lg;
   let arrow: 'up' | 'down' | null = null;
   if (hole && bubbleH) {
@@ -167,15 +170,43 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
           <View pointerEvents="none" style={[styles.dim, { left: 0, right: 0, top: hole.y + hole.h, bottom: 0 }]} />
           <View pointerEvents="none" style={[styles.dim, { left: 0, width: hole.x, top: hole.y, height: hole.h }]} />
           <View pointerEvents="none" style={[styles.dim, { left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h }]} />
+          {/* Cantos arredondados do buraco: escuro por fora de um quarto de círculo em cada canto. */}
+          {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
+            <View
+              key={c}
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                overflow: 'hidden',
+                width: RADIUS,
+                height: RADIUS,
+                left: c[1] === 'l' ? hole.x : hole.x + hole.w - RADIUS,
+                top: c[0] === 't' ? hole.y : hole.y + hole.h - RADIUS,
+              }}
+            >
+              <View
+                style={{
+                  position: 'absolute',
+                  width: 2 * (RADIUS + CORNER_B),
+                  height: 2 * (RADIUS + CORNER_B),
+                  borderRadius: RADIUS + CORNER_B,
+                  borderWidth: CORNER_B,
+                  borderColor: DIM,
+                  left: c[1] === 'l' ? -CORNER_B : -RADIUS - CORNER_B,
+                  top: c[0] === 't' ? -CORNER_B : -RADIUS - CORNER_B,
+                }}
+              />
+            </View>
+          ))}
           <View
             pointerEvents="none"
             style={{
               position: 'absolute',
-              left: hole.x,
-              top: hole.y,
-              width: hole.w,
-              height: hole.h,
-              borderRadius: RADIUS,
+              left: hole.x - PAD,
+              top: hole.y - PAD,
+              width: hole.w + 2 * PAD,
+              height: hole.h + 2 * PAD,
+              borderRadius: RADIUS + PAD,
               borderWidth: 2,
               borderColor: colors.primaryBorder,
             }}
