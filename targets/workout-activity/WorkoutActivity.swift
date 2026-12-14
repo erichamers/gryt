@@ -64,16 +64,18 @@ struct BannerView: View {
   let attrs: GrytWorkoutAttributes
   let st: GrytWorkoutAttributes.ContentState
   let stale: Bool
-  /// Ilha aberta: menos altura (sem o rótulo PRÓXIMO, contagem menor).
+  /// Ilha aberta: menos altura (rótulo e logo vão no topo, ao lado da câmera; sem PRÓXIMO; contagem menor).
   var compact = false
 
   var body: some View {
     let rest = resting(st, stale: stale)
     VStack(alignment: .leading, spacing: 0) {
-      HStack {
-        Text(label(st, stale: stale)).font(mono(11)).kerning(2).foregroundColor(green)
-        Spacer()
-        Wordmark()
+      if !compact {
+        HStack {
+          Text(label(st, stale: stale)).font(mono(11)).kerning(2).foregroundColor(green)
+          Spacer()
+          Wordmark()
+        }
       }
       if let rest {
         Countdown(range: rest, size: compact ? 28 : 32)
@@ -115,6 +117,14 @@ struct WorkoutActivityWidget: Widget {
       let st = context.state
       let rest = resting(st, stale: context.isStale)
       return DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Text(label(st, stale: context.isStale)).font(mono(11)).kerning(2).foregroundColor(green)
+            .lineLimit(1)
+            .padding(.leading, 4)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          Wordmark().padding(.trailing, 4)
+        }
         DynamicIslandExpandedRegion(.bottom) {
           BannerView(attrs: context.attributes, st: st, stale: context.isStale, compact: true)
             .padding(.horizontal, 4)
