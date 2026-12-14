@@ -361,7 +361,10 @@ export default function StrengthSessionScreen() {
             >
               <Text style={styles.restBtn}>−15</Text>
             </Pressable>
-            <Pressable onPress={() => update({ restEndsAt: (s.restEndsAt ?? Date.now()) + 15000 })} hitSlop={8}>
+            <Pressable
+              onPress={() => update({ restEndsAt: (s.restEndsAt ?? Date.now()) + 15000, restTotalS: s.restTotalS + 15 })}
+              hitSlop={8}
+            >
               <Text style={styles.restBtn}>+15</Text>
             </Pressable>
           </View>
