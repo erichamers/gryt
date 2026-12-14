@@ -7,6 +7,17 @@ import { supabase } from './supabase';
 
 let channelReady = false;
 
+/** Android só recebe push a partir do versionCode 7 (primeiro build com o Firebase/google-services.json). */
+function buildSupportsPush(): boolean {
+  if (Platform.OS !== 'android' || __DEV__) return true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return Number(require('expo-application').nativeBuildVersion) >= 7;
+  } catch {
+    return false;
+  }
+}
+
 async function ensureChannel() {
   if (Platform.OS !== 'android' || channelReady) return;
   await Notifications.setNotificationChannelAsync('runs', {
@@ -21,6 +32,7 @@ async function ensureChannel() {
  * (o sistema só mostra o alerta uma vez; depois disso só pelos Ajustes).
  */
 export async function registerPush(ask: boolean): Promise<void> {
+  if (!buildSupportsPush()) return;
   try {
     await ensureChannel();
     let perm = await Notifications.getPermissionsAsync();
