@@ -13,7 +13,8 @@ import ExerciseViewer from '../components/ExerciseViewer';
 import { getActive as getCurrent, setActive, useActiveSession, type ActiveSession } from '../data/active';
 import { takePicked } from '../data/pick';
 import { fetchDoneSessions, upsertSession } from '../data/workouts';
-import { doneSets, formatClock, newWorkoutExercise, previousSets, sessionLoad } from '../domain/stats';
+import { doneSets, formatClock, newKey, newWorkoutExercise, previousSets, sessionLoad } from '../domain/stats';
+import { exerciseById, GROUPS } from '../domain/catalog';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
@@ -26,6 +27,7 @@ import { askRestAlertPermission } from '../../../core/restAlert';
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
 const PICK_TARGET = 'session';
+const SWAP_TARGET = 'session-swap';
 
 // Treinando: todos os exercícios com o progresso; toque abre as séries de qualquer um, fora de ordem.
 // Marcar a série começa o descanso. Segurar arrasta para mudar a ordem (só desta sessão).
@@ -41,6 +43,7 @@ export default function StrengthSessionScreen() {
   const [askRpe, setAskRpe] = useState(false);
   const opened = useRef(false);
   const restAlerted = useRef<number | null>(null);
+  const swapping = useRef<string | null>(null);
 
   useEffect(() => {
     askRestAlertPermission();
@@ -65,6 +68,46 @@ export default function StrengthSessionScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // Volta da troca: o novo exercício fica com as séries que faltavam; as feitas ficam no antigo.
+      const chosen = takePicked(SWAP_TARGET);
+      const swapKey = swapping.current;
+      swapping.current = null;
+      const before = getCurrent();
+      if (chosen.length && swapKey && before) {
+        const old = before.exercises.find((x) => x.key === swapKey);
+        if (!old || old.exerciseId === chosen[0]) return;
+        const planned = before.plan.find((p) => p.key === swapKey)?.sets ?? [];
+        const doneIdx = old.sets.map((x, i) => (x.done ? i : -1)).filter((i) => i >= 0);
+        const left = old.sets.map((_, i) => i).filter((i) => !old.sets[i].done);
+        // Tudo feito: o novo começa com uma série.
+        const todo = left.length ? left : [old.sets.length - 1];
+        const key = newKey();
+        const fresh: WorkoutExercise = {
+          ...old,
+          key,
+          exerciseId: chosen[0],
+          label: undefined,
+          sets: todo.map(() => ({ kg: null, reps: null })),
+        };
+        // Outro exercício: o peso planejado não vale; as reps sim.
+        const freshPlan: WorkoutExercise = {
+          ...fresh,
+          sets: todo.map((i) => ({ kg: null, reps: planned[i]?.reps ?? null })),
+        };
+        const exercises = before.exercises.flatMap((x) => {
+          if (x.key !== swapKey) return [x];
+          if (!doneIdx.length) return [fresh];
+          return [{ ...x, sets: x.sets.filter((y) => y.done) }, fresh];
+        });
+        const plan = before.plan.flatMap((p) => {
+          if (p.key !== swapKey) return [p];
+          if (!doneIdx.length) return [freshPlan];
+          return [{ ...p, sets: doneIdx.map((i) => p.sets[i] ?? { kg: null, reps: null }) }, freshPlan];
+        });
+        setActive({ ...before, exercises, plan });
+        setExpanded(key);
+        return;
+      }
       const ids = takePicked(PICK_TARGET);
       const cur = getCurrent();
       if (!ids.length || !cur) return;
@@ -124,6 +167,14 @@ export default function StrengthSessionScreen() {
       const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) => x.sets.some((y) => !y.done));
       setExpanded(next?.key ?? null);
     }
+  }
+
+  function swapExercise(it: WorkoutExercise) {
+    Keyboard.dismiss();
+    swapping.current = it.key;
+    const target = it.exerciseId ? exerciseById(it.exerciseId).target : null;
+    const group = GROUPS.find((g) => target && g.muscles.includes(target))?.label;
+    navigation.navigate('ExercisePicker', { target: SWAP_TARGET, swap: { group: group ?? '' } });
   }
 
   function removeExercise(it: WorkoutExercise) {
@@ -253,6 +304,7 @@ export default function StrengthSessionScreen() {
             onToggle={() => setExpanded(expanded === item.key ? null : item.key)}
             onChange={changeItem}
             onRemove={() => removeExercise(item)}
+            onSwap={() => swapExercise(item)}
             onThumb={() => setViewing(item.exerciseId)}
             planned={planOf(item.key)}
             previous={previousSets(item.exerciseId, history, s.id)}
