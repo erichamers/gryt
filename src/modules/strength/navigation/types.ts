@@ -7,7 +7,7 @@ export type StrengthStackParamList = {
   /** student: o treinador montando ou mudando o treino do aluno (day obrigatório). */
   StrengthBuilder: { id?: string; day?: string; plannedId?: string; importKey?: string; student?: StudentRef } | undefined;
   /** target: quem recebe a escolha (ver data/pick). query: busca já preenchida. */
-  ExercisePicker: { target: string; query?: string };
+  ExercisePicker: { target: string; query?: string; /** Trocar: escolhe um só, já no grupo do exercício. */ swap?: { group: string } };
   StrengthSession: undefined;
   /** student + day: o treinador vendo a sessão do aluno (prescrito × feito). */
   StrengthSummary: { id: string; student?: StudentRef; day?: string };

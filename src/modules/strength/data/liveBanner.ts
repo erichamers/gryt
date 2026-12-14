@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import type { BannerState, GrytLiveActivity } from '../../../../modules/gryt-live-activity';
 import { supabase } from '../../../core/supabase';
-import { exerciseById } from '../domain/catalog';
+import { nextSet } from '../domain/nextSet';
 import { formatKg } from '../domain/stats';
 import type { ActiveSession } from './active';
 
@@ -31,26 +31,16 @@ export function bannerSupported(): boolean {
   }
 }
 
-/** Próxima série a fazer: no exercício aberto, senão no primeiro com série pendente. */
-function nextSet(s: ActiveSession, currentKey: string | null) {
-  const pending = (key: string | null) => s.exercises.find((e) => e.key === key && e.sets.some((x) => !x.done));
-  const ex = pending(currentKey) ?? s.exercises.find((e) => e.sets.some((x) => !x.done));
-  if (!ex) return null;
-  const i = ex.sets.findIndex((x) => !x.done);
-  const plan = s.plan.find((p) => p.key === ex.key)?.sets[i];
-  const kg = ex.sets[i].kg ?? plan?.kg ?? null;
-  const reps = ex.sets[i].reps ?? plan?.reps ?? null;
-  const kgText = kg ? formatKg(kg) : null;
+/** Textos do banner para a próxima série. */
+function nextLines(s: ActiveSession, currentKey: string | null) {
+  const n = nextSet(s.exercises, s.plan, currentKey);
+  if (!n) return null;
+  const kgText = n.kg ? formatKg(n.kg) : null;
+  const { reps } = n;
   const load =
     reps != null && kgText ? `${reps} × ${kgText} kg` : reps != null ? `${reps} reps` : kgText ? `${kgText} kg` : '';
-  const short =
-    reps != null && kgText ? `${reps}×${kgText}` : reps != null ? `${reps} reps` : kgText ? `${kgText} kg` : '';
-  return {
-    exercise: ex.label && !ex.exerciseId ? ex.label : exerciseById(ex.exerciseId).name,
-    setLabel: `SÉRIE ${i + 1} DE ${ex.sets.length}`,
-    load,
-    short,
-  };
+  const short = reps != null && kgText ? `${reps}×${kgText}` : load;
+  return { exercise: n.exercise, setLabel: `SÉRIE ${n.index + 1} DE ${n.total}`, load, short };
 }
 
 let last = '';
@@ -59,7 +49,7 @@ let alertFor: number | null = null;
 /** Mostra o estado da sessão no banner; null encerra. */
 export function syncBanner(s: ActiveSession | null, currentKey: string | null): void {
   if (!mod || !bannerSupported()) return;
-  const next = s ? nextSet(s, currentKey) : null;
+  const next = s ? nextLines(s, currentKey) : null;
   if (!s || !s.startedAt || !next) {
     if (last) mod.end().catch(() => {});
     last = '';

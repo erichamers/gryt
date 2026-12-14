@@ -18,6 +18,8 @@ type Props = {
   onToggle: () => void;
   onChange: (item: WorkoutExercise) => void;
   onRemove: () => void;
+  /** Só no treino: trocar por outro exercício. */
+  onSwap?: () => void;
   onThumb: () => void;
   onRest?: () => void;
   planned?: SetEntry[];
@@ -95,9 +97,20 @@ export default function ExerciseCard(p: Props) {
               </Pressable>
             )}
           </View>
-          <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
-            <Text style={styles.removeText}>Remover exercício</Text>
-          </Pressable>
+          {p.onSwap ? (
+            <View style={styles.acts}>
+              <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Text style={styles.swapText}>Trocar exercício</Text>
+              </Pressable>
+              <Pressable onPress={p.onRemove} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Text style={styles.removeText}>Remover exercício</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
+              <Text style={styles.removeText}>Remover exercício</Text>
+            </Pressable>
+          )}
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -127,6 +140,13 @@ const styles = themedStyles(() => ({
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
   removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
+  acts: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
+  swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },

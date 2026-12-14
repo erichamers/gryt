@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { syncRestAlert } from '../../../core/restAlert';
+import { nextSet } from '../domain/nextSet';
+import { formatKg } from '../domain/stats';
 import { bannerSupported, syncBanner } from './liveBanner';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 
@@ -55,18 +57,25 @@ export function useActiveSession(): ActiveSession | null {
 
 let currentKey: string | null = null;
 
-/** Exercício aberto na tela do treino: o banner mostra a próxima série dele. */
+/** Exercício aberto na tela do treino: o aviso mostra a próxima série dele. */
 export function setCurrentExercise(key: string | null) {
   currentKey = key;
   syncLockScreen(current ?? null);
 }
 
-// Tela bloqueada acompanha a sessão: banner (build com o módulo nativo) ou, sem ele, só a notificação de fim do descanso.
+// Aviso de fim do descanso com o celular bloqueado: "Supino reto com barra · 10 reps · 60 kg".
 function syncLockScreen(s: ActiveSession | null) {
+  const next = s?.restEndsAt ? nextSet(s.exercises, s.plan, currentKey) : null;
+  const body = next
+    ? [next.exercise, next.reps != null ? `${next.reps} reps` : null, next.kg ? `${formatKg(next.kg)} kg` : null]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  // Build com o banner: o próprio banner avisa (sem notificação separada).
   if (bannerSupported()) {
-    syncRestAlert(null);
+    syncRestAlert(null, '');
     syncBanner(s, currentKey);
-  } else {
-    syncRestAlert(s?.restEndsAt ?? null);
+    return;
   }
+  syncRestAlert(s?.restEndsAt ?? null, body);
 }

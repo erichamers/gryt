@@ -22,13 +22,14 @@ export default function ExercisePickerScreen() {
   const navigation = useNavigation();
   const { params } = useRoute<Route>();
   const [query, setQuery] = useState(params.query ?? '');
-  const [group, setGroup] = useState<Group | null>(null);
+  const swap = !!params.swap;
+  const [group, setGroup] = useState<Group | null>(GROUPS.find((g) => g.label === params.swap?.group) ?? null);
   const [selected, setSelected] = useState<string[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
   const results = useMemo(() => searchExercises(query, group), [query, group]);
 
   const toggle = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : swap ? [id] : [...prev, id]));
 
   const add = () => {
     setPicked(params.target, selected);
@@ -91,7 +92,7 @@ export default function ExercisePickerScreen() {
       {selected.length > 0 ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]} onPress={add}>
-            <Text style={styles.ctaText}>Adicionar {selected.length}</Text>
+            <Text style={styles.ctaText}>{swap ? 'Trocar' : `Adicionar ${selected.length}`}</Text>
           </Pressable>
         </View>
       ) : null}
