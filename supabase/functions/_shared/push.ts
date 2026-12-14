@@ -28,7 +28,7 @@ export async function notifyActivity(source: string, sourceId: string) {
     if (!tokens?.length) return;
 
     const title = 'Gryt';
-    const body = `Corrida de ${(a.distance_m / 1000).toFixed(2).replace('.', ',')} km sincronizada`;
+    const body = `Nova corrida de ${(a.distance_m / 1000).toFixed(2).replace('.', ',')} km registrada.`;
     const messages = tokens.map((t) => ({
       to: t.token,
       title,
