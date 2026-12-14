@@ -25,9 +25,11 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "O Gryt salva nas suas Fotos as imagens das corridas que você compartilha.",
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleDevelopmentRegion": "pt-BR"
+        "CFBundleDevelopmentRegion": "pt-BR",
+        "NSSupportsLiveActivities": true
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "appleTeamId": "W87M4DB8S7"
     },
     "android": {
       "adaptiveIcon": {
@@ -100,7 +102,8 @@
             "application/pdf"
           ]
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "extra": {
       "eas": {

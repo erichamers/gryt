@@ -1,0 +1,156 @@
+import ActivityKit
+import SwiftUI
+import WidgetKit
+
+// Cores e fontes do guia de marca (fundo preto, verde só como acento, DM Mono nos números).
+private let green = Color(red: 0x3D / 255, green: 0xFF / 255, blue: 0x5C / 255)
+private let muted = Color(white: 0.53)
+private let track = Color(white: 0.2)
+
+private func mono(_ size: CGFloat, medium: Bool = false) -> Font {
+  .custom(medium ? "DMMono-Medium" : "DMMono-Regular", size: size)
+}
+private func sans(_ size: CGFloat) -> Font { .custom("DMSans-Medium", size: size) }
+
+private func date(_ s: Double?) -> Date? { s.map { Date(timeIntervalSince1970: $0) } }
+
+/// Descanso em andamento (com fim no futuro). Passado o fim, o banner mostra "DESCANSO ACABOU" mesmo sem push.
+private func resting(_ st: GrytWorkoutAttributes.ContentState, stale: Bool) -> (Date, Date)? {
+  guard st.phase == "rest", !stale, let a = date(st.restStart), let b = date(st.restEnd), b > Date() else { return nil }
+  return (a, b)
+}
+
+private func label(_ st: GrytWorkoutAttributes.ContentState, stale: Bool) -> String {
+  if resting(st, stale: stale) != nil { return "DESCANSO" }
+  if st.phase == "set" { return "AGORA" }
+  return "DESCANSO ACABOU"
+}
+
+struct Wordmark: View {
+  var size: CGFloat = 18
+  var body: some View {
+    (Text("GR") + Text("Y").foregroundColor(green) + Text("T"))
+      .font(.custom("BebasNeue-Regular", size: size))
+      .foregroundColor(.white)
+      .kerning(1)
+  }
+}
+
+struct Countdown: View {
+  let range: (Date, Date)
+  var size: CGFloat
+  var body: some View {
+    Text(timerInterval: range.0...range.1, countsDown: true)
+      .font(mono(size, medium: true))
+      .monospacedDigit()
+      .foregroundColor(.white)
+  }
+}
+
+struct ExerciseLines: View {
+  let st: GrytWorkoutAttributes.ContentState
+  var nameSize: CGFloat = 15
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(st.exercise).font(sans(nameSize)).foregroundColor(.white).lineLimit(1)
+      (Text(st.setLabel + " · ").foregroundColor(muted) + Text(st.load).foregroundColor(.white))
+        .font(mono(13))
+        .lineLimit(1)
+    }
+  }
+}
+
+/// Banner completo: tela bloqueada e ilha aberta.
+struct BannerView: View {
+  let attrs: GrytWorkoutAttributes
+  let st: GrytWorkoutAttributes.ContentState
+  let stale: Bool
+
+  var body: some View {
+    let rest = resting(st, stale: stale)
+    VStack(alignment: .leading, spacing: 0) {
+      HStack {
+        Text(label(st, stale: stale)).font(mono(11)).kerning(2).foregroundColor(green)
+        Spacer()
+        Wordmark()
+      }
+      if let rest {
+        Countdown(range: rest, size: 40).padding(.top, 2)
+        ProgressView(timerInterval: rest.0...rest.1, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+          .progressViewStyle(.linear)
+          .tint(green)
+          .background(track)
+          .padding(.top, 6)
+          .padding(.bottom, 10)
+        Text("PRÓXIMO").font(mono(11)).kerning(2).foregroundColor(muted)
+        ExerciseLines(st: st).padding(.top, 2)
+      } else {
+        ExerciseLines(st: st, nameSize: 18).padding(.top, 6)
+        HStack {
+          Text("TREINO").font(mono(11)).kerning(2).foregroundColor(muted)
+          Spacer()
+          Text(Date(timeIntervalSince1970: attrs.workoutStart), style: .timer)
+            .font(mono(15))
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
+            .foregroundColor(.white)
+        }
+        .padding(.top, 12)
+      }
+    }
+  }
+}
+
+struct WorkoutActivityWidget: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: GrytWorkoutAttributes.self) { context in
+      BannerView(attrs: context.attributes, st: context.state, stale: context.isStale)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .activityBackgroundTint(.black)
+        .activitySystemActionForegroundColor(.white)
+    } dynamicIsland: { context in
+      let st = context.state
+      let rest = resting(st, stale: context.isStale)
+      return DynamicIsland {
+        DynamicIslandExpandedRegion(.bottom) {
+          BannerView(attrs: context.attributes, st: st, stale: context.isStale)
+            .padding(.horizontal, 4)
+        }
+      } compactLeading: {
+        if rest != nil {
+          Wordmark(size: 16)
+        } else {
+          Text(st.exercise).font(sans(13)).foregroundColor(.white).lineLimit(1).frame(maxWidth: 90, alignment: .leading)
+        }
+      } compactTrailing: {
+        if let rest {
+          Text(timerInterval: rest.0...rest.1, countsDown: true)
+            .font(mono(14, medium: true))
+            .monospacedDigit()
+            .foregroundColor(green)
+            .frame(maxWidth: 46)
+        } else {
+          Text(st.short).font(mono(14, medium: true)).foregroundColor(.white)
+        }
+      } minimal: {
+        if let rest {
+          Text(timerInterval: rest.0...rest.1, countsDown: true)
+            .font(mono(11, medium: true))
+            .monospacedDigit()
+            .foregroundColor(green)
+        } else {
+          Wordmark(size: 13)
+        }
+      }
+      .keylineTint(green)
+    }
+  }
+}
+
+@main
+struct GrytWidgets: WidgetBundle {
+  var body: some Widget {
+    WorkoutActivityWidget()
+  }
+}
