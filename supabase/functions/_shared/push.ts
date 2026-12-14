@@ -17,18 +17,19 @@ export async function notifyActivity(source: string, sourceId: string) {
       .eq('source_id', sourceId)
       .is('notified_at', null)
       .is('deleted_at', null)
-      .not('distance_m', 'is', null)
       .gte('start_time', new Date(Date.now() - RECENT_MS).toISOString())
       .select('id, user_id, sport, distance_m')
       .maybeSingle();
     if (error) throw error;
-    if (!a || !/RUN/i.test(a.sport ?? '')) return;
+    if (!a) return;
+    const kind = /RUN/i.test(a.sport ?? '') ? 'corrida' : /STRENGTH/i.test(a.sport ?? '') ? 'musculação' : null;
+    if (!kind) return;
 
     const { data: tokens } = await admin.from('push_tokens').select('token').eq('user_id', a.user_id);
     if (!tokens?.length) return;
 
     const title = 'Gryt';
-    const body = `Nova corrida de ${(a.distance_m / 1000).toFixed(2).replace('.', ',')} km registrada.`;
+    const body = `Novo treino de ${kind} registrado.`;
     const messages = tokens.map((t) => ({
       to: t.token,
       title,
