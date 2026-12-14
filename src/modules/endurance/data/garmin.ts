@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../../../core/supabase';
+import { registerPush } from '../../../core/push';
 import type { ExportWorkout } from '../domain/garminExport';
 
 // Conexão com a Garmin. O OAuth e os tokens ficam nas Edge Functions (supabase/functions/garmin-*);
@@ -32,7 +33,11 @@ export async function connectGarmin(): Promise<ConnectResult> {
   if (result.type !== 'success') return 'cancelled';
 
   const params = queryParams(result.url);
-  if (params.status === 'ok') return 'connected';
+  if (params.status === 'ok') {
+    // Corrida que chegar pelo servidor avisa no celular: pede a permissão agora.
+    await registerPush(true);
+    return 'connected';
+  }
   return params.reason === 'negado' ? 'denied' : 'failed';
 }
 

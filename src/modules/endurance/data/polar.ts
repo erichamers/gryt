@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../../../core/supabase';
+import { registerPush } from '../../../core/push';
 
 // Conexão com a Polar (AccessLink). O OAuth e o token ficam nas Edge Functions (supabase/functions/polar-*);
 // o app só abre a página de autorização da Polar Flow e lê o status da conexão.
@@ -32,7 +33,11 @@ export async function connectPolar(): Promise<ConnectResult> {
     const [k, v = ''] = pair.split('=');
     if (k) params[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
   }
-  if (params.status === 'ok') return 'connected';
+  if (params.status === 'ok') {
+    // Corrida que chegar pelo servidor avisa no celular: pede a permissão agora.
+    await registerPush(true);
+    return 'connected';
+  }
   return params.reason === 'negado' ? 'denied' : 'failed';
 }
 
@@ -42,4 +47,15 @@ export async function disconnectPolar(deleteData: boolean): Promise<void> {
     body: { delete_data: deleteData },
   });
   if (error) throw error;
+}
+
+/** Tem Garmin ou Polar conectado (corridas chegam pelo servidor e podem notificar). */
+export async function hasWatchConnection(): Promise<boolean> {
+  const uid = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!uid) return false;
+  const [g, p] = await Promise.all([
+    supabase.from('garmin_connections').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
+    supabase.from('polar_connections').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
+  ]);
+  return (g.count ?? 0) + (p.count ?? 0) > 0;
 }

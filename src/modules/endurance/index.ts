@@ -9,4 +9,5 @@ export { default as IntegrationScreen } from './screens/IntegrationScreen';
 export type { IntegrationKey } from './data/integrations';
 export { default as UndoToastHost } from './components/UndoToastHost';
 export { ENDURANCE_STUDENT_SCREENS } from './navigation/rootScreens';
+export { hasWatchConnection } from './data/polar';
 export { default as StudentCard } from './components/StudentCard';

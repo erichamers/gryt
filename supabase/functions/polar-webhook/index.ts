@@ -2,6 +2,7 @@
 // Responde 200 na hora e baixa o exercício (resumo + .FIT) em segundo plano.
 // O PING de criação do webhook chega antes de termos a chave de assinatura, então só responde 200.
 import { admin } from '../_shared/supabase.ts';
+import { notifyActivity } from '../_shared/push.ts';
 import {
   accessTokenFor,
   fitColumns,
@@ -86,4 +87,5 @@ async function saveExercise(ev: Any) {
     { onConflict: 'source,source_id' },
   );
   if (error) throw error;
+  await notifyActivity('polar', id);
 }

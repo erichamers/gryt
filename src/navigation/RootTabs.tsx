@@ -17,6 +17,7 @@ import {
 import { InviteLinkHandler, makeCoachStack } from '../modules/coach';
 import { ActiveSessionBanner } from '../modules/strength';
 import ShareIntentHandler from './ShareIntentHandler';
+import PushHandler from './PushHandler';
 import TourHost, { type TourStep } from '../core/tour/TourHost';
 
 // Tour do primeiro acesso: cada passo abre uma aba e destaca um TourTarget dela.
@@ -107,6 +108,7 @@ export default function RootTabs() {
       <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
       <ShareIntentHandler />
+      <PushHandler />
       <InviteLinkHandler />
       <TourHost
         steps={TOUR_STEPS}

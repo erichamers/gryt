@@ -5,6 +5,7 @@
 // Tipos tratados: activities, activityDetails, activityFiles, deregistrations, userPermissionsChange.
 // A Garmin espera resposta rápida, então respondemos 200 na hora e processamos em segundo plano.
 import { admin } from '../_shared/supabase.ts';
+import { notifyActivity } from '../_shared/push.ts';
 import { accessTokenFor, config, garminFetch, removeConnection, toPermissionList, userIdForGarminUser } from '../_shared/garmin.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -88,8 +89,9 @@ async function upsertActivity(userId: string, id: string, cols: Any) {
   if (error) throw error;
 }
 
-function saveSummary(userId: string, item: Any) {
-  return upsertActivity(userId, sourceId(item), summaryColumns(item));
+async function saveSummary(userId: string, item: Any) {
+  await upsertActivity(userId, sourceId(item), summaryColumns(item));
+  await notifyActivity('garmin', sourceId(item));
 }
 
 async function saveDetails(userId: string, item: Any) {
@@ -99,6 +101,7 @@ async function saveDetails(userId: string, item: Any) {
     laps: computeLaps(item.laps ?? [], item.samples ?? []),
     route: computeRoute(item.samples ?? []),
   });
+  await notifyActivity('garmin', sourceId(item));
 }
 
 /** Trajeto GPS simplificado ([[lat, lon], ...], até ~600 pontos), ou null sem GPS. */

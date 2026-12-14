@@ -57,8 +57,8 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#4ade80"
+          "icon": "./assets/notification-icon.png",
+          "color": "#3DFF5C"
         }
       ],
       "expo-font",

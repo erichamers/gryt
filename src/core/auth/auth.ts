@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../supabase';
+import { unregisterPush } from '../push';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -79,6 +80,7 @@ export async function deleteAccount() {
 }
 
 export async function signOut() {
+  await unregisterPush();
   await supabase.auth.signOut();
   const keys = await AsyncStorage.getAllKeys();
   const supabaseKeys = keys.filter(k => k.includes('supabase'));
