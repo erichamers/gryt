@@ -6,7 +6,7 @@ import * as Notifications from 'expo-notifications';
 const ID = 'gryt-rest-end';
 const CHANNEL = 'rest';
 let channelReady = false;
-let scheduledFor: number | null = null;
+let scheduledFor = '';
 
 async function ensureChannel() {
   if (Platform.OS !== 'android' || channelReady) return;
@@ -29,10 +29,11 @@ export async function askRestAlertPermission(): Promise<void> {
   }
 }
 
-/** Agenda o aviso para endsAt (ms); null cancela. Chamar sempre que o fim do descanso mudar. */
-export async function syncRestAlert(endsAt: number | null): Promise<void> {
-  if (endsAt === scheduledFor) return;
-  scheduledFor = endsAt;
+/** Agenda o aviso para endsAt (ms) com a próxima série no texto; null cancela. */
+export async function syncRestAlert(endsAt: number | null, body: string): Promise<void> {
+  const sig = endsAt ? `${endsAt}|${body}` : '';
+  if (sig === scheduledFor) return;
+  scheduledFor = sig;
   try {
     await Notifications.cancelScheduledNotificationAsync(ID);
     const seconds = endsAt ? Math.round((endsAt - Date.now()) / 1000) : 0;
@@ -44,7 +45,7 @@ export async function syncRestAlert(endsAt: number | null): Promise<void> {
       identifier: ID,
       content: {
         title: 'Descanso acabou',
-        body: 'Hora da próxima série.',
+        body,
         sound: 'default',
         data: { kind: 'rest' },
       },

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { syncRestAlert } from '../../../core/restAlert';
+import { nextSet } from '../domain/nextSet';
+import { formatKg } from '../domain/stats';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 
 // Sessão em andamento: fica só no aparelho (sobrevive a fechar o app) até finalizar.
@@ -22,7 +24,7 @@ export async function loadActive(): Promise<ActiveSession | null> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     current = raw ? (JSON.parse(raw) as ActiveSession) : null;
-    syncRestAlert(current?.restEndsAt ?? null);
+    syncLockScreen(current);
   } catch {
     current = null;
   }
@@ -35,8 +37,7 @@ export function getActive(): ActiveSession | null {
 
 export function setActive(s: ActiveSession | null) {
   current = s;
-  // Aviso de fim do descanso com o celular bloqueado acompanha o estado da sessão.
-  syncRestAlert(s?.restEndsAt ?? null);
+  syncLockScreen(s);
   listeners.forEach((l) => l(s));
   (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
 }
@@ -51,4 +52,23 @@ export function useActiveSession(): ActiveSession | null {
     };
   }, []);
   return s;
+}
+
+let currentKey: string | null = null;
+
+/** Exercício aberto na tela do treino: o aviso mostra a próxima série dele. */
+export function setCurrentExercise(key: string | null) {
+  currentKey = key;
+  syncLockScreen(current ?? null);
+}
+
+// Aviso de fim do descanso com o celular bloqueado: "Supino reto com barra · 10 reps · 60 kg".
+function syncLockScreen(s: ActiveSession | null) {
+  const next = s?.restEndsAt ? nextSet(s.exercises, s.plan, currentKey) : null;
+  const body = next
+    ? [next.exercise, next.reps != null ? `${next.reps} reps` : null, next.kg ? `${formatKg(next.kg)} kg` : null]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  syncRestAlert(s?.restEndsAt ?? null, body);
 }

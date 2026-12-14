@@ -10,7 +10,13 @@ import { colors, spacing } from '../../../core/theme';
 import ExerciseCard from '../components/ExerciseCard';
 import ExerciseViewer from '../components/ExerciseViewer';
 // getCurrent: lê sempre o estado mais novo (evita fechar sobre uma versão velha da sessão).
-import { getActive as getCurrent, setActive, useActiveSession, type ActiveSession } from '../data/active';
+import {
+  getActive as getCurrent,
+  setActive,
+  setCurrentExercise,
+  useActiveSession,
+  type ActiveSession,
+} from '../data/active';
 import { takePicked } from '../data/pick';
 import { fetchDoneSessions, upsertSession } from '../data/workouts';
 import { doneSets, formatClock, newKey, newWorkoutExercise, previousSets, sessionLoad } from '../domain/stats';
@@ -44,6 +50,8 @@ export default function StrengthSessionScreen() {
   const opened = useRef(false);
   const restAlerted = useRef<number | null>(null);
   const swapping = useRef<string | null>(null);
+
+  useEffect(() => setCurrentExercise(expanded), [expanded]);
 
   useEffect(() => {
     askRestAlertPermission();
