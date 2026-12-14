@@ -25,6 +25,11 @@ private func label(_ st: GrytWorkoutAttributes.ContentState, stale: Bool) -> Str
   return "DESCANSO ACABOU"
 }
 
+/// Rótulo curto o bastante para o topo da ilha aberta, ao lado da câmera.
+private func shortLabel(_ st: GrytWorkoutAttributes.ContentState, stale: Bool) -> Bool {
+  label(st, stale: stale) != "DESCANSO ACABOU"
+}
+
 struct Wordmark: View {
   var size: CGFloat = 18
   var body: some View {
@@ -76,6 +81,9 @@ struct BannerView: View {
           Spacer()
           Wordmark()
         }
+      } else if !shortLabel(st, stale: stale) {
+        // "DESCANSO ACABOU" não cabe ao lado da câmera: vai aqui, acima do exercício.
+        Text(label(st, stale: stale)).font(mono(11)).kerning(2).foregroundColor(green)
       }
       if let rest {
         Countdown(range: rest, size: compact ? 28 : 32)
@@ -118,7 +126,8 @@ struct WorkoutActivityWidget: Widget {
       let rest = resting(st, stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Text(label(st, stale: context.isStale)).font(mono(11)).kerning(2).foregroundColor(green)
+          Text(shortLabel(st, stale: context.isStale) ? label(st, stale: context.isStale) : "")
+            .font(mono(11)).kerning(2).foregroundColor(green)
             .lineLimit(1)
             .padding(.leading, 12)
             .padding(.top, 6)
