@@ -128,7 +128,8 @@ export default function StrengthSessionScreen() {
   );
 
   // Fim do descanso: vibra uma vez.
-  const restLeft = s?.restEndsAt ? Math.ceil((s.restEndsAt - now) / 1000) : null;
+  // Limita ao total: logo ao marcar a série, `now` ainda é do segundo anterior (mostraria 3:01).
+  const restLeft = s?.restEndsAt ? Math.min(s.restTotalS, Math.ceil((s.restEndsAt - now) / 1000)) : null;
   useEffect(() => {
     if (!s?.restEndsAt || restLeft === null || restLeft > 0) return;
     if (restAlerted.current === s.restEndsAt) return;
