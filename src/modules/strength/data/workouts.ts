@@ -147,7 +147,9 @@ export async function fetchDays(
   from: string,
   to: string,
   studentId?: string,
-): Promise<{ id: string; day: string; load: number | null; done: boolean; heavyLegs: boolean; endedAt: string | null }[]> {
+): Promise<
+  { id: string; day: string; load: number | null; done: boolean; heavyLegs: boolean; endedAt: string | null; durationS: number | null }[]
+> {
   let list: StrengthSession[];
   if (studentId) list = await fetchStudentSessions(studentId, from, to);
   else {
@@ -157,7 +159,8 @@ export async function fetchDays(
   }
   return list.map((s) => {
     const done = s.status === 'done';
-    return { id: s.id, day: s.day, load: done ? s.load : null, done, heavyLegs: done && isHeavyLegs(s), endedAt: s.endedAt };
+    const durationS = done && s.startedAt && s.endedAt ? Math.max(0, (Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 1000) : null;
+    return { id: s.id, day: s.day, load: done ? s.load : null, done, heavyLegs: done && isHeavyLegs(s), endedAt: s.endedAt, durationS };
   });
 }
 

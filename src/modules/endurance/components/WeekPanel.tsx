@@ -8,9 +8,11 @@ import { activityDayKey, daysRange, keyOf, MONTH_NAMES, weekOf, WEEKDAY_LABELS, 
 import { formatDuration, formatKm } from '../domain/format';
 import { totals, type Context } from '../domain/workout';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 
 // Painel SEMANA da Home: desliza entre semanas. Feito x planejado (km, tempo, treinos);
-// barras: planejado do dia em contorno, feito cheio por cima.
+// barras: planejado do dia em contorno, feito cheio por cima. Sessões de outros módulos (força)
+// somam no TEMPO e nos TREINOS; KM e barras são só corrida.
 
 const PAST_WEEKS = 104;
 const FUTURE_WEEKS = 52;
@@ -21,7 +23,7 @@ const BAR_MAX = 90;
 /** Pace usado só para a altura da barra quando o treino não permite estimar distância. */
 const FALLBACK_PACE_S = 360;
 
-type WeekData = { activities: ActivitySummary[]; planned: PlannedWorkout[] };
+type WeekData = { activities: ActivitySummary[]; planned: PlannedWorkout[]; extra: DayEntry[] };
 
 function shiftDay(key: DayKey, days: number): DayKey {
   const [y, m, d] = key.split('-').map(Number);
@@ -45,6 +47,7 @@ export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) 
   const width = screenWidth - 2 * INSET; // largura do card
   const [cache, setCache] = useState<Record<DayKey, WeekData>>({});
   const [visible, setVisible] = useState(PAST_WEEKS);
+  const { days: other } = useModuleSlots();
   const currentMonday = useMemo(() => weekOf(today)[0], [today]);
   /** Semanas pedidas desde o último recarregamento. */
   const pending = useRef(new Set<DayKey>());
@@ -59,19 +62,20 @@ export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) 
     const days = weekOf(monday);
     const { from, to } = daysRange(days);
     try {
-      const [activities, planned] = await Promise.all([
+      const [activities, planned, extra] = await Promise.all([
         fetchActivitiesBetween(from, to),
         fetchPlannedBetween(days[0], days[6]).catch((e) => {
           console.warn('fetchPlannedBetween falhou', e);
           return [] as PlannedWorkout[];
         }),
+        other ? other.fetchDays(days[0], days[6]).catch(() => [] as DayEntry[]) : Promise.resolve([] as DayEntry[]),
       ]);
-      if (gen === generation.current) setCache((c) => ({ ...c, [monday]: { activities, planned } }));
+      if (gen === generation.current) setCache((c) => ({ ...c, [monday]: { activities, planned, extra } }));
     } catch (e) {
       console.warn('WeekPanel load falhou', e);
       if (gen === generation.current) pending.current.delete(monday); // tenta de novo na próxima vez
     }
-  }, []);
+  }, [other]);
 
   // Recarrega (foco na Home, corrida excluída/restaurada): guarda o que já tem até chegar o novo.
   useEffect(() => {
@@ -175,17 +179,20 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
     }));
     const max = Math.max(...bars.map((b) => Math.max(b.done, b.planned ?? 0)), 1);
 
+    const extraDone = (data?.extra ?? []).filter((e) => e.done);
+
     return {
       bars,
       max,
       runMeters: weekRuns.reduce((s, a) => s + (a.distanceM ?? 0), 0),
-      runSeconds: weekRuns.reduce((s, a) => s + (a.durationS ?? 0), 0),
-      runCount: weekRuns.length,
+      runSeconds: weekRuns.reduce((s, a) => s + (a.durationS ?? 0), 0) + extraDone.reduce((s, e) => s + (e.durationS ?? 0), 0),
+      runCount: weekRuns.length + extraDone.length,
       pMeters,
       pSeconds,
       pMetersEst,
       pSecondsEst,
-      pCount: data?.planned.length ?? 0,
+      // Sessão de força agendada continua a mesma depois de feita: conta no planejado feita ou não.
+      pCount: (data?.planned.length ?? 0) + (data?.extra.length ?? 0),
     };
   }, [data, days, ctx]);
 
