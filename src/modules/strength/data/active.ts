@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { syncRestAlert } from "../../../core/restAlert";
-import { bannerSupported, syncBanner } from "./liveBanner";
-import type { StrengthSession, WorkoutExercise } from "../domain/types";
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { syncRestAlert } from '../../../core/restAlert';
+import { bannerSupported, syncBanner } from './liveBanner';
+import type { StrengthSession, WorkoutExercise } from '../domain/types';
 
 // Sessão em andamento: fica só no aparelho (sobrevive a fechar o app) até finalizar.
 
@@ -14,7 +14,7 @@ export type ActiveSession = StrengthSession & {
   plan: WorkoutExercise[];
 };
 
-const KEY = "gryt_strength_active";
+const KEY = 'gryt_strength_active';
 let current: ActiveSession | null | undefined;
 const listeners = new Set<(s: ActiveSession | null) => void>();
 
@@ -38,10 +38,7 @@ export function setActive(s: ActiveSession | null) {
   current = s;
   syncLockScreen(s);
   listeners.forEach((l) => l(s));
-  (s
-    ? AsyncStorage.setItem(KEY, JSON.stringify(s))
-    : AsyncStorage.removeItem(KEY)
-  ).catch(() => {});
+  (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 
 export function useActiveSession(): ActiveSession | null {
