@@ -76,7 +76,7 @@ struct BannerView: View {
         Wordmark()
       }
       if let rest {
-        Countdown(range: rest, size: compact ? 28 : 36)
+        Countdown(range: rest, size: compact ? 28 : 32)
         ProgressView(timerInterval: rest.0...rest.1, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
           .progressViewStyle(.linear)
           .tint(green)
@@ -107,8 +107,8 @@ struct WorkoutActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GrytWorkoutAttributes.self) { context in
       BannerView(attrs: context.attributes, st: context.state, stale: context.isStale)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
         .activityBackgroundTint(.black)
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
