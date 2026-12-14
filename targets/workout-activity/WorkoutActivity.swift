@@ -5,7 +5,6 @@ import WidgetKit
 // Cores e fontes do guia de marca (fundo preto, verde só como acento, DM Mono nos números).
 private let green = Color(red: 0x3D / 255, green: 0xFF / 255, blue: 0x5C / 255)
 private let muted = Color(white: 0.53)
-private let track = Color(white: 0.2)
 
 private func mono(_ size: CGFloat, medium: Bool = false) -> Font {
   .custom(medium ? "DMMono-Medium" : "DMMono-Regular", size: size)
@@ -65,6 +64,8 @@ struct BannerView: View {
   let attrs: GrytWorkoutAttributes
   let st: GrytWorkoutAttributes.ContentState
   let stale: Bool
+  /// Ilha aberta: menos altura (sem o rótulo PRÓXIMO, contagem menor).
+  var compact = false
 
   var body: some View {
     let rest = resting(st, stale: stale)
@@ -75,17 +76,18 @@ struct BannerView: View {
         Wordmark()
       }
       if let rest {
-        Countdown(range: rest, size: 40).padding(.top, 2)
+        Countdown(range: rest, size: compact ? 28 : 36)
         ProgressView(timerInterval: rest.0...rest.1, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
           .progressViewStyle(.linear)
           .tint(green)
-          .background(track)
-          .padding(.top, 6)
-          .padding(.bottom, 10)
-        Text("PRÓXIMO").font(mono(11)).kerning(2).foregroundColor(muted)
-        ExerciseLines(st: st).padding(.top, 2)
+          .padding(.top, 4)
+          .padding(.bottom, compact ? 6 : 8)
+        if !compact {
+          Text("PRÓXIMO").font(mono(11)).kerning(2).foregroundColor(muted)
+        }
+        ExerciseLines(st: st).padding(.top, compact ? 0 : 2)
       } else {
-        ExerciseLines(st: st, nameSize: 18).padding(.top, 6)
+        ExerciseLines(st: st, nameSize: compact ? 16 : 18).padding(.top, compact ? 4 : 6)
         HStack {
           Text("TREINO").font(mono(11)).kerning(2).foregroundColor(muted)
           Spacer()
@@ -95,7 +97,7 @@ struct BannerView: View {
             .multilineTextAlignment(.trailing)
             .foregroundColor(.white)
         }
-        .padding(.top, 12)
+        .padding(.top, compact ? 6 : 10)
       }
     }
   }
@@ -106,7 +108,7 @@ struct WorkoutActivityWidget: Widget {
     ActivityConfiguration(for: GrytWorkoutAttributes.self) { context in
       BannerView(attrs: context.attributes, st: context.state, stale: context.isStale)
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
         .activityBackgroundTint(.black)
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
@@ -114,7 +116,7 @@ struct WorkoutActivityWidget: Widget {
       let rest = resting(st, stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.bottom) {
-          BannerView(attrs: context.attributes, st: st, stale: context.isStale)
+          BannerView(attrs: context.attributes, st: st, stale: context.isStale, compact: true)
             .padding(.horizontal, 4)
         }
       } compactLeading: {
