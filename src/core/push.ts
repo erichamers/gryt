@@ -62,10 +62,14 @@ export async function unregisterPush(): Promise<void> {
 
 // Com o app aberto, a notificação também aparece no topo.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    // Fim do descanso com o app aberto: a tela do treino já avisa.
+    const rest = n.request.content.data?.kind === 'rest';
+    return {
+      shouldShowBanner: !rest,
+      shouldShowList: !rest,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    };
+  },
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { syncRestAlert } from '../../../core/restAlert';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 
 // Sessão em andamento: fica só no aparelho (sobrevive a fechar o app) até finalizar.
@@ -21,6 +22,7 @@ export async function loadActive(): Promise<ActiveSession | null> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     current = raw ? (JSON.parse(raw) as ActiveSession) : null;
+    syncRestAlert(current?.restEndsAt ?? null);
   } catch {
     current = null;
   }
@@ -33,6 +35,8 @@ export function getActive(): ActiveSession | null {
 
 export function setActive(s: ActiveSession | null) {
   current = s;
+  // Aviso de fim do descanso com o celular bloqueado acompanha o estado da sessão.
+  syncRestAlert(s?.restEndsAt ?? null);
   listeners.forEach((l) => l(s));
   (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
 }

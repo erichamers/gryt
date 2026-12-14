@@ -21,6 +21,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import RpeSheet from '../components/RpeSheet';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { askRestAlertPermission } from '../../../core/restAlert';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthSession'>;
 
@@ -42,6 +43,7 @@ export default function StrengthSessionScreen() {
   const restAlerted = useRef<number | null>(null);
 
   useEffect(() => {
+    askRestAlertPermission();
     fetchDoneSessions()
       .then(setHistory)
       .catch(() => {});
