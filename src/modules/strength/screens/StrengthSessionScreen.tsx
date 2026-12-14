@@ -53,7 +53,6 @@ export default function StrengthSessionScreen() {
 
   useEffect(() => setCurrentExercise(expanded), [expanded]);
 
-
   useEffect(() => {
     askRestAlertPermission();
     fetchDoneSessions()
