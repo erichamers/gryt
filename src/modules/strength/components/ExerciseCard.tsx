@@ -146,7 +146,7 @@ const styles = themedStyles(() => ({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xs,
   },
-  swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
+  swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },
