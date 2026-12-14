@@ -43,4 +43,4 @@ yarn-error.*
 .vscode/
 
 .eslintrc.js
-.prettierrc
+.prettierrcfcm-key.json

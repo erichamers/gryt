@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "654690369961",
+    "project_id": "gryt-1f69f",
+    "storage_bucket": "gryt-1f69f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:654690369961:android:a1b129f78a5e37ff8d84b8",
+        "android_client_info": {
+          "package_name": "com.erichamers.gryt"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAT2-NuMGmyTzikPbXmQDNTyF40kDZM62w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
