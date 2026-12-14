@@ -120,10 +120,11 @@ struct WorkoutActivityWidget: Widget {
         DynamicIslandExpandedRegion(.leading) {
           Text(label(st, stale: context.isStale)).font(mono(11)).kerning(2).foregroundColor(green)
             .lineLimit(1)
-            .padding(.leading, 4)
+            .padding(.leading, 12)
+            .padding(.top, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Wordmark().padding(.trailing, 4)
+          Wordmark().padding(.trailing, 12).padding(.top, 4)
         }
         DynamicIslandExpandedRegion(.bottom) {
           BannerView(attrs: context.attributes, st: st, stale: context.isStale, compact: true)
