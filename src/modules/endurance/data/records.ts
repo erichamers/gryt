@@ -151,6 +151,7 @@ async function withEfforts(rows: Row[]): Promise<Row[]> {
 }
 
 let cache: RecordsData | null = null;
+let loadedAt = 0;
 let inflight: Promise<RecordsData> | null = null;
 const listeners = new Set<(d: RecordsData) => void>();
 
@@ -164,6 +165,7 @@ export function refreshRecords(): Promise<RecordsData> {
     inflight = load()
       .then((d) => {
         cache = d;
+        loadedAt = Date.now();
         listeners.forEach((fn) => fn(d));
         return d;
       })
@@ -178,12 +180,17 @@ onActivitiesChanged(() => {
   refreshRecords().catch((e) => console.warn('recordes: recarregar falhou', e));
 });
 
-/** Recordes do atleta logado. Começa com o que está em memória e atualiza ao abrir a tela. */
+/**
+ * Recordes do atleta logado. Começa com o que está em memória; busca de novo só se tiver mais de 1 minuto
+ * (muitos cards usam ao mesmo tempo). Corrida excluída ou restaurada recarrega na hora (onActivitiesChanged).
+ */
 export function useRecords(): RecordsData | null {
   const [data, setData] = useState<RecordsData | null>(cache);
   useEffect(() => {
     listeners.add(setData);
-    refreshRecords().catch((e) => console.warn('recordes: carregar falhou', e));
+    if (!cache || Date.now() - loadedAt > 60000) {
+      refreshRecords().catch((e) => console.warn('recordes: carregar falhou', e));
+    } else setData(cache);
     return () => {
       listeners.delete(setData);
     };
