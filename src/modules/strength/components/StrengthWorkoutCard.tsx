@@ -34,7 +34,7 @@ export default function StrengthWorkoutCard({ name, exercises, time, label, done
       </View>
       <View style={styles.row}>
         <Text style={styles.foot}>
-          {n} {n === 1 ? 'EXERCÍCIO' : 'EXERCÍCIOS'} · {totalSets(exercises)} SÉRIES
+          {n} {n === 1 ? 'EXERCÍCIO' : 'EXERCÍCIOS'} · {totalSets(exercises)} {totalSets(exercises) === 1 ? 'SÉRIE' : 'SÉRIES'}
         </Text>
         {done ? (
           <Text style={[styles.foot, { color: colors.primaryText }]}>✓ FEITO</Text>
