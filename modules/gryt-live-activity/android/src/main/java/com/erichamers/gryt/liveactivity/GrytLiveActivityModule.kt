@@ -15,18 +15,18 @@ class GrytLiveActivityModule : Module() {
 
     AsyncFunction("start") { start: Double, json: String ->
       workoutStart = start
-      val ctx = appContext.reactContext ?: return@AsyncFunction
-      WorkoutNotification.show(ctx, WorkoutNotification.State.fromJson(json, start))
+      appContext.reactContext?.let { WorkoutNotification.show(it, WorkoutNotification.State.fromJson(json, start)) }
+      null
     }
 
     AsyncFunction("update") { json: String ->
-      val ctx = appContext.reactContext ?: return@AsyncFunction
-      WorkoutNotification.show(ctx, WorkoutNotification.State.fromJson(json, workoutStart))
+      appContext.reactContext?.let { WorkoutNotification.show(it, WorkoutNotification.State.fromJson(json, workoutStart)) }
+      null
     }
 
     AsyncFunction("end") {
-      val ctx = appContext.reactContext ?: return@AsyncFunction
-      WorkoutNotification.end(ctx)
+      appContext.reactContext?.let { WorkoutNotification.end(it) }
+      null
     }
   }
 }
