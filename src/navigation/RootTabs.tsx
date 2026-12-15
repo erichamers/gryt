@@ -33,18 +33,22 @@ const TOUR_TABS = [
 const TOUR_STEPS: TourStep[] = [
     {
       target: 'home',
+      scroll: 'home',
       text: 'Sua carga e sua semana ficam aqui, e logo abaixo o treino do dia. Tudo se enche quando você agenda treinos e corre.',
     },
     {
       target: 'library-add',
+      scroll: 'library',
       text: 'Monte treinos de corrida ou de força no +, ou importe de uma mensagem, foto ou PDF. Print de corrida feita em outro app também entra.',
     },
     {
       target: 'library-plans',
+      scroll: 'library',
       text: 'Ou escolha um plano pronto, como 0 a 5K ou 5 a 10K: o Gryt agenda todos os treinos no seu calendário.',
     },
     {
       target: 'calendar-add',
+      scroll: 'calendar',
       text: 'Toque no + de um dia para agendar um treino e mandar para o relógio. As corridas do relógio aparecem aqui sozinhas.',
     },
     { target: 'profile-thresholds', scroll: 'profile', text: 'Preencha seus limiares: eles definem as zonas de pace e FC dos treinos.' },

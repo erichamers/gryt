@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
 import UpdateBanner from '../../../core/components/UpdateBanner';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
-import { TourTarget } from '../../../core/tour/tour';
+import { TourTarget, useTourScroll } from '../../../core/tour/tour';
 import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
@@ -38,6 +38,7 @@ type LoadData = { history: ActivitySummary[]; planned: PlannedWorkout[]; connect
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+  const tourScroll = useTourScroll('home');
   const [today, setToday] = useState<DayKey>(todayKey);
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
@@ -153,6 +154,7 @@ export default function TodayScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
+        {...tourScroll}
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl, paddingHorizontal: spacing.screenHorizontal }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}

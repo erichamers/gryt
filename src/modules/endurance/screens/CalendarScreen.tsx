@@ -11,7 +11,7 @@ import ActivityRow from '../components/ActivityRow';
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
-import { TourTarget } from '../../../core/tour/tour';
+import { TourTarget, useTourScroll } from '../../../core/tour/tour';
 import { pairDone, withManualDone } from '../domain/done';
 import WorkoutPickerSheet from '../components/WorkoutPickerSheet';
 import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, type PlannedWorkout } from '../data/workouts';
@@ -41,6 +41,7 @@ export default function CalendarScreen() {
   const navigation = useNavigation<Nav>() as any;
   const route = useRoute<RouteProp<EnduranceStackParamList, 'Calendar'>>();
   const student = route.params?.student;
+  const tourScroll = useTourScroll(student ? 'calendar-student' : 'calendar');
   const screens = student
     ? { builder: 'StudentWorkoutBuilder', activity: 'StudentActivity' }
     : { builder: 'WorkoutBuilder', activity: 'ActivityDetail' };
@@ -271,6 +272,7 @@ export default function CalendarScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {student && <BackButton onPress={() => navigation.goBack()} />}
       <ScrollView
+        {...tourScroll}
         contentContainerStyle={{ paddingTop: student ? 0 : spacing.lg, paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
