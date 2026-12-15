@@ -11,6 +11,8 @@ import {
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { formatDayLine } from '../../../core/format/dayLine';
 import { activityDayKey } from '../domain/calendar';
+import RpTags from './RpTags';
+import { useRecords } from '../data/records';
 
 // Card de uma atividade na lista do dia.
 export default function ActivityRow({
@@ -22,6 +24,7 @@ export default function ActivityRow({
   onPress: () => void;
   showDate?: boolean;
 }) {
+  const rps = useRecords()?.byActivity[a.id] ?? [];
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View style={styles.topRow}>
@@ -31,6 +34,7 @@ export default function ActivityRow({
               ? formatDayLine(activityDayKey(a.startTime, a.utcOffsetS), formatActivityTime(a.startTime, a.utcOffsetS))
               : formatActivityTime(a.startTime, a.utcOffsetS)}
           </Text>
+          <RpTags distances={rps.map((r) => r.distance)} style={styles.tags} />
           <Text style={styles.name} numberOfLines={1}>
             {a.name ?? 'Corrida'}
           </Text>
@@ -65,6 +69,7 @@ const styles = themedStyles(() => ({
   cardPressed: { opacity: 0.7 },
   topRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   time: { ...headings.dayLine },
+  tags: { marginTop: 4, marginBottom: 4 },
   name: { ...typography.label, color: colors.text },
   chevron: { fontSize: 26, lineHeight: 28, color: colors.textSubtle, marginLeft: spacing.sm },
   metrics: { flexDirection: 'row' },

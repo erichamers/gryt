@@ -187,6 +187,7 @@ export default function TodayScreen() {
                   ctx={ctx}
                   label={p.coachId && coachLabel ? coachLabel : 'PLANEJADO'}
                   done={!!doneBy[p.id] || !!p.doneAt}
+                  activityId={doneBy[p.id]?.id}
                   onPress={() =>
                     doneBy[p.id] ? open(doneBy[p.id].id) : navigation.navigate('WorkoutBuilder', { plannedId: p.id })
                   }

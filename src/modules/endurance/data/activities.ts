@@ -22,6 +22,8 @@ export type ActivitySummary = {
   distanceM: number | null;
   avgSpeedMps: number | null;
   avgHr: number | null;
+  /** Só quando pedido (fetchActivitiesBetween com withLaps). */
+  laps?: Lap[];
 };
 
 export type ActivityDetail = ActivitySummary & {
@@ -83,17 +85,18 @@ export function toDetail(data: any): ActivityDetail {
   };
 }
 
-/** Atividades com início entre `from` e `to` (ISO), para o calendário. */
-export async function fetchActivitiesBetween(from: string, to: string): Promise<ActivitySummary[]> {
+/** Atividades com início entre `from` e `to` (ISO), para o calendário. withLaps: traz os laps (barra da semana). */
+export async function fetchActivitiesBetween(from: string, to: string, opts?: { withLaps?: boolean }): Promise<ActivitySummary[]> {
   const { data, error } = await supabase
     .from('activities')
-    .select(LIST_COLUMNS)
+    .select(opts?.withLaps ? `${LIST_COLUMNS}, laps` : LIST_COLUMNS)
     .is('deleted_at', null)
     .gte('start_time', from)
     .lt('start_time', to)
     .order('start_time', { ascending: true });
   if (error) throw error;
-  return (data ?? []).map(toSummary);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => (opts?.withLaps ? { ...toSummary(r), laps: Array.isArray(r.laps) ? r.laps : [] } : toSummary(r)));
 }
 
 /** Atividade mais recente, ou null. */

@@ -1,4 +1,5 @@
 import type { ActivityDetail, Lap } from '../data/activities';
+import type { RecordDistance } from '../domain/bestEfforts';
 import type { PlannedWorkout } from '../data/workouts';
 import type { AdvancedData } from '../domain/advancedData';
 import type { Zone } from '../domain/zones';
@@ -25,6 +26,8 @@ export type ShareExtras = {
   advanced: AdvancedData | null;
   hrZones: Zone[] | null;
   ctx: Context | null;
+  /** Recordes batidos nesta corrida (um carimbo de compartilhar para cada). */
+  rps?: { distance: RecordDistance; seconds: number }[];
 };
 
 export type ExecutedStep = {

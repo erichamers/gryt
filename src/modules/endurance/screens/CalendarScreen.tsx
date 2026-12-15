@@ -346,6 +346,7 @@ export default function CalendarScreen() {
               ctx={ctx}
               label={p.coachId && coachLabel && !student ? coachLabel : 'PLANEJADO'}
               done={!!doneBy[p.id] || !!p.doneAt}
+              activityId={student ? undefined : doneBy[p.id]?.id}
               onPress={() =>
                 student
                   ? navigation.navigate(screens.builder, { plannedId: p.id, day: p.day, student, activityId: doneBy[p.id]?.id })
