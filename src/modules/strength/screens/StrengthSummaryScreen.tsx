@@ -28,6 +28,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { PRIMARY_BUTTON_HEIGHT } from '../../../core/components/PrimaryButton';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -103,6 +104,14 @@ export default function StrengthSummaryScreen() {
     updateSessionEffort(s.id, rpe, load).catch(() => Alert.alert('Não foi possível salvar.'));
   }
 
+  // Treino recém-feito: o montador ficou embaixo do resumo; sair volta para onde o treino foi aberto.
+  function leave() {
+    const st = navigation.getState();
+    const below = st ? st.routes[st.index - 1]?.name : undefined;
+    navigation.dispatch(StackActions.pop(below === 'StrengthBuilder' ? 2 : 1));
+  }
+  const finished = !!params.finished && !student;
+
   function remove() {
     Alert.alert('Excluir treino?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
@@ -113,10 +122,7 @@ export default function StrengthSummaryScreen() {
           if (!s) return;
           try {
             await deleteSession(s.id);
-            // Treino recém-feito: o montador ficou embaixo do resumo; volta para onde o treino foi aberto.
-            const st = navigation.getState();
-            const below = st ? st.routes[st.index - 1]?.name : undefined;
-            navigation.dispatch(StackActions.pop(below === 'StrengthBuilder' ? 2 : 1));
+            leave();
           } catch {
             Alert.alert('Não foi possível excluir o treino.');
           }
@@ -128,7 +134,7 @@ export default function StrengthSummaryScreen() {
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <BackButton onPress={() => navigation.goBack()} />
+        <BackButton onPress={finished ? leave : () => navigation.goBack()} />
         {student ? null : (
         <Pressable
           onPress={() => navigation.navigate('StrengthShare', { id: s.id })}
@@ -145,7 +151,9 @@ export default function StrengthSummaryScreen() {
         keyExtractor={(e) => e.key}
         onReorder={({ from, to }) => reorder(from, to)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + spacing.xxxl + (finished ? PRIMARY_BUTTON_HEIGHT + spacing.md : 0),
+        }}
         ListHeaderComponent={
           <View>
             <Text style={styles.day}>
@@ -184,6 +192,13 @@ export default function StrengthSummaryScreen() {
           />
         )}
       />
+      {finished ? (
+        <View style={[builderStyles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Pressable style={({ pressed }) => [builderStyles.cta, pressed && { opacity: 0.7 }]} onPress={leave}>
+            <Text style={builderStyles.ctaText}>Concluir</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <RpeSheet visible={editRpe} initial={s.rpe} action="Salvar" onSave={saveRpe} onClose={() => setEditRpe(false)} />
     </View>
   );

@@ -267,7 +267,7 @@ export default function StrengthSessionScreen() {
     try {
       await upsertSession(session);
       setActive(null);
-      navigation.replace('StrengthSummary', { id: session.id });
+      navigation.replace('StrengthSummary', { id: session.id, finished: true });
     } catch {
       setFinishing(false);
       Alert.alert('Não foi possível salvar o treino.');
