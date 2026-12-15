@@ -133,7 +133,7 @@ export default function ActivityDetailScreen() {
             route={activity.route}
             highlight={
               rps.length && activity.distanceM
-                ? routeSegment(activity.route, rps[0].mark.effort.from / activity.distanceM, rps[0].mark.effort.to / activity.distanceM)
+                ? routeSegment(activity.route, rps[rps.length - 1].mark.effort.from / activity.distanceM, rps[rps.length - 1].mark.effort.to / activity.distanceM)
                 : undefined
             }
           />

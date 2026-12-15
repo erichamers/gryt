@@ -2,17 +2,31 @@ import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-nat
 import { colors, spacing } from '../../../core/theme';
 import { formatClock, formatPlannedKm, totals, type Context, type Workout } from '../domain/workout';
 import WorkoutChart from './WorkoutChart';
+import RpTags from './RpTags';
+import { useRecords } from '../data/records';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
-type Props = { workout: Workout; ctx: Context; label?: string; done?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> };
+type Props = {
+  workout: Workout;
+  ctx: Context;
+  label?: string;
+  done?: boolean;
+  /** Corrida que cumpriu o treino: mostra os selos dos recordes que ela bateu. */
+  activityId?: string;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+};
 
 // Card de treino da biblioteca, do calendário e da Home: nome, tempo, gráfico e distância estimada.
-export default function WorkoutCard({ workout, ctx, label, done, onPress, style }: Props) {
+export default function WorkoutCard({ workout, ctx, label, done, activityId, onPress, style }: Props) {
+  const records = useRecords();
+  const rps = (activityId && records?.byActivity[activityId]) || [];
   const t = totals(workout.steps, ctx);
   const time = t.hasSeconds ? `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}` : '';
   const dist = t.hasMeters && t.meters > 0 ? formatPlannedKm(t) : '';
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
+      <RpTags distances={rps.map((r) => r.distance)} style={styles.tags} />
       <View style={styles.row}>
         <Text style={styles.name} numberOfLines={1}>
           {workout.name}
@@ -38,6 +52,7 @@ const mono = 'DMMono_400Regular';
 
 const styles = themedStyles(() => ({
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg },
+  tags: { marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginRight: spacing.md },
   time: { fontFamily: mono, fontSize: 14, color: colors.textSubtle },
