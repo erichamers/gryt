@@ -25,7 +25,6 @@ import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
 import { BackButton } from '../../../core/components/BackButton';
-import RpeSheet from '../components/RpeSheet';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
 import { askRestAlertPermission } from '../../../core/restAlert';
@@ -46,7 +45,6 @@ export default function StrengthSessionScreen() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [finishing, setFinishing] = useState(false);
-  const [askRpe, setAskRpe] = useState(false);
   const opened = useRef(false);
   const restAlerted = useRef<number | null>(null);
   const swapping = useRef<string | null>(null);
@@ -203,30 +201,13 @@ export default function StrengthSessionScreen() {
       {
         text: 'Descartar',
         style: 'destructive',
-        onPress: () => (setAskRpe(false), setActive(null), navigation.goBack()),
+        onPress: () => (setActive(null), navigation.goBack()),
       },
     ]);
   }
 
   function finish() {
     Keyboard.dismiss();
-    const cur = getCurrent()!;
-    const pending = cur.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.done).length, 0);
-    if (pending > 0 && doneSets(cur.exercises).length > 0) {
-      Alert.alert(
-        `${pending} ${pending === 1 ? 'série não marcada' : 'séries não marcadas'}`,
-        'Elas não entram no treino.',
-        [
-          { text: 'Continuar treino', style: 'cancel' },
-          { text: 'Finalizar', onPress: () => void save() },
-        ],
-      );
-      return;
-    }
-    void save();
-  }
-
-  async function save() {
     const cur = getCurrent()!;
     if (doneSets(cur.exercises).length === 0) {
       Alert.alert('Nenhuma série feita', undefined, [
@@ -239,11 +220,25 @@ export default function StrengthSessionScreen() {
       ]);
       return;
     }
-    setAskRpe(true);
+    const pending = cur.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.done).length, 0);
+    Alert.alert(
+      'Finalizar treino?',
+      pending > 0
+        ? `${pending} ${pending === 1 ? 'série não marcada não entra' : 'séries não marcadas não entram'} no treino.`
+        : undefined,
+      [
+        { text: 'Continuar treino', style: 'cancel' },
+        { text: 'Salvar', onPress: () => void commit() },
+        {
+          text: 'Descartar treino',
+          style: 'destructive',
+          onPress: () => (setActive(null), navigation.goBack()),
+        },
+      ],
+    );
   }
 
-  async function commit(rpe: number | null) {
-    setAskRpe(false);
+  async function commit() {
     const cur = getCurrent()!;
     setFinishing(true);
     // Séries não marcadas não entram.
@@ -261,8 +256,8 @@ export default function StrengthSessionScreen() {
       exercises,
       startedAt: cur.startedAt,
       endedAt,
-      load: sessionLoad(exercises, rpe, seconds),
-      rpe,
+      load: sessionLoad(exercises, null, seconds),
+      rpe: null,
     };
     try {
       await upsertSession(session);
@@ -336,14 +331,6 @@ export default function StrengthSessionScreen() {
         }
       />
 
-      <RpeSheet
-        visible={askRpe}
-        initial={null}
-        action="Salvar treino"
-        onSave={(r) => void commit(r)}
-        onClose={() => setAskRpe(false)}
-        onDiscard={discard}
-      />
 
       {restLeft !== null && restLeft > 0 ? (
         <View style={[styles.rest, { bottom: insets.bottom + spacing.md }]}>

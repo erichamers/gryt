@@ -14,13 +14,11 @@ import {
   fetchDoneSessions,
   fetchSession,
   fetchStudentSessions,
-  updateSessionEffort,
   updateSessionExercises,
 } from '../data/workouts';
-import RpeSheet from '../components/RpeSheet';
 import { exerciseById } from '../domain/catalog';
 import { formatDayLine } from '../../../core/format/dayLine';
-import { formatClock, formatKg, muscleWork, records, sessionLoad, volumeKg } from '../domain/stats';
+import { formatClock, formatKg, muscleWork, records, volumeKg } from '../domain/stats';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
@@ -42,7 +40,6 @@ export default function StrengthSummaryScreen() {
   const [s, setS] = useState<StrengthSession | null>(null);
   const [recs, setRecs] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
-  const [editRpe, setEditRpe] = useState(false);
 
   // Treinador vendo a sessão do aluno: só leitura, com o prescrito ao lado do feito.
   const student = params.student;
@@ -94,14 +91,6 @@ export default function StrengthSummaryScreen() {
     const exercises = reorderItems(s.exercises, from, to);
     setS({ ...s, exercises });
     updateSessionExercises(s.id, exercises).catch(() => {});
-  }
-
-  function saveRpe(rpe: number) {
-    setEditRpe(false);
-    if (!s) return;
-    const load = sessionLoad(s.exercises, rpe, duration);
-    setS({ ...s, rpe, load });
-    updateSessionEffort(s.id, rpe, load).catch(() => Alert.alert('Não foi possível salvar.'));
   }
 
   // Treino recém-feito: o montador ficou embaixo do resumo; sair volta para onde o treino foi aberto.
@@ -166,13 +155,7 @@ export default function StrengthSummaryScreen() {
               <View style={styles.stats}>
                 <Stat label="TEMPO" value={formatClock(duration)} />
                 <Stat label="VOLUME" value={`${fmtThousands(volumeKg(s.exercises))} kg`} />
-                <Stat label="SÉRIES" value={prescribed ? `${sets}/${prescribedSets}` : String(sets)} />
-                <Stat
-                  label="RPE"
-                  value={s.rpe != null ? String(s.rpe) : '—'}
-                  onPress={student ? undefined : () => setEditRpe(true)}
-                />
-                <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} last />
+                <Stat label="SÉRIES" value={prescribed ? `${sets}/${prescribedSets}` : String(sets)} last />
               </View>
             </View>
           </View>
@@ -199,7 +182,6 @@ export default function StrengthSummaryScreen() {
           </Pressable>
         </View>
       ) : null}
-      <RpeSheet visible={editRpe} initial={s.rpe} action="Salvar" onSave={saveRpe} onClose={() => setEditRpe(false)} />
     </View>
   );
 }
