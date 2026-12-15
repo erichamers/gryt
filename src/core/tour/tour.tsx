@@ -97,6 +97,9 @@ export function tourScroll(key: string, dy: number) {
 }
 
 function setTarget(id: string, rect: Rect | null) {
+  const old = state.targets[id];
+  if (rect && old && old.x === rect.x && old.y === rect.y && old.width === rect.width && old.height === rect.height) return;
+  if (!rect && !old) return;
   const targets = { ...state.targets };
   if (rect) targets[id] = rect;
   else delete targets[id];
@@ -131,9 +134,15 @@ export function TourTarget({
 
   useEffect(() => {
     if (!active) return;
-    // A aba acabou de aparecer: mede de novo quando o layout assenta.
+    // A aba acabou de aparecer: mede quando o layout assenta e continua medindo enquanto o tour está aberto.
+    // Coisas que carregam depois (aviso de versão, cards, recordes) ou a troca de aba no aparelho podem mover
+    // o alvo sem disparar onLayout dele; a medida só atualiza o destaque quando muda.
     const t = setTimeout(measure, 60);
-    return () => clearTimeout(t);
+    const i = setInterval(measure, 250);
+    return () => {
+      clearTimeout(t);
+      clearInterval(i);
+    };
   }, [active, step, nonce, measure]);
 
   useEffect(() => () => setTarget(id, null), [id]);
