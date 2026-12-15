@@ -117,8 +117,18 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   useEffect(() => {
     if (!rect || !scroll || !bubbleH || scrolled.current === step) return;
     const visBottomNow = H - insets.bottom - TAB_BAR;
-    // Só rola se o alvo começa fora da vista (acima do topo ou quase no pé da tela).
-    if (rect.y >= insets.top && rect.y + Math.min(rect.height, 200) <= visBottomNow - 8) return;
+    const g = 12 + PAD;
+    // Alvo visível: só rola se o balão não cabe nem embaixo nem em cima (Home com o aviso de versão nova).
+    if (rect.y >= insets.top && rect.y + Math.min(rect.height, 200) <= visBottomNow - 8) {
+      const below = rect.y + rect.height + g + bubbleH + 8 - visBottomNow;
+      const fitsAbove = rect.y - insets.top - g >= bubbleH + 8;
+      if (below <= 0 || fitsAbove) return;
+      // Sobe o alvo só o bastante para o balão caber embaixo, sem tirar o topo do alvo da tela.
+      if (below > rect.y - insets.top) return;
+      scrolled.current = step;
+      tourScroll(scroll, below);
+      return;
+    }
     scrolled.current = step;
     // Topo do alvo logo abaixo do balão.
     tourScroll(scroll, rect.y - (insets.top + bubbleH + 32));
@@ -148,7 +158,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   let top = visBottom - bubbleH - spacing.lg;
   let arrow: 'up' | 'down' | null = null;
   if (hole && bubbleH) {
-    if (H - insets.bottom - (hole.y + hole.h) - gap >= bubbleH + 8) {
+    if (visBottom - (hole.y + hole.h) - gap >= bubbleH + 8) {
       top = hole.y + hole.h + gap;
       arrow = 'up';
     } else if (rect && rect.y + rect.height <= visBottom && hole.y - insets.top - gap >= bubbleH + 8) {
