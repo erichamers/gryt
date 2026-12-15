@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../../core/components/Logo';
+import UpdateBanner from '../../../core/components/UpdateBanner';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { TourTarget } from '../../../core/tour/tour';
 import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
@@ -160,6 +161,7 @@ export default function TodayScreen() {
           <Logo />
         </View>
         <Text style={styles.date}>{formatDayLine(today)}</Text>
+        <UpdateBanner />
 
         {data === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
