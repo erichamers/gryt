@@ -1,7 +1,7 @@
 import type { ActivitySummary } from '../data/activities';
 import type { PlannedWorkout } from '../data/workouts';
 import { activityDayKey, type DayKey } from './calendar';
-import { totals, type Context } from './workout';
+import { flatten, totals, type Context, type WorkoutBlock, type WorkoutStep } from './workout';
 
 // Junta as corridas de um dia aos treinos planejados desse dia, por ordem de horário:
 // a primeira corrida conta como feito do primeiro treino, e assim por diante.
@@ -49,4 +49,62 @@ export function withManualDone(runs: ActivitySummary[], planned: PlannedWorkout[
     }
   }
   return extra.length ? [...runs, ...extra] : runs;
+}
+
+/** Peso da etapa no treino (≈ segundos): só para ponderar quanto do treino foi cumprido. */
+function stepWeight(step: WorkoutStep): number {
+  const d = step.duration;
+  if (d.type === 'time') return d.seconds;
+  if (d.type === 'distance') return d.seconds ?? d.meters * 0.36; // ~6:00/km
+  return 60;
+}
+
+/**
+ * Quanto do treino planejado a corrida cumpriu (0 a 1), pela métrica que quem montou escolheu em cada
+ * etapa: etapa por tempo conta o tempo, por distância conta a distância, nunca a estimativa da outra.
+ * Com laps (treino feito no relógio: cada etapa começa num lap), casa laps e etapas em ordem; uma etapa
+ * longa pode vir em vários laps (lap automático). Sem laps, compara o total da corrida com o do treino.
+ */
+export function completion(blocks: WorkoutBlock[], run: ActivitySummary, ctx: Context): number {
+  const steps = flatten(blocks);
+  if (!steps.length) return 1;
+  const laps = (run.laps ?? []).filter((l) => (l.duration_s ?? 0) > 0);
+  if (laps.length >= 2) {
+    let i = 0;
+    let got = 0;
+    let total = 0;
+    for (const step of steps) {
+      const w = stepWeight(step);
+      total += w;
+      const d = step.duration;
+      if (d.type === 'lap') {
+        if (i < laps.length) {
+          i++;
+          got += w;
+        }
+        continue;
+      }
+      const want = d.type === 'time' ? d.seconds : d.meters;
+      if (!(want > 0)) {
+        got += w;
+        continue;
+      }
+      // Mesma folga do casamento de laps do compartilhar: relógio fecha a etapa um pouco antes ou depois.
+      const tol = d.type === 'time' ? Math.min(want * 0.1, 15) : Math.min(want * 0.05, 30);
+      let sum = 0;
+      while (i < laps.length && sum < want - tol) {
+        const l = laps[i++];
+        sum += (d.type === 'time' ? l.duration_s : l.distance_m) ?? 0;
+      }
+      got += w * (sum >= want - tol ? 1 : sum / want);
+    }
+    return total > 0 ? got / total : 1;
+  }
+  const t = totals(blocks, ctx);
+  const allTime = steps.every((s) => s.duration.type === 'time');
+  const allDistance = steps.every((s) => s.duration.type === 'distance');
+  const byTime = t.hasSeconds && t.seconds > 0 && run.durationS ? run.durationS / t.seconds : 0;
+  const byDistance = t.hasMeters && t.meters > 0 && run.distanceM ? run.distanceM / t.meters : 0;
+  const r = allTime ? byTime : allDistance ? byDistance : Math.max(byTime, byDistance);
+  return r >= 0.95 ? 1 : Math.min(1, r);
 }
