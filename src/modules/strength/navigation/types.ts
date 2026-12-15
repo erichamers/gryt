@@ -10,6 +10,6 @@ export type StrengthStackParamList = {
   ExercisePicker: { target: string; query?: string; /** Trocar: escolhe um só, já no grupo do exercício. */ swap?: { group: string } };
   StrengthSession: undefined;
   /** student + day: o treinador vendo a sessão do aluno (prescrito × feito). */
-  StrengthSummary: { id: string; student?: StudentRef; day?: string };
+  StrengthSummary: { id: string; student?: StudentRef; day?: string; finished?: boolean };
   StrengthShare: { id: string };
 };
