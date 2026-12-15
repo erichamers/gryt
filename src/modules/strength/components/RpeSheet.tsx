@@ -25,10 +25,12 @@ type Props = {
   action: string;
   onSave: (rpe: number) => void;
   onClose: () => void;
+  /** Treino em andamento: "Descartar treino" em texto vermelho embaixo, como "Excluir etapa". */
+  onDiscard?: () => void;
 };
 
 // Esforço da sessão (RPE 1–10). Folha de baixo no padrão do app: alça, fundo fecha, ação verde larga.
-export default function RpeSheet({ visible, initial, action, onSave, onClose }: Props) {
+export default function RpeSheet({ visible, initial, action, onSave, onClose, onDiscard }: Props) {
   const [rpe, setRpe] = useState(initial ?? 5);
   useEffect(() => {
     if (visible) setRpe(initial ?? 5);
@@ -57,6 +59,11 @@ export default function RpeSheet({ visible, initial, action, onSave, onClose }: 
       <Pressable style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]} onPress={() => onSave(rpe)}>
         <Text style={styles.btnText}>{action}</Text>
       </Pressable>
+      {onDiscard ? (
+        <Pressable style={({ pressed }) => [styles.discard, pressed && { opacity: 0.7 }]} onPress={onDiscard} hitSlop={8}>
+          <Text style={styles.discardText}>Descartar treino</Text>
+        </Pressable>
+      ) : null}
     </BottomSheet>
   );
 }
@@ -72,6 +79,8 @@ const styles = themedStyles(() => ({
   end: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle },
   btn: primaryButtonStyle,
   btnText: primaryButtonText,
+  discard: { alignItems: 'center', paddingVertical: spacing.lg },
+  discardText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   skip: { alignItems: 'center', paddingVertical: spacing.lg },
   skipText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textSubtle },
 }));

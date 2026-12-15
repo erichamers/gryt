@@ -203,7 +203,7 @@ export default function StrengthSessionScreen() {
       {
         text: 'Descartar',
         style: 'destructive',
-        onPress: () => (setActive(null), navigation.goBack()),
+        onPress: () => (setAskRpe(false), setActive(null), navigation.goBack()),
       },
     ]);
   }
@@ -342,6 +342,7 @@ export default function StrengthSessionScreen() {
         action="Salvar treino"
         onSave={(r) => void commit(r)}
         onClose={() => setAskRpe(false)}
+        onDiscard={discard}
       />
 
       {restLeft !== null && restLeft > 0 ? (
