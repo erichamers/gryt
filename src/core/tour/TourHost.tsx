@@ -97,8 +97,23 @@ type SpotlightProps = {
   onNext: () => void;
 };
 
-function Spotlight({ step, scroll, rect, text, index, total, onNext }: SpotlightProps) {
-  const { width: W, height: H } = useWindowDimensions();
+function Spotlight({ step, scroll, rect: rawRect, text, index, total, onNext }: SpotlightProps) {
+  const win = useWindowDimensions();
+  // Os alvos medem com measureInWindow. No Android (edge-to-edge) a origem dessa medida não é o topo desta
+  // camada nem a altura é a da janela: mede a própria camada do mesmo jeito e desenha relativo a ela.
+  const rootRef = useRef<View>(null);
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const measureBox = () =>
+    rootRef.current?.measureInWindow((x, y, w, h) => {
+      if (w > 0 && h > 0) setBox((b) => (b && b.x === x && b.y === y && b.w === w && b.h === h ? b : { x, y, w, h }));
+    });
+  useEffect(() => {
+    const t = setTimeout(measureBox, 60);
+    return () => clearTimeout(t);
+  }, [step]);
+  const W = box?.w ?? win.width;
+  const H = box?.h ?? win.height;
+  const rect = rawRect && box ? { ...rawRect, x: rawRect.x - box.x, y: rawRect.y - box.y } : box ? undefined : rawRect;
   const insets = useSafeAreaInsets();
   const [bubbleH, setBubbleH] = useState(0);
   const last = index + 1 === total;
@@ -173,7 +188,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   const showBubble = !!bubbleH && (!!hole || gaveUp);
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View ref={rootRef} collapsable={false} style={StyleSheet.absoluteFill} onLayout={measureBox}>
       {blocker}
       {hole ? (
         <>
