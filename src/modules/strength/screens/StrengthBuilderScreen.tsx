@@ -172,7 +172,8 @@ export default function StrengthBuilderScreen() {
   // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia não.
   const canSchedule = !plannedId && !params?.day && !student;
 
-  async function save(): Promise<string | null> {
+  /** Salva sem sair da tela (Iniciar e Agendar usam). Retorna o id, ou null se falhou. */
+  async function persist(): Promise<string | null> {
     if (!canSave) return null;
     Keyboard.dismiss();
     setSaving(true);
@@ -181,7 +182,6 @@ export default function StrengthBuilderScreen() {
       if (importKey) {
         updateStrengthDraft(importKey, { name: finalName, exercises: toImportedExercises(items) });
         markDirty(false);
-        navigation.goBack();
         return importKey;
       }
       if (student) {
@@ -192,8 +192,6 @@ export default function StrengthBuilderScreen() {
         const sid = plannedId ?? Crypto.randomUUID();
         await saveStudentSession(student.id, { id: sid, day, name: finalName, exercises: items });
         markDirty(false);
-        leaving.current = true;
-        navigation.goBack();
         return sid;
       }
       if (plannedId) {
@@ -212,7 +210,6 @@ export default function StrengthBuilderScreen() {
       }
       setId(newId);
       markDirty(false);
-      if (!id && params?.day) navigation.goBack();
       return newId;
     } catch {
       Alert.alert('Não foi possível salvar.');
@@ -222,8 +219,16 @@ export default function StrengthBuilderScreen() {
     }
   }
 
+  // Salvar no topo grava e volta para a tela anterior, igual ao montador da corrida.
+  async function save() {
+    if (await persist()) {
+      leaving.current = true;
+      navigation.goBack();
+    }
+  }
+
   async function start() {
-    const saved = dirty || (!id && !plannedId) ? await save() : (plannedId ?? id);
+    const saved = dirty || (!id && !plannedId) ? await persist() : (plannedId ?? id);
     if (!saved) return;
     const go = () => {
       setActive({
@@ -480,7 +485,7 @@ export default function StrengthBuilderScreen() {
                 onPress={async () => {
                   Keyboard.dismiss();
                   // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
-                  if ((dirty || !id) && !(await save())) return;
+                  if ((dirty || !id) && !(await persist())) return;
                   setScheduling(true);
                 }}
               >

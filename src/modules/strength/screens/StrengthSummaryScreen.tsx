@@ -14,13 +14,11 @@ import {
   fetchDoneSessions,
   fetchSession,
   fetchStudentSessions,
-  updateSessionEffort,
   updateSessionExercises,
 } from '../data/workouts';
-import RpeSheet from '../components/RpeSheet';
 import { exerciseById } from '../domain/catalog';
 import { formatDayLine } from '../../../core/format/dayLine';
-import { formatClock, formatKg, muscleWork, records, sessionLoad, volumeKg } from '../domain/stats';
+import { formatClock, formatKg, muscleWork, records, volumeKg } from '../domain/stats';
 import type { StrengthSession, WorkoutExercise } from '../domain/types';
 import type { StrengthStackParamList } from '../navigation/types';
 import { builderStyles } from './StrengthBuilderScreen';
@@ -28,6 +26,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import TableRow from '../../../core/components/TableRow';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { PRIMARY_BUTTON_HEIGHT } from '../../../core/components/PrimaryButton';
 
 type Route = RouteProp<StrengthStackParamList, 'StrengthSummary'>;
 
@@ -41,7 +40,6 @@ export default function StrengthSummaryScreen() {
   const [s, setS] = useState<StrengthSession | null>(null);
   const [recs, setRecs] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
-  const [editRpe, setEditRpe] = useState(false);
 
   // Treinador vendo a sessão do aluno: só leitura, com o prescrito ao lado do feito.
   const student = params.student;
@@ -95,13 +93,13 @@ export default function StrengthSummaryScreen() {
     updateSessionExercises(s.id, exercises).catch(() => {});
   }
 
-  function saveRpe(rpe: number) {
-    setEditRpe(false);
-    if (!s) return;
-    const load = sessionLoad(s.exercises, rpe, duration);
-    setS({ ...s, rpe, load });
-    updateSessionEffort(s.id, rpe, load).catch(() => Alert.alert('Não foi possível salvar.'));
+  // Treino recém-feito: o montador ficou embaixo do resumo; sair volta para onde o treino foi aberto.
+  function leave() {
+    const st = navigation.getState();
+    const below = st ? st.routes[st.index - 1]?.name : undefined;
+    navigation.dispatch(StackActions.pop(below === 'StrengthBuilder' ? 2 : 1));
   }
+  const finished = !!params.finished && !student;
 
   function remove() {
     Alert.alert('Excluir treino?', undefined, [
@@ -113,10 +111,7 @@ export default function StrengthSummaryScreen() {
           if (!s) return;
           try {
             await deleteSession(s.id);
-            // Treino recém-feito: o montador ficou embaixo do resumo; volta para onde o treino foi aberto.
-            const st = navigation.getState();
-            const below = st ? st.routes[st.index - 1]?.name : undefined;
-            navigation.dispatch(StackActions.pop(below === 'StrengthBuilder' ? 2 : 1));
+            leave();
           } catch {
             Alert.alert('Não foi possível excluir o treino.');
           }
@@ -128,7 +123,7 @@ export default function StrengthSummaryScreen() {
   return (
     <View style={[builderStyles.container, { paddingTop: insets.top }]}>
       <View style={builderStyles.topBar}>
-        <BackButton onPress={() => navigation.goBack()} />
+        <BackButton onPress={finished ? leave : () => navigation.goBack()} />
         {student ? null : (
         <Pressable
           onPress={() => navigation.navigate('StrengthShare', { id: s.id })}
@@ -145,7 +140,9 @@ export default function StrengthSummaryScreen() {
         keyExtractor={(e) => e.key}
         onReorder={({ from, to }) => reorder(from, to)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + spacing.xxxl + (finished ? PRIMARY_BUTTON_HEIGHT + spacing.md : 0),
+        }}
         ListHeaderComponent={
           <View>
             <Text style={styles.day}>
@@ -158,13 +155,7 @@ export default function StrengthSummaryScreen() {
               <View style={styles.stats}>
                 <Stat label="TEMPO" value={formatClock(duration)} />
                 <Stat label="VOLUME" value={`${fmtThousands(volumeKg(s.exercises))} kg`} />
-                <Stat label="SÉRIES" value={prescribed ? `${sets}/${prescribedSets}` : String(sets)} />
-                <Stat
-                  label="RPE"
-                  value={s.rpe != null ? String(s.rpe) : '—'}
-                  onPress={student ? undefined : () => setEditRpe(true)}
-                />
-                <Stat label="CARGA" value={s.load != null ? String(Math.round(s.load)) : '—'} last />
+                <Stat label="SÉRIES" value={prescribed ? `${sets}/${prescribedSets}` : String(sets)} last />
               </View>
             </View>
           </View>
@@ -184,7 +175,13 @@ export default function StrengthSummaryScreen() {
           />
         )}
       />
-      <RpeSheet visible={editRpe} initial={s.rpe} action="Salvar" onSave={saveRpe} onClose={() => setEditRpe(false)} />
+      {finished ? (
+        <View style={[builderStyles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Pressable style={({ pressed }) => [builderStyles.cta, pressed && { opacity: 0.7 }]} onPress={leave}>
+            <Text style={builderStyles.ctaText}>Concluir</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
