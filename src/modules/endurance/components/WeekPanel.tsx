@@ -194,6 +194,12 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
     const max = Math.max(...bars.map((b) => Math.max(b.done, b.planned ?? 0)), 1);
 
     const extraDone = (data?.extra ?? []).filter((e) => e.done);
+    // Força no TEMPO planejado: duração estimada pelos exercícios.
+    for (const e of data?.extra ?? []) {
+      if (!e.plannedS) continue;
+      pSeconds += e.plannedS;
+      pSecondsEst = true;
+    }
 
     return {
       bars,
