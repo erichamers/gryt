@@ -141,7 +141,8 @@ function Spotlight({ step, scroll, rect: rawRect, text, index, total, onNext }: 
       // Sobe o alvo só o bastante para o balão caber embaixo, sem tirar o topo do alvo da tela.
       if (below > rect.y - insets.top) return;
       scrolled.current = step;
-      tourScroll(scroll, below);
+      // Folga de 4 pt: sem ela o arredondamento deixa o balão sem caber por pouco e ele cai no pé da tela, sem seta.
+      tourScroll(scroll, below + 4);
       return;
     }
     scrolled.current = step;
