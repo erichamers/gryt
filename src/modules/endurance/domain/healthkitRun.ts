@@ -1,3 +1,5 @@
+import { computeBestEfforts, type TrackPoint } from './bestEfforts';
+
 // Converte uma corrida lida do Apple Saúde (HealthKit) ou do Health Connect (Android) numa linha da tabela activities,
 // no mesmo formato que o garmin-webhook grava (laps, trajeto, resumo).
 
@@ -151,7 +153,21 @@ export function toActivityRow(run: HkRun, source: 'healthkit' | 'health_connect'
     device_name: run.deviceName,
     laps: computeKmLaps(run),
     route: simplifyRoute(run.route),
+    best_efforts: computeBestEfforts(trackPoints(run), 'samples'),
   };
+}
+
+/** Pontos (tempo rodando, distância acumulada) a partir das amostras de distância, sem as pausas. */
+function trackPoints(run: HkRun): TrackPoint[] {
+  const dist = [...run.distance].sort((x, y) => x.start - y.start);
+  const pts: TrackPoint[] = [{ t: 0, d: 0 }];
+  let acc = 0;
+  for (const s of dist) {
+    if (s.value <= 0) continue;
+    acc += s.value;
+    pts.push({ t: (s.end - run.start) / 1000 - pausedS(run.pauses, run.start, s.end), d: acc });
+  }
+  return pts;
 }
 
 /** Duas atividades são a mesma corrida se começam com até 3 minutos de diferença. */

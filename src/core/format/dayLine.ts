@@ -24,3 +24,10 @@ export function formatDayText(day: string): string {
   const date = new Date(y, m - 1, d);
   return `${WEEKDAYS_TEXT[date.getDay()]}, ${d} de ${MONTHS_TEXT[m - 1]}`;
 }
+
+/** Dia curto em lista: "13 DEZ", ano só quando não é o atual ("21 SET 2025"). */
+export function formatShortDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const year = y !== new Date().getFullYear() ? ` ${y}` : '';
+  return `${String(d).padStart(2, '0')} ${MONTHS[m - 1]}${year}`;
+}

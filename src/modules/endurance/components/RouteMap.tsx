@@ -8,7 +8,8 @@ import { themedStyles } from '../../../core/theme/themedStyles';
 const isAndroid = Platform.OS === 'android';
 
 // Trajeto sobre o mapa escuro: Apple Maps no iOS, Google Maps com estilo escuro no Android.
-export default function RouteMap({ route }: { route: [number, number][] }) {
+// highlight: trecho pintado de laranja por cima (ex.: o trecho do recorde).
+export default function RouteMap({ route, highlight }: { route: [number, number][]; highlight?: [number, number][] }) {
   const ref = useRef<MapView>(null);
   const [width, setWidth] = useState(0);
   if (route.length < 2) return null;
@@ -60,6 +61,15 @@ export default function RouteMap({ route }: { route: [number, number][] }) {
         {/* No claro a linha neon ganha um contorno preto por baixo, para aparecer no mapa claro. */}
         {isLight() && <Polyline coordinates={coords} strokeColor={colors.text} strokeWidth={7} lineJoin="round" lineCap="round" />}
         <Polyline coordinates={coords} strokeColor={colors.primary} strokeWidth={4} lineJoin="round" lineCap="round" />
+        {highlight && highlight.length >= 2 && (
+          <Polyline
+            coordinates={highlight.map(([latitude, longitude]) => ({ latitude, longitude }))}
+            strokeColor={colors.highlight}
+            strokeWidth={5}
+            lineJoin="round"
+            lineCap="round"
+          />
+        )}
         <Marker coordinate={coords[coords.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
           <View style={[styles.dot, styles.end]} />
         </Marker>

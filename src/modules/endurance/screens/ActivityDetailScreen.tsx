@@ -24,6 +24,11 @@ import TableRow from '../../../core/components/TableRow';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import RpTags from '../components/RpTags';
+import { useRecords } from '../data/records';
+import { RECORD_LABEL } from '../domain/bestEfforts';
+import { formatImprovement, formatRecordTime, formatSegment } from '../domain/records';
+import { routeSegment } from '../domain/route';
 
 // Resumo de uma sessão: métricas principais, laps e relógio.
 export default function ActivityDetailScreen() {
@@ -34,6 +39,9 @@ export default function ActivityDetailScreen() {
   const [failed, setFailed] = useState(false);
   // Dica de primeira vez: na primeira corrida aberta, mostra o compartilhar.
   const shareHint = useFirstTimeHint('activity-share', !!activity && !student);
+  // Recordes que esta corrida bateu (só do próprio atleta).
+  const records = useRecords();
+  const rps = (!student && records?.byActivity[id]) || [];
 
   useEffect(() => {
     (student ? fetchStudentActivity(student.id, id) : fetchActivity(id))
@@ -112,6 +120,7 @@ export default function ActivityDetailScreen() {
             {formatDayLine(activityDayKey(activity.startTime, activity.utcOffsetS), formatActivityTime(activity.startTime, activity.utcOffsetS))}
           </Text>
           <Text style={styles.title}>{activity.name ?? 'Corrida'}</Text>
+          <RpTags distances={rps.map((r) => r.distance)} style={styles.tags} />
 
           <View style={styles.hero}>
             <Text style={[styles.heroValue, !activity.distanceM && styles.heroEmpty]}>
@@ -120,7 +129,32 @@ export default function ActivityDetailScreen() {
             <Text style={styles.heroUnit}>km</Text>
           </View>
 
-          <RouteMap route={activity.route} />
+          <RouteMap
+            route={activity.route}
+            highlight={
+              rps.length && activity.distanceM
+                ? routeSegment(activity.route, rps[0].mark.effort.from / activity.distanceM, rps[0].mark.effort.to / activity.distanceM)
+                : undefined
+            }
+          />
+
+          {rps.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>RECORDES</Text>
+              {rps.map(({ distance, mark }, i) => (
+                <View key={distance} style={[styles.rpRow, i > 0 && styles.rpBorder]}>
+                  <Text style={styles.rpDist}>{RECORD_LABEL[distance]}</Text>
+                  <Text style={styles.rpTime}>{formatRecordTime(mark.effort.s)}</Text>
+                  <View style={styles.rpWhere}>
+                    <Text style={styles.rpGain}>
+                      {mark.previousS !== null ? formatImprovement(mark.previousS, mark.effort.s) : '1ª MARCA'}
+                    </Text>
+                    <Text style={styles.rpSeg}>{formatSegment(mark.effort.from, mark.effort.to)}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
 
           <View style={styles.grid}>
             <Stat label="TEMPO" value={formatDuration(activity.durationS)} />
@@ -192,6 +226,14 @@ const styles = themedStyles(() => ({
   empty: { ...typography.small, color: colors.textSubtle, textAlign: 'center', marginTop: spacing.xxxl },
   day: headings.dayLine,
   title: headings.screenTitle,
+  tags: { marginTop: spacing.sm },
+  rpRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm },
+  rpBorder: { borderTopWidth: 0.5, borderTopColor: colors.border },
+  rpDist: { fontFamily: 'BebasNeue_400Regular', fontSize: 22, letterSpacing: 1, color: colors.highlightText, width: 50 },
+  rpTime: { fontFamily: mono, fontSize: 18, color: colors.highlightText },
+  rpWhere: { marginLeft: 'auto', alignItems: 'flex-end' },
+  rpGain: { fontFamily: mono, fontSize: 12, color: colors.textMuted, letterSpacing: 0.5 },
+  rpSeg: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, letterSpacing: 0.5, marginTop: 2 },
   hero: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.lg, marginBottom: spacing.xl },
   heroValue: { fontFamily: mono, fontSize: 56, color: colors.primaryText },
   heroEmpty: { color: colors.textSubtle },
