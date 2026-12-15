@@ -1,6 +1,7 @@
 import AthleteProfileCard from './AthleteProfileCard';
 import DeletedActivitiesCard from './DeletedActivitiesCard';
 import IntegrationsRow from './IntegrationsRow';
+import RecordsCard from './RecordsCard';
 import { TourTarget } from '../../../core/tour/tour';
 import { spacing } from '../../../core/theme';
 
@@ -12,6 +13,7 @@ export default function EnduranceProfileSections() {
       <TourTarget id="profile-thresholds" trimBottom={spacing.xxxl}>
         <AthleteProfileCard />
       </TourTarget>
+      <RecordsCard />
       <TourTarget id="profile-watch" trimBottom={spacing.xxxl}>
         <IntegrationsRow />
       </TourTarget>

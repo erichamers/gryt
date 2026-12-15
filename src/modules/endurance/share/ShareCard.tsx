@@ -8,13 +8,18 @@ import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../dom
 import { projectRoute, toSvgPoints } from '../domain/route';
 import { CurveLayout, ReceiptLayout, SealLayout, SeriesLayout, StructureLayout, TitleLayout, ZonesLayout } from './NewLayouts';
 import { activeSteps, type ShareExtras } from './shareData';
+import RpStamp from './RpStamp';
+import type { RecordDistance } from '../domain/bestEfforts';
 
 // Artes de compartilhamento de uma corrida. Tudo é desenhado numa largura de referência de 360
 // e escalado por `u`, para a prévia e a imagem final terem a mesma proporção.
 // Todos têm fundo transparente, para virar adesivo no Stories: rótulos verdes, números brancos e sombra
 // em tudo para destacar sobre a foto.
 
-export type ShareLayout = 'title' | 'route' | 'structure' | 'series' | 'stats' | 'laps' | 'curve' | 'zones' | 'seal' | 'receipt';
+/** rp-<metros>: só o carimbo de um recorde batido na corrida (um por recorde). */
+export type ShareLayout =
+  | 'title' | 'route' | 'structure' | 'series' | 'stats' | 'laps' | 'curve' | 'zones' | 'seal' | 'receipt'
+  | `rp-${number}`;
 
 const SHARE_LAYOUTS: ShareLayout[] = ['title', 'route', 'structure', 'series', 'stats', 'laps', 'curve', 'zones', 'seal', 'receipt'];
 
@@ -23,7 +28,8 @@ const SHARE_LAYOUTS: ShareLayout[] = ['title', 'route', 'structure', 'series', '
  * não há Título; Estrutura e Séries só com o treino agendado casado com os laps; Curva e Zonas pedem o .FIT.
  */
 export function availableLayouts(a: ActivityDetail, x: ShareExtras): ShareLayout[] {
-  return SHARE_LAYOUTS.filter((k) => {
+  const stamps = (x.rps ?? []).map((r) => `rp-${r.distance}` as ShareLayout);
+  return [...SHARE_LAYOUTS.filter((k) => {
     if (k === 'route') return a.route.length >= 2;
     if (k === 'laps') return shareLaps(a).length >= 2;
     if (k === 'title') return !!x.name;
@@ -32,7 +38,7 @@ export function availableLayouts(a: ActivityDetail, x: ShareExtras): ShareLayout
     if (k === 'curve') return !!x.advanced && x.advanced.series.filter((p) => p.speed).length >= 10;
     if (k === 'zones') return !!x.hrZones && x.hrZones.length > 0;
     return true;
-  });
+  }), ...stamps];
 }
 
 type Props = { activity: ActivityDetail; extras: ShareExtras; layout: ShareLayout; width: number };
@@ -63,6 +69,10 @@ const ShareCard = forwardRef<View, Props>(function ShareCard({ activity, extras,
   const u = width / 360;
   const p = { a: activity, u, width };
   const n = { ...p, x: extras };
+  if (layout.startsWith('rp-')) {
+    const rp = extras.rps?.find((r) => `rp-${r.distance}` === layout);
+    if (rp) return <RpStamp ref={ref} distance={rp.distance} seconds={rp.seconds} width={width} />;
+  }
   if (layout === 'title') return <TitleLayout ref={ref} {...n} />;
   if (layout === 'structure') return <StructureLayout ref={ref} {...n} />;
   if (layout === 'series') return <SeriesLayout ref={ref} {...n} />;

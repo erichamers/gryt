@@ -10,6 +10,7 @@ import { hrZones } from '../domain/zones';
 import type { EnduranceStackParamList } from '../navigation/types';
 import ShareCard, { availableLayouts } from '../share/ShareCard';
 import { buildExtras, type ShareExtras } from '../share/shareData';
+import { refreshRecords } from '../data/records';
 
 /** Início e fim (ISO, UTC) de um dia local com folga de um dia para cada lado; o filtro fino é por activityDayKey. */
 function dayWindow(day: string): { from: string; to: string } {
@@ -34,11 +35,12 @@ export default function ActivityShareScreen() {
       const activity = await fetchActivity(id);
       const day = activityDayKey(activity.startTime, activity.utcOffsetS);
       const win = dayWindow(day);
-      const [planned, runs, prof, adv] = await Promise.allSettled([
+      const [planned, runs, prof, adv, recs] = await Promise.allSettled([
         fetchPlannedBetween(day, day),
         fetchActivitiesBetween(win.from, win.to),
         fetchAthleteProfile(),
         activity.fitPath ? fetchAdvancedData(activity.fitPath) : Promise.resolve(null),
+        refreshRecords(),
       ]);
       let mine = null;
       if (planned.status === 'fulfilled' && runs.status === 'fulfilled') {
@@ -55,6 +57,9 @@ export default function ActivityShareScreen() {
         adv.status === 'fulfilled' ? adv.value : null,
         zr && 'zones' in zr ? zr.zones : null,
       );
+      // Um carimbo para cada recorde batido nesta corrida (no fim da grade).
+      const rps = recs.status === 'fulfilled' ? recs.value.byActivity[activity.id] ?? [] : [];
+      extras.rps = rps.map((r) => ({ distance: r.distance, seconds: r.mark.effort.s }));
       setData({ activity, extras });
     })().catch((e) => console.warn('compartilhar: carregar falhou', e));
   }, [id]);

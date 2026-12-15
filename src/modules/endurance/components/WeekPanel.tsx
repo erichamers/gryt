@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, View, type ViewToken } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { fetchActivitiesBetween, type ActivitySummary } from '../data/activities';
 import { fetchPlannedBetween, type PlannedWorkout } from '../data/workouts';
-import { withManualDone } from '../domain/done';
+import { completion, pairDone, withManualDone } from '../domain/done';
 import { activityDayKey, daysRange, keyOf, MONTH_NAMES, weekOf, WEEKDAY_LABELS, type DayKey } from '../domain/calendar';
 import { formatDuration, formatKm } from '../domain/format';
 import { totals, type Context } from '../domain/workout';
@@ -11,8 +11,9 @@ import { themedStyles } from '../../../core/theme/themedStyles';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 
 // Painel SEMANA da Home: desliza entre semanas. Feito x planejado (km, tempo, treinos);
-// barras: planejado do dia em contorno, feito cheio por cima. Sessões de outros módulos (força)
-// somam no TEMPO e nos TREINOS; KM e barras são só corrida.
+// barras: planejado do dia em contorno; o cheio é quanto do treino foi cumprido, pela métrica
+// de cada etapa (tempo ou distância), não pelos km estimados. Dia sem treino: km corridos.
+// Sessões de outros módulos (força) somam no TEMPO e nos TREINOS; KM e barras são só corrida.
 
 const PAST_WEEKS = 104;
 const FUTURE_WEEKS = 52;
@@ -63,7 +64,7 @@ export default function WeekPanel({ today, ctx, reloadKey, onDayPress }: Props) 
     const { from, to } = daysRange(days);
     try {
       const [activities, planned, extra] = await Promise.all([
-        fetchActivitiesBetween(from, to),
+        fetchActivitiesBetween(from, to, { withLaps: true }),
         fetchPlannedBetween(days[0], days[6]).catch((e) => {
           console.warn('fetchPlannedBetween falhou', e);
           return [] as PlannedWorkout[];
@@ -156,11 +157,11 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
     for (const a of withManualDone(data?.activities ?? [], data?.planned ?? [], ctx)) (runs[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
     const weekRuns = days.flatMap((d) => runs[d] ?? []);
 
-    const plannedMeters: Record<DayKey, number> = {};
     let pMeters = 0;
     let pSeconds = 0;
     let pMetersEst = false;
     let pSecondsEst = false;
+    const plannedByDay: Record<DayKey, { p: PlannedWorkout; m: number }[]> = {};
     for (const p of data?.planned ?? []) {
       const t = totals(p.workout.steps, ctx);
       if (t.hasMeters) pMeters += t.meters;
@@ -168,18 +169,37 @@ const WeekCard = memo(function WeekCard({ monday, today, data, ctx, onDayPress }
       if (t.hasSeconds) pSeconds += t.seconds;
       if (t.secondsEstimated) pSecondsEst = true;
       const m = t.hasMeters ? t.meters : t.hasSeconds ? (t.seconds / FALLBACK_PACE_S) * 1000 : 0;
-      plannedMeters[p.day] = (plannedMeters[p.day] ?? 0) + m;
+      (plannedByDay[p.day] ??= []).push({ p, m });
     }
+    const realByDay: Record<DayKey, ActivitySummary[]> = {};
+    for (const a of data?.activities ?? []) (realByDay[activityDayKey(a.startTime, a.utcOffsetS)] ??= []).push(a);
 
-    // Cada dia: planejado em contorno e feito cheio por cima (o feito pode passar do planejado).
-    const bars = days.map((d) => ({
-      ran: (runs[d] ?? []).length > 0,
-      done: (runs[d] ?? []).reduce((s, a) => s + (a.distanceM ?? 0), 0),
-      planned: plannedMeters[d],
-    }));
+    // Cada dia: planejado em contorno. Treino feito enche o contorno na proporção do que foi cumprido
+    // (tudo cumprido = cheio); corrida fora do planejado soma seus km por cima.
+    const bars = days.map((d) => {
+      const list = plannedByDay[d] ?? [];
+      const real = realByDay[d] ?? [];
+      const { doneBy, loose } = pairDone(list.map((x) => x.p), real);
+      let done = loose.reduce((s, a) => s + (a.distanceM ?? 0), 0);
+      for (const { p, m } of list) {
+        const run = doneBy[p.id];
+        done += m * (run ? completion(p.workout.steps, run, ctx) : p.doneAt ? 1 : 0);
+      }
+      return {
+        ran: real.length > 0 || list.some((x) => x.p.doneAt),
+        done,
+        planned: list.length ? list.reduce((s, x) => s + x.m, 0) : undefined,
+      };
+    });
     const max = Math.max(...bars.map((b) => Math.max(b.done, b.planned ?? 0)), 1);
 
     const extraDone = (data?.extra ?? []).filter((e) => e.done);
+    // Força no TEMPO planejado: duração estimada pelos exercícios.
+    for (const e of data?.extra ?? []) {
+      if (!e.plannedS) continue;
+      pSeconds += e.plannedS;
+      pSecondsEst = true;
+    }
 
     return {
       bars,

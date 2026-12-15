@@ -15,7 +15,7 @@ export type LibrarySlot = {
 /**
  * Sessão de outro módulo num dia: feita (com a carga, mesma escala da corrida) ou só agendada.
  * heavyLegs: treino pesado de pernas (pernas cansadas por 48 h a partir de endedAt).
- * durationS: duração da sessão feita (entra no TEMPO da semana).
+ * durationS: duração da sessão feita (entra no TEMPO da semana); plannedS: duração estimada (TEMPO planejado).
  */
 export type DayEntry = {
   id: string;
@@ -25,6 +25,7 @@ export type DayEntry = {
   heavyLegs?: boolean;
   endedAt?: string | null;
   durationS?: number | null;
+  plannedS?: number;
 };
 
 // Com student: o treinador olhando e agendando no calendário de um aluno.
