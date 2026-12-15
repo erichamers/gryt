@@ -13,6 +13,7 @@ import {
   type ZoneMethods,
 } from '../data/athleteProfile';
 import TrainingZonesCard from './TrainingZonesCard';
+import { TourTarget } from '../../../core/tour/tour';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
@@ -21,7 +22,13 @@ import { themedStyles } from '../../../core/theme/themedStyles';
 export default function AthleteProfileCard({
   studentId,
   onDirtyChange,
-}: { studentId?: string; onDirtyChange?: (dirty: boolean) => void } = {}) {
+  tourId,
+}: {
+  studentId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Passo do tour que destaca só o card dos limiares (sem as zonas embaixo). */
+  tourId?: string;
+} = {}) {
   const [maxHr, setMaxHr] = useState('');
   const [thresholdHr, setThresholdHr] = useState('');
   const [thresholdPace, setThresholdPace] = useState('');
@@ -148,6 +155,7 @@ export default function AthleteProfileCard({
 
   return (
     <>
+      <TourTarget id={tourId ?? 'athlete-profile'} trimBottom={spacing.xxxl}>
       <View style={styles.card}>
         <Text style={styles.cardLabel}>PERFIL DO ATLETA</Text>
         {loading ? (
@@ -194,6 +202,7 @@ export default function AthleteProfileCard({
           </>
         )}
       </View>
+      </TourTarget>
       {!loading && (
         <TrainingZonesCard
           inputs={liveInputs}

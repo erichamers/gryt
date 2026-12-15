@@ -8,7 +8,7 @@ import { colors, headings, spacing } from '../../../core/theme';
 import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
-import { TourTarget, useTourState } from '../../../core/tour/tour';
+import { TourTarget, useTourScroll, useTourState } from '../../../core/tour/tour';
 import { fetchWorkouts } from '../data/workouts';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
@@ -26,6 +26,7 @@ export default function WorkoutLibraryScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const ctx = useTrainingContext();
+  const tourScroll = useTourScroll('library');
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,11 +75,12 @@ export default function WorkoutLibraryScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
+        {...tourScroll}
         contentContainerStyle={{ paddingTop: spacing.lg, paddingBottom: spacing.xxxl }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryText} />}
       >
-        <TourTarget id="library-add">
+        <TourTarget id="library-add" trimBottom={spacing.lg}>
         <View style={styles.header}>
           <Text style={styles.title}>TREINOS</Text>
           <Pressable

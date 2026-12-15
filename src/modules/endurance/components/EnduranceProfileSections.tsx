@@ -10,9 +10,7 @@ export default function EnduranceProfileSections() {
   return (
     <>
       {/* Últimos passos do tour: limiares e relógios e apps. */}
-      <TourTarget id="profile-thresholds" trimBottom={spacing.xxxl}>
-        <AthleteProfileCard />
-      </TourTarget>
+      <AthleteProfileCard tourId="profile-thresholds" />
       <RecordsCard />
       <TourTarget id="profile-watch" trimBottom={spacing.xxxl}>
         <IntegrationsRow />

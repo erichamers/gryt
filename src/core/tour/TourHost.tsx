@@ -159,7 +159,7 @@ function Spotlight({ step, scroll, rect, text, index, total, onNext }: Spotlight
   }
   const bubbleLeft = spacing.screenHorizontal;
   const bubbleW = W - bubbleLeft * 2;
-  const arrowX = hole ? Math.min(Math.max(hole.x + hole.w / 2 - bubbleLeft - 7, 20), bubbleW - 34) : 0;
+  const arrowX = hole ? Math.min(Math.max(hole.x + hole.w / 2 - bubbleLeft - 7, 20), bubbleW - 24) : 0;
   const showBubble = !!bubbleH && (!!hole || gaveUp);
 
   return (
