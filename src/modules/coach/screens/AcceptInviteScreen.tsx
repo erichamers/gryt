@@ -92,7 +92,7 @@ export default function AcceptInviteScreen() {
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 120 },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag, alignSelf: 'center', marginLeft: 0 },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
   bottom: { position: 'absolute', left: spacing.screenHorizontal, right: spacing.screenHorizontal, bottom: 0 },
 }));

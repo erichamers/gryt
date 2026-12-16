@@ -10,13 +10,15 @@ export default function InviteLinkHandler() {
   const navigation = useNavigation<any>();
   useEffect(() => {
     let gotLink = false;
+    // Logo depois do login a pilha ainda está montando e o navigate se perde: abre no próximo ciclo.
+    const open = (code: string) => setTimeout(() => navigation.navigate('CoachInvite', { code }), 0);
     const stop = onInvite((code) => {
       gotLink = true;
-      navigation.navigate('CoachInvite', { code });
+      open(code);
     });
     claimDeferredInvite()
       .then((code) => {
-        if (code && !gotLink) navigation.navigate('CoachInvite', { code });
+        if (code && !gotLink) open(code);
       })
       .catch((e) => console.warn('claimDeferredInvite falhou', e));
     return stop;
