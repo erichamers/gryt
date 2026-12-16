@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 
 // Vínculo treinador–aluno (tabelas coach_*, funções no banco em supabase/migrations/*_coach.sql).
@@ -119,4 +121,51 @@ export function inviteCodeFrom(url: string | null): string | null {
   if (!url) return null;
   const m = /gryt\.com\.br\/c\/?\?([A-Z0-9]{6})/i.exec(url) ?? /:\/\/convite\/([A-Z0-9]{6})/i.exec(url);
   return m ? m[1].toUpperCase() : null;
+}
+
+// ---------- Convite chegando ao app ----------
+
+// O link de convite pode chegar com o app no login (as abas, que abrem a tela Aceitar, ainda não existem).
+// captureInviteLinks (no App, desde a abertura) guarda o código até alguém ouvir com onInvite.
+let pendingInvite: string | null = null;
+let inviteListener: ((code: string) => void) | null = null;
+let capturing = false;
+
+function receiveInvite(url: string | null) {
+  const code = inviteCodeFrom(url);
+  if (!code) return;
+  if (inviteListener) inviteListener(code);
+  else pendingInvite = code;
+}
+
+/** Começa a ouvir links de convite. Chamar uma vez, na abertura do app, antes do login. */
+export function captureInviteLinks(): void {
+  if (capturing) return;
+  capturing = true;
+  Linking.getInitialURL().then(receiveInvite).catch(() => {});
+  Linking.addEventListener('url', (e) => receiveInvite(e.url));
+}
+
+/** Recebe os convites (o guardado antes do login e os próximos). Devolve a função que para de ouvir. */
+export function onInvite(fn: (code: string) => void): () => void {
+  inviteListener = fn;
+  if (pendingInvite) {
+    const code = pendingInvite;
+    pendingInvite = null;
+    fn(code);
+  }
+  return () => {
+    if (inviteListener === fn) inviteListener = null;
+  };
+}
+
+const DEFERRED_KEY = 'gryt.coachInviteClaimed';
+
+/** Convite aberto no navegador antes de instalar o app (mesma rede, últimas 2 horas). Consulta uma vez por instalação. */
+export async function claimDeferredInvite(): Promise<string | null> {
+  if (await AsyncStorage.getItem(DEFERRED_KEY)) return null;
+  const { data, error } = await supabase.functions.invoke<{ code: string | null }>('coach-invite', { body: { claim: true } });
+  if (error) throw error;
+  await AsyncStorage.setItem(DEFERRED_KEY, '1');
+  return data?.code ?? null;
 }

@@ -15,6 +15,10 @@ import { SchemeTransition } from './src/core/theme/SchemeTransition';
 import { supabase } from './src/core/supabase';
 import { Session } from '@supabase/supabase-js';
 import LoginScreen from './src/core/auth/LoginScreen';
+import { captureInviteLinks } from './src/core/coach';
+
+// Link de convite de treinador que chegar antes do login fica guardado até as abas abrirem.
+captureInviteLinks();
 
 export default function App() {
   const [fontsLoaded] = useFonts({
