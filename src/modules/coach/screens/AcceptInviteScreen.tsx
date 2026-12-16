@@ -7,7 +7,7 @@ import { BackButton } from '../../../core/components/BackButton';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { acceptInvite, fetchInvite, fetchMyCoach, type Person } from '../../../core/coach';
 import { supabase } from '../../../core/supabase';
-import Avatar from '../components/Avatar';
+import Avatar from '../../../core/components/Avatar';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Aluno abriu o link de convite: quem é o treinador e o botão Aceitar.

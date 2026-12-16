@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
-import { colors } from '../../../core/theme';
-import { themedStyles } from '../../../core/theme/themedStyles';
+import { colors } from '../theme';
+import { themedStyles } from '../theme/themedStyles';
 
 // Foto (ou iniciais) com contorno verde, como no Perfil.
 export default function Avatar({ name, url, size = 44 }: { name: string; url: string | null; size?: number }) {

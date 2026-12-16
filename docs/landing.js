@@ -57,6 +57,14 @@
     });
   });
 
+  // iPhone/iPad: os botões do topo e do hero levam direto para a App Store.
+  if (document.documentElement.classList.contains('ios')) {
+    document.querySelectorAll('.top a[href="#beta"], .hero a[href="#beta"]').forEach(function (a) {
+      a.href = 'https://apps.apple.com/br/app/id6773316020';
+      a.textContent = 'Baixar o app';
+    });
+  }
+
   // Botões que levam ao formulário: rola até ele e já deixa o e-mail pronto pra digitar.
   document.querySelectorAll('a[href="#beta"]').forEach(function (a) {
     a.addEventListener('click', function () {

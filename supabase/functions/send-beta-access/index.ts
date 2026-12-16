@@ -3,14 +3,15 @@
 // Protegida pelo header x-admin-key = secret BETA_ADMIN_KEY. Não é chamada pelo app.
 // Templates: .html nesta pasta; depois de editar, regerar templates.ts.
 //
-// POST { "platform": "ios" | "android" | "novidades-1.5.0-ios" | "novidades-1.5.0-android", "to": ["a@gmail.com", ...] }
+// POST { "platform": "ios" | "android" | "novidades-1.5.0-ios" | "novidades-1.5.0-android" | "android-gmail", "to": ["a@gmail.com", ...] }
 
-import { ANDROID, IOS, NOVIDADES_150_ANDROID, NOVIDADES_150_IOS } from './templates.ts';
+import { ANDROID, ANDROID_GMAIL, IOS, NOVIDADES_150_ANDROID, NOVIDADES_150_IOS } from './templates.ts';
 
 const BETA = 'O Gryt está liberado';
 const NOVIDADES_150 = 'Gryt 1.5.0: o que mudou';
 const TEMPLATES: Record<string, { html: string; subject: string }> = {
   ios: { html: IOS, subject: BETA },
+  'android-gmail': { html: ANDROID_GMAIL, subject: 'Gryt no Android: falta o seu Gmail' },
   android: { html: ANDROID, subject: BETA },
   'novidades-1.5.0-ios': { html: NOVIDADES_150_IOS, subject: NOVIDADES_150 },
   'novidades-1.5.0-android': { html: NOVIDADES_150_ANDROID, subject: NOVIDADES_150 },
