@@ -205,3 +205,9 @@ section.block{padding:120px 0}
   .app-step{padding:10px 12px;gap:10px}
   .app-step p{font-size:14px}
 }
+
+/* iPhone/iPad: App Store no lugar da lista de espera */
+.ios-only{display:none}
+.ios .ios-only{display:block}
+.ios .not-ios{display:none}
+.beta .btn.store{font-size:15px;padding:20px 36px;margin-top:8px}
