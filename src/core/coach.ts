@@ -6,9 +6,25 @@ import { supabase } from './supabase';
 // e as telas do treinador abertas para um aluno.
 
 /** Aluno aberto pelo treinador. Telas e dados de corrida e força recebem isto para agir no calendário dele. */
-export type StudentRef = { id: string; name: string };
+export type StudentRef = {
+  id: string;
+  /** Apelido dado pelo treinador ou, sem apelido, o nome da conta. */
+  name: string;
+  avatarUrl?: string | null;
+  /** Nome da conta do aluno (placeholder do apelido). */
+  accountName?: string;
+  nickname?: string | null;
+};
 
-export type Person = { id: string; name: string; avatarUrl: string | null; since: string };
+export type Person = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  since: string;
+  /** Só na lista de alunos: nome da conta e apelido dado pelo treinador. */
+  accountName?: string;
+  nickname?: string | null;
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPerson = (id: string, r: any): Person => ({
@@ -16,6 +32,8 @@ const toPerson = (id: string, r: any): Person => ({
   name: r.name ?? '',
   avatarUrl: r.avatar_url ?? null,
   since: r.since ?? '',
+  accountName: r.account_name ?? undefined,
+  nickname: r.nickname ?? null,
 });
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
@@ -81,6 +99,12 @@ export async function fetchStudents(): Promise<Person[]> {
   if (error) throw error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map((r) => toPerson(r.student_id, r));
+}
+
+/** Apelido do aluno, visto só pelo treinador. Vazio volta ao nome da conta. */
+export async function setStudentNickname(studentId: string, nickname: string): Promise<void> {
+  const { error } = await supabase.rpc('coach_set_nickname', { p_student: studentId, p_nickname: nickname });
+  if (error) throw error;
 }
 
 /** Link de convite do treinador (o mesmo para todos os alunos). */
