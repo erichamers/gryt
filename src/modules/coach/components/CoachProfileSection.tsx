@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchMyCoach, type Person } from '../../../core/coach';
-import Avatar from './Avatar';
+import Avatar from '../../../core/components/Avatar';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 // Perfil do aluno: card TREINADOR (só com treinador). Toque abre o treinador (onde fica Sair do treinador).

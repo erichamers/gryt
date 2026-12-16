@@ -49,7 +49,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
 
   const shown = useMemo(() => {
     const q = normalize(query.trim());
-    return (students ?? []).filter((s) => !q || normalize(s.name).includes(q));
+    return (students ?? []).filter((s) => !q || normalize(s.name).includes(q) || normalize(s.accountName ?? '').includes(q));
   }, [students, query]);
 
   const closeInvite = useCallback(() => setInviting(false), []);
@@ -107,7 +107,9 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
             <Card
               key={`${s.id}-${reloadKey}`}
               student={s}
-              onPress={() => navigation.navigate('StudentCalendar', { student: { id: s.id, name: s.name } })}
+              onPress={() => navigation.navigate('StudentCalendar', {
+                  student: { id: s.id, name: s.name, avatarUrl: s.avatarUrl, accountName: s.accountName, nickname: s.nickname },
+                })}
             />
           ))
         )}
