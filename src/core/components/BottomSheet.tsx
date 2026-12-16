@@ -196,7 +196,7 @@ export function BottomSheet({
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
               // Android (edge-to-edge): a janela não encolhe com o teclado dentro do Modal; sobe a folha à mão.
-              style={[styles.fill, { paddingTop: insets.top + spacing.md, paddingBottom: androidKeyboard }]}
+              style={[styles.fill, { paddingTop: insets.top + spacing.md, paddingBottom: androidKeyboard ? androidKeyboard + insets.bottom : 0 }]}
             >
               {body}
             </KeyboardAvoidingView>
@@ -209,7 +209,7 @@ export function BottomSheet({
   );
 }
 
-/** Altura do teclado no Android (0 no iOS, onde o KeyboardAvoidingView resolve). */
+/** Altura do teclado no Android, sem a barra de navegação (0 no iOS, onde o KeyboardAvoidingView resolve). */
 function useAndroidKeyboardHeight(active: boolean | undefined): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
