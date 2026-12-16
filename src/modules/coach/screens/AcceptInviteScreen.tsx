@@ -19,6 +19,7 @@ export default function AcceptInviteScreen() {
   const { code } = useRoute<any>().params as { code: string };
   const [coach, setCoach] = useState<Person | null>(null);
   const [already, setAlready] = useState(false);
+  const [current, setCurrent] = useState<Person | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function AcceptInviteScreen() {
         if (!c || c.id === me.data.user?.id) throw new Error('convite inválido');
         setCoach(c);
         setAlready(mine?.id === c.id);
+        setCurrent(mine);
       })
       .catch((e) => {
         console.warn('fetchInvite falhou', e);
@@ -34,6 +36,15 @@ export default function AcceptInviteScreen() {
         navigation.goBack();
       });
   }, [code, navigation]);
+
+  // Já tem outro treinador: confirma a troca antes.
+  function onAccept() {
+    if (!current || current.id === coach?.id) return void accept();
+    Alert.alert('Trocar de treinador?', `Você sai do treinador ${current.name}.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Trocar', onPress: () => void accept() },
+    ]);
+  }
 
   async function accept() {
     setSaving(true);
@@ -64,7 +75,7 @@ export default function AcceptInviteScreen() {
           <Pressable
             style={({ pressed }) => [primaryButtonStyle, (saving || already) && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={saving || already}
-            onPress={accept}
+            onPress={onAccept}
           >
             {saving ? (
               <ActivityIndicator color={colors.onPrimary} />
@@ -81,7 +92,7 @@ export default function AcceptInviteScreen() {
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 120 },
-  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag },
+  label: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 3, color: colors.primaryText, marginTop: spacing.xl, ...labelTag, alignSelf: 'center', marginLeft: 0 },
   name: { ...headings.screenTitle, textAlign: 'center', marginTop: spacing.xs },
   bottom: { position: 'absolute', left: spacing.screenHorizontal, right: spacing.screenHorizontal, bottom: 0 },
 }));
