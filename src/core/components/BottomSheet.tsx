@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView, type GestureType } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -156,6 +156,8 @@ export function BottomSheet({
     opacity: interpolate(translateY.value, [0, Math.max(sheetH.value, 1)], [1, 0], 'clamp'),
   }));
 
+  const androidKeyboard = useAndroidKeyboardHeight(avoidKeyboard && mounted);
+
   if (!mounted) return null;
 
   const ctx: Ctx = { translateY, scrollY, scrollRef, hasScroll, makePan };
@@ -193,7 +195,8 @@ export function BottomSheet({
           {avoidKeyboard ? (
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={[styles.fill, { paddingTop: insets.top + spacing.md }]}
+              // Android (edge-to-edge): a janela não encolhe com o teclado dentro do Modal; sobe a folha à mão.
+              style={[styles.fill, { paddingTop: insets.top + spacing.md, paddingBottom: androidKeyboard }]}
             >
               {body}
             </KeyboardAvoidingView>
@@ -204,6 +207,24 @@ export function BottomSheet({
       </SheetContext.Provider>
     </Modal>
   );
+}
+
+/** Altura do teclado no Android (0 no iOS, onde o KeyboardAvoidingView resolve). */
+function useAndroidKeyboardHeight(active: boolean | undefined): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !active) {
+      setHeight(0);
+      return;
+    }
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [active]);
+  return height;
 }
 
 /** Arrasta a folha a partir deste trecho (com dragOnlyFromTop). */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, Pressable, Text, TextInput } from 'react-native';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
@@ -30,10 +30,18 @@ export function NameSheet({
   const [text, setText] = useState(value);
   const [busy, setBusy] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
+  const input = useRef<TextInput>(null);
 
   useEffect(() => {
     if (visible) setText(value);
   }, [visible, value]);
+
+  // autoFocus não abre o teclado no Android enquanto a folha anima: foca depois que ela sobe.
+  useEffect(() => {
+    if (!visible) return;
+    const t = setTimeout(() => input.current?.focus(), 320);
+    return () => clearTimeout(t);
+  }, [visible]);
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true));
@@ -64,6 +72,7 @@ export function NameSheet({
     <BottomSheet visible={visible} onClose={onClose} avoidKeyboard style={keyboard && { paddingBottom: spacing.md }}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={input}
         style={styles.input}
         value={text}
         onChangeText={setText}
@@ -72,7 +81,6 @@ export function NameSheet({
         maxLength={NAME_MAX}
         autoCapitalize="words"
         autoCorrect={false}
-        autoFocus
         returnKeyType="done"
         onSubmitEditing={save}
         selectionColor={colors.primaryText}
