@@ -13,6 +13,8 @@ import { onBugReported } from '../feedback/bugReport';
 import { holdSchemeFade, isSchemeSwitching } from '../theme/switcher';
 import { themedStyles } from '../theme/themedStyles';
 import { DangerButton } from '../components/DangerButton';
+import { NameSheet } from '../components/NameSheet';
+import { Ionicons } from '@expo/vector-icons';
 
 // Posição da rolagem do Perfil, para a troca de tema não jogar de volta ao topo.
 let lastOffset = 0;
@@ -22,16 +24,18 @@ let lastOffset = 0;
 export default function ProfileScreen({ children }: { children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [account, setAccount] = useState<Account | null>(null);
+  const [editingName, setEditingName] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       const u = data.user;
       if (!u) return;
-      // Login com Google: nome e foto vêm do user_metadata.
+      // Login com Google: nome e foto vêm do user_metadata. O nome editado fica em display_name
+      // (o Google regrava full_name a cada login).
       const meta = u.user_metadata ?? {};
       setAccount({
         email: u.email ?? null,
-        name: meta.full_name ?? meta.name ?? null,
+        name: meta.display_name?.trim() || meta.full_name || meta.name || null,
         avatarUrl: meta.avatar_url ?? meta.picture ?? null,
       });
     });
@@ -84,7 +88,20 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
       <View style={styles.header}>
         <Avatar name={account?.name ?? account?.email ?? null} url={account?.avatarUrl ?? null} />
         <View style={styles.headerText}>
-          {account?.name && <Text style={styles.name} numberOfLines={1}>{account.name}</Text>}
+          <Pressable
+            style={({ pressed }) => [styles.nameRow, pressed && { opacity: 0.7 }]}
+            onPress={() => setEditingName(true)}
+            disabled={!account}
+            hitSlop={8}
+            accessibilityLabel="Editar nome"
+          >
+            {account?.name ? (
+              <Text style={styles.name} numberOfLines={1}>
+                {account.name}
+              </Text>
+            ) : null}
+            <Ionicons name="pencil" size={15} color={colors.textMuted} style={styles.pencil} />
+          </Pressable>
           <Text style={styles.email} numberOfLines={1}>{account?.email ?? '—'}</Text>
         </View>
       </View>
@@ -105,6 +122,20 @@ export default function ProfileScreen({ children }: { children?: ReactNode }) {
       <Text style={styles.version}>{versionLabel()}</Text>
       </ScrollView>
       {sentToast}
+      <NameSheet
+        visible={editingName}
+        label="NOME"
+        value={account?.name ?? ''}
+        onClose={() => setEditingName(false)}
+        onSave={async (name) => {
+          const { error } = await supabase.auth.updateUser({ data: { display_name: name } });
+          if (error) {
+            Alert.alert('Não foi possível salvar o nome.');
+            throw error;
+          }
+          setAccount((a) => (a ? { ...a, name } : a));
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -195,7 +226,9 @@ const styles = themedStyles(() => ({
   title: { ...headings.tabTitle, marginBottom: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xxl },
   headerText: { flex: 1, marginLeft: spacing.lg },
-  name: { ...typography.sectionTitle, color: colors.text, marginBottom: 2 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', marginBottom: 2 },
+  name: { ...typography.sectionTitle, color: colors.text, flexShrink: 1 },
+  pencil: { marginLeft: spacing.sm },
   email: { ...typography.small, color: colors.textMuted },
   avatar: {
     width: AVATAR_SIZE,

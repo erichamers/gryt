@@ -18,7 +18,9 @@ import { fetchPlannedBetween, fetchWorkouts, scheduleWorkoutOnDays, type Planned
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import { BackButton } from '../../../core/components/BackButton';
-import { useCoachLabel } from '../../../core/coach';
+import { setStudentNickname, useCoachLabel } from '../../../core/coach';
+import Avatar from '../../../core/components/Avatar';
+import { NameSheet } from '../../../core/components/NameSheet';
 import LoadCard from '../components/LoadCard';
 import { computeLoad, loadWindowStart, tiredLegs } from '../domain/load';
 import { formatPace } from '../data/athleteProfile';
@@ -255,6 +257,21 @@ export default function CalendarScreen() {
     }
   }
 
+  const [editingNickname, setEditingNickname] = useState(false);
+  const saveNickname = async (nickname: string) => {
+    if (!student) return;
+    try {
+      await setStudentNickname(student.id, nickname);
+    } catch (e) {
+      Alert.alert('Não foi possível salvar o apelido.');
+      throw e;
+    }
+    // As telas abertas daqui (limiares, montadores) recebem o aluno com o nome novo.
+    navigation.setParams({
+      student: { ...student, nickname: nickname || null, name: nickname || student.accountName || student.name },
+    });
+  };
+
   const studentLoadSummary = useMemo(
     () =>
       student && studentLoad && studentCtx
@@ -279,9 +296,20 @@ export default function CalendarScreen() {
       >
         {student ? (
           <>
-            <Text style={styles.studentName} numberOfLines={2}>
-              {student.name.toUpperCase()}
-            </Text>
+            <View style={styles.studentHeader}>
+              <Avatar name={student.name} url={student.avatarUrl ?? null} size={72} />
+              <Pressable
+                style={({ pressed }) => [styles.studentNameRow, pressed && { opacity: 0.7 }]}
+                onPress={() => setEditingNickname(true)}
+                hitSlop={8}
+                accessibilityLabel="Editar apelido"
+              >
+                <Text style={styles.studentName} numberOfLines={2}>
+                  {student.name.toUpperCase()}
+                </Text>
+                <Ionicons name="pencil" size={18} color={colors.textMuted} style={styles.pencil} />
+              </Pressable>
+            </View>
             <LoadCard load={studentLoadSummary} tiredLegs={!!studentLoad && tiredLegs(studentLoad.extra, today)} />
             <Pressable
               style={({ pressed }) => [styles.thresholds, pressed && { opacity: 0.7 }]}
@@ -374,6 +402,17 @@ export default function CalendarScreen() {
           ))
         )}
       </ScrollView>
+      {student && (
+        <NameSheet
+          visible={editingNickname}
+          label="APELIDO"
+          value={student.nickname ?? ''}
+          placeholder={student.accountName ?? student.name}
+          allowEmpty
+          onClose={() => setEditingNickname(false)}
+          onSave={saveNickname}
+        />
+      )}
       <WorkoutPickerSheet
         visible={picking}
         title={formatDayLine(selected)}
@@ -416,7 +455,10 @@ function Threshold({ value, label }: { value: number | string | null | undefined
 }
 
 const styles = themedStyles(() => ({
-  studentName: { ...headings.screenTitle, marginBottom: spacing.lg },
+  studentHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.lg },
+  studentNameRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  studentName: { ...headings.screenTitle, flexShrink: 1 },
+  pencil: { marginLeft: spacing.sm },
   thresholds: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.xl },
   cardLabel: { fontFamily: 'DMMono_400Regular', fontSize: 13, letterSpacing: 2, color: colors.primaryText, marginBottom: spacing.md, ...labelTag },
   thresholdRow: { flexDirection: 'row' },

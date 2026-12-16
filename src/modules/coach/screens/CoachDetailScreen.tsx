@@ -6,7 +6,7 @@ import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import { BackButton } from '../../../core/components/BackButton';
 import { fetchMyCoach, leaveCoach, type Person } from '../../../core/coach';
 import { formatDayLine } from '../../../core/format/dayLine';
-import Avatar from '../components/Avatar';
+import Avatar from '../../../core/components/Avatar';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
 
