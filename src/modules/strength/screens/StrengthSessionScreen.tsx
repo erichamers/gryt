@@ -200,6 +200,16 @@ export default function StrengthSessionScreen() {
     update({ exercises });
   }
 
+  // Tira a série e o planejado dela (os placeholders das seguintes sobem junto).
+  function removeSet(key: string, index: number) {
+    const cur = getCurrent()!;
+    const drop = <T,>(xs: T[]) => xs.filter((_, j) => j !== index);
+    update({
+      exercises: cur.exercises.map((x) => (x.key === key && x.sets.length > 1 ? { ...x, sets: drop(x.sets) } : x)),
+      plan: cur.plan.map((x) => (x.key === key ? { ...x, sets: drop(x.sets) } : x)),
+    });
+  }
+
   function swapExercise(it: WorkoutExercise) {
     Keyboard.dismiss();
     swapping.current = it.key;
@@ -342,6 +352,7 @@ export default function StrengthSessionScreen() {
             planned={planOf(item.key)}
             previous={previousSets(item.exerciseId, history, s.id)}
             onSetDone={(i) => onSetDone(item, i)}
+            onRemoveSet={(i) => removeSet(item.key, i)}
           />
         )}
         ListFooterComponent={

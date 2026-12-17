@@ -25,6 +25,7 @@ type Props = {
   planned?: SetEntry[];
   previous?: SetEntry[];
   onSetDone?: (index: number) => void;
+  onRemoveSet?: (index: number) => void;
 };
 
 /** Resumo do planejado: "4 × 6 · 90 KG" (reps e peso da primeira série). */
@@ -101,6 +102,7 @@ export default function ExerciseCard(p: Props) {
             previous={p.previous}
             onChange={(sets) => p.onChange({ ...p.item, sets })}
             onDone={p.onSetDone}
+            onRemove={p.onRemoveSet}
           />
           <Pressable
             onPress={addSet}

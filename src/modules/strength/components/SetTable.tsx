@@ -15,12 +15,14 @@ type Props = {
   planned?: SetEntry[];
   previous?: SetEntry[];
   onDone?: (index: number) => void;
+  /** Treinando: tirar a série (também tira o planejado dela). */
+  onRemove?: (index: number) => void;
 };
 
 const mono = 'DMMono_400Regular';
 
 // Tabela de séries com peso e repetições digitáveis.
-export default function SetTable({ sets, onChange, mode, planned, previous, onDone }: Props) {
+export default function SetTable({ sets, onChange, mode, planned, previous, onDone, onRemove }: Props) {
   const live = mode === 'live';
   // ANTERIOR: treinando, e também montando quando há histórico (treinador montando para o aluno).
   const showPrev = live || !!previous;
@@ -47,6 +49,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
         <Text style={[styles.th, styles.colIn]}>KG</Text>
         <Text style={[styles.th, styles.colIn]}>REPS</Text>
         <View style={styles.colAct} />
+        {live && onRemove ? <View style={styles.colX} /> : null}
       </View>
       {sets.map((s, i) => {
         const plan = planned?.[i];
@@ -118,6 +121,13 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 </Pressable>
               )}
             </View>
+            {live && onRemove ? (
+              <View style={styles.colX}>
+                <Pressable hitSlop={8} onPress={() => onRemove(i)} disabled={sets.length <= 1}>
+                  <Ionicons name="close" size={16} color={sets.length <= 1 ? colors.textHint : colors.textSubtle} />
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         );
       })}
@@ -134,6 +144,7 @@ const styles = themedStyles(() => ({
   colPrev: { flex: 1.2 },
   colIn: { flex: 1, alignItems: 'center' },
   colAct: { width: 44, alignItems: 'center' },
+  colX: { width: 22, alignItems: 'flex-end' },
   input: {
     width: 72,
     height: 36,
