@@ -21,6 +21,8 @@ import {
   deleteStrengthWorkout,
   deleteStudentSession,
   fetchSession,
+  movePlannedSession,
+  moveStudentSession,
   fetchStudentSessions,
   saveStudentSession,
   fetchStrengthWorkout,
@@ -40,6 +42,7 @@ import ActionToast, { type ToastMessage } from '../../../core/components/ActionT
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { OutlineButton } from '../../../core/components/OutlineButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -82,6 +85,8 @@ export default function StrengthBuilderScreen() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [plannedStatus, setPlannedStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
   // Rascunho da importação: abre preenchido e salva de volta no rascunho (a revisão agenda tudo junto).
@@ -122,6 +127,7 @@ export default function StrengthBuilderScreen() {
           setName(s.name);
           setItems(s.exercises);
           setPlannedDay(s.day);
+          setPlannedStatus(s.status);
           setTemplateId(s.workoutId);
         }
       })
@@ -292,6 +298,31 @@ export default function StrengthBuilderScreen() {
       });
     } catch {
       Alert.alert('Não foi possível agendar o treino.');
+    }
+  }
+
+  // Reagendar: muda só o dia da sessão agendada (alterações não salvas continuam na tela).
+  async function moveTo(days: string[]) {
+    const day = days[0];
+    if (!plannedId || !day) return;
+    try {
+      if (student) await moveStudentSession(student.id, plannedId, day);
+      else await movePlannedSession(plannedId, day);
+      track('reschedule_done', { module: 'strength', coach: !!student, from: plannedDay, to: day });
+      setPlannedDay(day);
+      setMoving(false);
+      setToast({
+        text: `Movido para ${formatDayText(day)}`,
+        action: 'Ver',
+        onAction: () =>
+          student
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (navigation as any).popTo('StudentCalendar', { student, day })
+            : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (navigation as any).popTo('Tabs', { screen: 'CalendarTab', params: { screen: 'Calendar', params: { day } } }),
+      });
+    } catch {
+      Alert.alert('Não foi possível reagendar o treino.');
     }
   }
 
@@ -489,8 +520,21 @@ export default function StrengthBuilderScreen() {
               >
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
+              {!importKey && plannedId && plannedDay && plannedStatus === 'planned' ? (
+                <OutlineButton
+                  label="Reagendar"
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setMoving(true);
+                  }}
+                />
+              ) : null}
               {importKey ? null : plannedId ? (
-                <DangerButton label="Excluir" onPress={removeFromDay} />
+                <DangerButton
+                  label="Excluir"
+                  onPress={removeFromDay}
+                  style={plannedStatus === 'planned' ? { marginTop: 10 } : undefined}
+                />
               ) : id ? (
                 <DangerButton label="Excluir treino" onPress={remove} />
               ) : null}
@@ -521,6 +565,15 @@ export default function StrengthBuilderScreen() {
             </Pressable>
           </View>
         </View>
+      ) : null}
+      {plannedDay ? (
+        <ScheduleSheet
+          visible={moving}
+          name={name.trim() || 'Treino de força'}
+          moveFrom={plannedDay}
+          onClose={() => setMoving(false)}
+          onConfirm={moveTo}
+        />
       ) : null}
       <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
       <ScheduleSheet

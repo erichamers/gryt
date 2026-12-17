@@ -18,6 +18,7 @@ import {
   setPlannedDone,
   unscheduleWorkout,
   updatePlanned,
+  movePlanned,
 } from '../data/workouts';
 import {
   defaultRepeat,
@@ -40,7 +41,7 @@ import {
 } from '../domain/workout';
 import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
-import { deleteStudentPlanned, fetchStudentActivity, fetchStudentEndurance, saveStudentPlanned } from '../data/student';
+import { deleteStudentPlanned, fetchStudentActivity, fetchStudentEndurance, moveStudentPlanned, saveStudentPlanned } from '../data/student';
 import type { ActivityDetail } from '../data/activities';
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -50,6 +51,7 @@ import ActionToast, { type ToastMessage } from '../../../core/components/ActionT
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { OutlineButton } from '../../../core/components/OutlineButton';
 import { track } from '../../../core/analytics';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -89,6 +91,7 @@ export default function WorkoutBuilderScreen() {
   const [done, setDone] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
@@ -372,6 +375,34 @@ export default function WorkoutBuilderScreen() {
     }
   }
 
+  // Reagendar: muda só o dia da cópia agendada (alterações não salvas continuam na tela).
+  async function moveTo(days: DayKey[]) {
+    const day = days[0];
+    if (!plannedId || !day) return;
+    try {
+      if (student) await moveStudentPlanned(student, plannedId, day, ctx);
+      else await movePlanned(plannedId, day);
+      track('reschedule_done', { module: 'endurance', coach: !!student, from: plannedDay, to: day });
+      setPlannedDay(day);
+      setMoving(false);
+      setToast({
+        text: `Movido para ${formatDayText(day)}`,
+        action: 'Ver',
+        onAction: () => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (student) (navigation as any).popTo('StudentCalendar', { student, day });
+          else {
+            navigation.popToTop();
+            navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day } });
+          }
+        },
+      });
+    } catch (e) {
+      console.warn('movePlanned falhou', e);
+      Alert.alert('Não foi possível reagendar o treino.');
+    }
+  }
+
   async function toggleDone() {
     if (!plannedId) return;
     const next = !done;
@@ -535,11 +566,25 @@ export default function WorkoutBuilderScreen() {
               <Text style={[styles.doneText, done && styles.doneTextOn]}>{done ? '✓ Feito' : 'Marcar como feito'}</Text>
             </Pressable>
           ) : null}
+          {plannedId && plannedDay && !done && !activity ? (
+            <OutlineButton
+              label="Reagendar"
+              onPress={() => {
+                nameRef.current?.blur();
+                setMoving(true);
+              }}
+              style={plannedDay <= todayKey() && !student ? styles.deleteAfterDone : undefined}
+            />
+          ) : null}
           {plannedId ? (
             <DangerButton
               label="Excluir"
               onPress={removeFromDay}
-              style={plannedDay && plannedDay <= todayKey() ? styles.deleteAfterDone : undefined}
+              style={
+                (plannedDay && plannedDay <= todayKey() && !student) || (plannedDay && !done && !activity)
+                  ? styles.deleteAfterDone
+                  : undefined
+              }
             />
           ) : (
             id && (
@@ -572,6 +617,15 @@ export default function WorkoutBuilderScreen() {
         onClose={() => setScheduling(false)}
         onConfirm={scheduleOn}
       />
+      {plannedDay ? (
+        <ScheduleSheet
+          visible={moving}
+          name={name.trim() || 'Novo treino'}
+          moveFrom={plannedDay}
+          onClose={() => setMoving(false)}
+          onConfirm={moveTo}
+        />
+      ) : null}
 
       <StepEditorSheet
         step={editing?.step ?? null}

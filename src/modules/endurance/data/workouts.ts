@@ -112,6 +112,19 @@ export async function updatePlanned(id: string, w: { name: string; steps: Workou
   void syncPlannedToAppleWatch([toPlanned(data)]);
 }
 
+/** Muda o dia da cópia agendada (reagendar) e manda de novo ao relógio, que troca a anterior pelo mesmo id. */
+export async function movePlanned(id: string, day: DayKey): Promise<void> {
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .update({ day, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select(PLANNED_COLUMNS)
+    .single();
+  if (error) throw error;
+  void syncPlannedToGarmin([toPlanned(data)]);
+  void syncPlannedToAppleWatch([toPlanned(data)]);
+}
+
 /** Marca (ou desmarca) o treino agendado como feito, sem corrida do relógio. */
 export async function setPlannedDone(id: string, done: boolean): Promise<void> {
   const { error } = await supabase
