@@ -9,6 +9,12 @@ import { BottomSheet } from './BottomSheet';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // semana começa na segunda
 
+const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** "21 dez" (com ano se não for o atual). */
+const shortDay = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return `${d} ${MONTHS_SHORT[m - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ''}`;
+};
 const pad = (n: number) => String(n).padStart(2, '0');
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -38,11 +44,14 @@ type Props = {
   onConfirm: (days: string[]) => Promise<void>;
   /** Um dia só: tocar outro dia troca a escolha. */
   single?: boolean;
+  /** Reagendar: dia em que o treino está hoje (contorno cinza, não se escolhe). Troca os textos para mover. */
+  moveFrom?: string;
 };
 
 // Agendar um treino da biblioteca em um ou mais dias (corrida e força). Folha de baixo no padrão do app.
-export default function ScheduleSheet({ visible, name, onClose, onConfirm, single }: Props) {
+export default function ScheduleSheet({ visible, name, onClose, onConfirm, single, moveFrom }: Props) {
   const today = keyOf(new Date());
+  const ev = moveFrom ? 'reschedule' : 'schedule';
   const [view, setView] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [days, setDays] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,7 +60,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
 
   useEffect(() => {
     if (!visible) return;
-    track('schedule_open');
+    track(`${ev}_open`);
     const d = new Date();
     setView({ year: d.getFullYear(), month: d.getMonth() });
     setDays([]);
@@ -68,15 +77,15 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
   }
 
   function toggle(key: string) {
-    if (!days.length) track('schedule_pick_day');
-    if (single) setDays((prev) => (prev.includes(key) ? [] : [key]));
+    if (!days.length) track(`${ev}_pick_day`);
+    if (single || moveFrom) setDays((prev) => (prev.includes(key) ? [] : [key]));
     else setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
   }
 
   async function confirm() {
     if (!days.length || busy) return;
     setBusy(true);
-    track('schedule_confirm', { days: days.length });
+    track(`${ev}_confirm`, { days: days.length });
     try {
       await onConfirm(days);
     } finally {
@@ -88,11 +97,11 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
     <BottomSheet
       visible={visible}
       onClose={() => {
-        track('schedule_close', { picked: days.length });
+        track(`${ev}_close`, { picked: days.length });
         onClose();
       }}
     >
-      <Text style={styles.label}>AGENDAR</Text>
+      <Text style={styles.label}>{moveFrom ? 'REAGENDAR' : 'AGENDAR'}</Text>
       <Text style={styles.name} numberOfLines={1}>
         {name}
       </Text>
@@ -124,20 +133,22 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
                 {week.map((d) => {
                   const past = d.key < today;
                   const on = days.includes(d.key);
+                  const from = d.key === moveFrom;
                   return (
                     <Pressable
                       key={d.key}
-                      disabled={past}
+                      disabled={past || from}
                       onPress={() => toggle(d.key)}
                       style={[styles.cell, { width: cell }]}
                     >
                       {/* key: no Android, pintar a bolinha que já existe sai quadrado; recriada, sai redonda. */}
-                      <View key={on ? 'on' : 'off'} style={[styles.circle, on && styles.circleOn]}>
+                      <View key={on ? 'on' : 'off'} style={[styles.circle, from && styles.circleFrom, on && styles.circleOn]}>
                         <Text
                           style={[
                             styles.day,
                             (!d.inMonth || past) && styles.dayOff,
                             d.key === today && styles.dayToday,
+                            from && styles.dayFrom,
                             on && styles.dayOn,
                           ]}
                         >
@@ -162,7 +173,13 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
           <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={styles.btnText}>
-            {days.length > 1 ? `Agendar ${days.length} dias` : 'Agendar'}
+            {moveFrom
+              ? days.length
+                ? `Mover para ${shortDay(days[0])}`
+                : 'Mover'
+              : days.length > 1
+                ? `Agendar ${days.length} dias`
+                : 'Agendar'}
           </Text>
         )}
       </Pressable>
@@ -192,9 +209,11 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
   },
   circleOn: { backgroundColor: colors.primary },
+  circleFrom: { borderWidth: 1.5, borderColor: colors.textHint },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },
   dayOff: { color: colors.textHint },
   dayToday: { color: colors.primaryText },
+  dayFrom: { color: colors.textSubtle },
   dayOn: { color: colors.onPrimary },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,
