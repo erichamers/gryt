@@ -18,6 +18,16 @@ export type AppleWorkout = {
   blocks: { iterations: number; steps: Interval[] }[];
 };
 
+/**
+ * O WorkoutKit derruba o app (erro fatal no Swift, sem como capturar) com faixa de largura zero,
+ * como FC "136" (136–136) ou pace exato. Valor único vira faixa curta em volta dele.
+ */
+function widen(type: Alert['type'], low: number, high: number): Alert {
+  if (high > low) return { type, low, high };
+  const half = type === 'hr' ? 2 : low * 0.015;
+  return { type, low: low - half, high: low + half };
+}
+
 function step(s: ExportStep): Step {
   const d = s.duration;
   const goal: Goal =
@@ -26,8 +36,8 @@ function step(s: ExportStep): Step {
   const alert: Alert | undefined = !t
     ? undefined
     : t.kind === 'hr'
-      ? { type: 'hr', low: t.low, high: t.high }
-      : { type: 'speed', low: 1000 / t.slow, high: 1000 / t.fast };
+      ? widen('hr', t.low, t.high)
+      : widen('speed', 1000 / t.slow, 1000 / t.fast);
   return { name: s.name, goal, ...(alert ? { alert } : {}) };
 }
 
