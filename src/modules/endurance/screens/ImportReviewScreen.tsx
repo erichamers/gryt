@@ -121,7 +121,7 @@ export default function ImportReviewScreen() {
   const n = chosen.length;
   // Para o aluno tudo vai para o calendário: cada treino marcado precisa de um dia.
   const ready = n > 0 && (!student || allDated);
-  const cta = `${allDated ? 'Agendar' : 'Salvar'} ${n} ${n === 1 ? 'treino' : 'treinos'}`;
+  const cta = `${allDated || student ? 'Agendar' : 'Salvar'} ${n} ${n === 1 ? 'treino' : 'treinos'}`;
 
   function toggle(key: string) {
     setOff((prev) => {
