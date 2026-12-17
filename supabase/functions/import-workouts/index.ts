@@ -182,7 +182,7 @@ Regras gerais:
 - Um item em "workouts" por treino. sport "run" para corrida, "strength" para musculação. Um dia com corrida e musculação vira dois itens com o mesmo dia.
 - Ignore dias de descanso ("off", "folga", "descanso") e treinos que não são corrida nem musculação (bike, natação, aula de yoga).
 - name: nome curto do treino, no máximo 22 caracteres, como o texto chama ou resumindo (ex.: "10×400m forte", "Longão 18 km", "40' leve", "Treino A superior", "Pernas"). Use × para repetições.
-- weekday: o dia da semana que o texto indica (seg=1, ter=2, qua=3, qui=4, sex=5, sáb=6, dom=7). date: só quando o texto traz a data. Sem dia: ambos null.
+- weekday: só quando o texto escreve o dia da semana daquele treino (seg=1, ter=2, qua=3, qui=4, sex=5, sáb=6, dom=7). date: só quando o texto escreve a data. Nunca deduza o dia pelo tipo de treino (longão não é domingo), pela ordem na lista nem pelo dia dos outros treinos: quem define é o atleta depois. Sem dia escrito: ambos null.
 - Corrida: exercises = []. Musculação: blocks = [].
 
 Musculação (exercises, na ordem do texto):

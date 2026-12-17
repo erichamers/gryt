@@ -68,7 +68,8 @@ export default function ImportReviewScreen() {
   // Treinador importando para um aluno: alvos em % pelos limiares do aluno, agenda no calendário dele.
   const [studentCtx, setStudentCtx] = useState<Context | null>(null);
   const ctx = student ? studentCtx ?? ownCtx : ownCtx;
-  // Dia escolhido para treino que veio sem dia (só para o aluno, que não tem biblioteca).
+  // Dia escolhido na revisão para treino que veio sem dia. Na própria conta é opcional (sem dia vai para a
+  // biblioteca); para o aluno, que não tem biblioteca, é obrigatório.
   const [picked, setPicked] = useState<Record<string, DayKey>>({});
   const [picking, setPicking] = useState<Item | null>(null);
   const { importer } = useModuleSlots();
@@ -202,7 +203,7 @@ export default function ImportReviewScreen() {
               }
               style={({ pressed }) => [styles.card, !on && { opacity: 0.45 }, pressed && { opacity: 0.7 }]}
             >
-              {student && !w.day ? (
+              {!w.day ? (
                 <Pressable
                   onPress={() => setPicking(w)}
                   hitSlop={8}
@@ -239,18 +240,16 @@ export default function ImportReviewScreen() {
       >
         {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
-      {student ? (
-        <ScheduleSheet
-          visible={!!picking}
-          name={picking?.name ?? ''}
-          single
-          onClose={() => setPicking(null)}
-          onConfirm={async ([d]) => {
-            if (picking) setPicked((prev) => ({ ...prev, [picking.key]: d as DayKey }));
-            setPicking(null);
-          }}
-        />
-      ) : null}
+      <ScheduleSheet
+        visible={!!picking}
+        name={picking?.name ?? ''}
+        single
+        onClose={() => setPicking(null)}
+        onConfirm={async ([d]) => {
+          if (picking) setPicked((prev) => ({ ...prev, [picking.key]: d as DayKey }));
+          setPicking(null);
+        }}
+      />
     </View>
   );
 }
