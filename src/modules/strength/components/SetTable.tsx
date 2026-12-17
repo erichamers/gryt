@@ -1,4 +1,6 @@
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, View } from 'react-native';
+// TextInput do gesture-handler: deixa o deslize da série começar com o dedo em cima das caixas.
+import { TextInput } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../../core/theme';
