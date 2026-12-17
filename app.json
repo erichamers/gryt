@@ -111,6 +111,7 @@
         {
           "locationWhenInUsePermission": "O Gryt usa sua localização durante o treino para medir distância e pace.",
           "locationAlwaysAndWhenInUsePermission": "O Gryt usa sua localização durante o treino para medir distância e pace, também com a tela bloqueada.",
+          "locationAlwaysPermission": "O Gryt usa sua localização durante o treino para medir distância e pace, também com a tela bloqueada.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
