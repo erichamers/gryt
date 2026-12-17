@@ -10,7 +10,7 @@ import WorkoutChart from '../components/WorkoutChart';
 import { keyOf, todayKey, weekOf, type DayKey } from '../domain/calendar';
 import { formatClock, formatPlannedKm, totals } from '../domain/workout';
 import { getDraft, type ImportedWorkout } from '../data/workoutImport';
-import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
+import { fetchWorkouts, saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
 import { fetchStudentEndurance, saveStudentPlanned } from '../data/student';
 import type { Context } from '../domain/workout';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
@@ -27,6 +27,11 @@ type Item = { key: string; name: string; day: DayKey | null } & (
   | { sport: 'run'; run: ImportedWorkout }
   | { sport: 'strength'; strength: ImportedStrength }
 );
+
+/** Nome + etapas sem os ids: dois treinos iguais dão a mesma assinatura. */
+function signature(name: string, steps: unknown): string {
+  return `${name.trim().toLowerCase()}|${JSON.stringify(steps, (k, v) => (k === 'id' ? undefined : v))}`;
+}
 
 function load(key: string): Item | null {
   const run = getDraft(key);
@@ -137,11 +142,21 @@ export default function ImportReviewScreen() {
     if (!ready || saving) return;
     setSaving(true);
     try {
+      // Para o aluno: cada treino de corrida também fica na biblioteca do treinador (como ao montar à mão),
+      // uma vez só quando se repete (mesmo nome e mesmas etapas).
+      const library = student ? new Set((await fetchWorkouts()).map((x) => signature(x.name, x.steps))) : null;
       for (const w of chosen) {
         const day = dayOf(w);
         if (student) {
           if (w.sport === 'strength') await importer?.save(w.strength, day, student);
-          else await saveStudentPlanned(student, { day: day!, name: w.name, steps: w.run.steps }, ctx);
+          else {
+            const sig = signature(w.name, w.run.steps);
+            if (!library!.has(sig)) {
+              await saveWorkout({ name: w.name, steps: w.run.steps });
+              library!.add(sig);
+            }
+            await saveStudentPlanned(student, { day: day!, name: w.name, steps: w.run.steps }, ctx);
+          }
         } else if (w.sport === 'strength') await importer?.save(w.strength, day);
         else if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.run.steps }, [day]);
         else await saveWorkout({ name: w.name, steps: w.run.steps });
