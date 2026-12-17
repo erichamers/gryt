@@ -51,7 +51,6 @@ import ActionToast, { type ToastMessage } from '../../../core/components/ActionT
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
-import { OutlineButton } from '../../../core/components/OutlineButton';
 import { track } from '../../../core/analytics';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -447,10 +446,21 @@ export default function WorkoutBuilderScreen() {
           showsVerticalScrollIndicator={false}
         >
           {plannedDay ?? params?.day ? (
-            <Text style={styles.day}>
-              {formatDayLine((plannedDay ?? params?.day)!)}
-              {student ? ` · ${student.name.toUpperCase()}` : ''}
-            </Text>
+            // Treino agendado ainda não feito: tocar na data abre o Reagendar.
+            <Pressable
+              disabled={!plannedId || !plannedDay || done || !!activity}
+              onPress={() => {
+                nameRef.current?.blur();
+                setMoving(true);
+              }}
+              style={({ pressed }) => [styles.dayPress, pressed && { opacity: 0.7 }]}
+              hitSlop={8}
+            >
+              <Text style={styles.day}>
+                {formatDayLine((plannedDay ?? params?.day)!)}
+                {student ? ` · ${student.name.toUpperCase()}` : ''}
+              </Text>
+            </Pressable>
           ) : null}
           <TextInput
             ref={nameRef}
@@ -566,25 +576,11 @@ export default function WorkoutBuilderScreen() {
               <Text style={[styles.doneText, done && styles.doneTextOn]}>{done ? '✓ Feito' : 'Marcar como feito'}</Text>
             </Pressable>
           ) : null}
-          {plannedId && plannedDay && !done && !activity ? (
-            <OutlineButton
-              label="Reagendar"
-              onPress={() => {
-                nameRef.current?.blur();
-                setMoving(true);
-              }}
-              style={plannedDay <= todayKey() && !student ? styles.deleteAfterDone : undefined}
-            />
-          ) : null}
           {plannedId ? (
             <DangerButton
               label="Excluir"
               onPress={removeFromDay}
-              style={
-                (plannedDay && plannedDay <= todayKey() && !student) || (plannedDay && !done && !activity)
-                  ? styles.deleteAfterDone
-                  : undefined
-              }
+              style={plannedDay && plannedDay <= todayKey() ? styles.deleteAfterDone : undefined}
             />
           ) : (
             id && (
@@ -901,6 +897,7 @@ const styles = themedStyles(() => ({
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
   day: headings.dayLine,
+  dayPress: { alignSelf: 'flex-start' },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
   doneBtnOn: { borderColor: colors.primaryBorder },

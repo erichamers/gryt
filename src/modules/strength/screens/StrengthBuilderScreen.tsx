@@ -42,7 +42,6 @@ import ActionToast, { type ToastMessage } from '../../../core/components/ActionT
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
-import { OutlineButton } from '../../../core/components/OutlineButton';
 
 type Nav = NativeStackNavigationProp<StrengthStackParamList, 'StrengthBuilder'>;
 type Route = RouteProp<StrengthStackParamList, 'StrengthBuilder'>;
@@ -433,10 +432,21 @@ export default function StrengthBuilderScreen() {
           ListHeaderComponent={
             <View>
               {(plannedDay ?? params?.day) ? (
-                <Text style={styles.day}>
-                  {formatDayLine((plannedDay ?? params?.day)!)}
-                  {student ? ` · ${student.name.toUpperCase()}` : ''}
-                </Text>
+                // Sessão agendada ainda não feita: tocar na data abre o Reagendar.
+                <Pressable
+                  disabled={!plannedId || !plannedDay || plannedStatus !== 'planned' || !!importKey}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setMoving(true);
+                  }}
+                  style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.7 }]}
+                  hitSlop={8}
+                >
+                  <Text style={styles.day}>
+                    {formatDayLine((plannedDay ?? params?.day)!)}
+                    {student ? ` · ${student.name.toUpperCase()}` : ''}
+                  </Text>
+                </Pressable>
               ) : null}
               <TextInput
                 ref={nameRef}
@@ -520,21 +530,8 @@ export default function StrengthBuilderScreen() {
               >
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
-              {!importKey && plannedId && plannedDay && plannedStatus === 'planned' ? (
-                <OutlineButton
-                  label="Reagendar"
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setMoving(true);
-                  }}
-                />
-              ) : null}
               {importKey ? null : plannedId ? (
-                <DangerButton
-                  label="Excluir"
-                  onPress={removeFromDay}
-                  style={plannedStatus === 'planned' ? { marginTop: 10 } : undefined}
-                />
+                <DangerButton label="Excluir" onPress={removeFromDay} />
               ) : id ? (
                 <DangerButton label="Excluir treino" onPress={remove} />
               ) : null}
