@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../../../core/theme';
 import ExerciseCard from '../components/ExerciseCard';
 import ExerciseViewer from '../components/ExerciseViewer';
+import RestWheel from '../components/RestWheel';
 // getCurrent: lê sempre o estado mais novo (evita fechar sobre uma versão velha da sessão).
 import {
   getActive as getCurrent,
@@ -44,6 +45,7 @@ export default function StrengthSessionScreen() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [history, setHistory] = useState<StrengthSession[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [restFor, setRestFor] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [finishing, setFinishing] = useState(false);
   const opened = useRef(false);
@@ -154,6 +156,7 @@ export default function StrengthSessionScreen() {
   }
 
   const elapsed = s.startedAt ? (now - Date.parse(s.startedAt)) / 1000 : 0;
+  const restItem = restFor ? s.exercises.find((x) => x.key === restFor) : undefined;
   const planOf = (key: string) => s.plan.find((p) => p.key === key)?.sets;
 
   function changeItem(it: WorkoutExercise) {
@@ -166,7 +169,7 @@ export default function StrengthSessionScreen() {
     const cur = getCurrent()!;
     const fresh = cur.exercises.find((x) => x.key === it.key)!;
     const restEndsAt = Date.now() + it.restS * 1000;
-    update({ restEndsAt, restTotalS: it.restS });
+    update({ restEndsAt, restTotalS: it.restS, restKey: it.key });
     // Exercício completo: fecha e abre o próximo ainda não terminado.
     const sets = fresh.sets.map((x, j) => (j === index ? { ...x, done: true } : x));
     if (sets.every((x) => x.done)) {
@@ -175,6 +178,36 @@ export default function StrengthSessionScreen() {
       const next = [...list.slice(i + 1), ...list.slice(0, i)].find((x) => x.sets.some((y) => !y.done));
       setExpanded(next?.key ?? null);
     }
+  }
+
+  // Descanso do exercício só nesta sessão. Se o descanso dele está correndo, o relógio muda junto
+  // (e com ele o banner e o aviso de fim, que leem restEndsAt).
+  function changeRest(key: string, restS: number) {
+    const cur = getCurrent()!;
+    const it = cur.exercises.find((x) => x.key === key);
+    if (!it || it.restS === restS) return;
+    const exercises = cur.exercises.map((x) => (x.key === key ? { ...x, restS } : x));
+    if (cur.restEndsAt && cur.restKey === key && cur.restEndsAt > Date.now()) {
+      const delta = (restS - it.restS) * 1000;
+      const restEndsAt = cur.restEndsAt + delta;
+      if (restEndsAt <= Date.now()) {
+        update({ exercises, restEndsAt: null });
+      } else {
+        update({ exercises, restEndsAt, restTotalS: Math.max(1, cur.restTotalS + delta / 1000) });
+      }
+      return;
+    }
+    update({ exercises });
+  }
+
+  // Tira a série e o planejado dela (os placeholders das seguintes sobem junto).
+  function removeSet(key: string, index: number) {
+    const cur = getCurrent()!;
+    const drop = <T,>(xs: T[]) => xs.filter((_, j) => j !== index);
+    update({
+      exercises: cur.exercises.map((x) => (x.key === key && x.sets.length > 1 ? { ...x, sets: drop(x.sets) } : x)),
+      plan: cur.plan.map((x) => (x.key === key ? { ...x, sets: drop(x.sets) } : x)),
+    });
   }
 
   function swapExercise(it: WorkoutExercise) {
@@ -291,7 +324,7 @@ export default function StrengthSessionScreen() {
         data={s.exercises}
         keyExtractor={(it) => it.key}
         onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
-        keyboardShouldPersistTaps="always"
+        keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
@@ -312,9 +345,14 @@ export default function StrengthSessionScreen() {
             onRemove={() => removeExercise(item)}
             onSwap={() => swapExercise(item)}
             onThumb={() => setViewing(item.exerciseId)}
+            onRest={() => {
+              Keyboard.dismiss();
+              setRestFor(item.key);
+            }}
             planned={planOf(item.key)}
             previous={previousSets(item.exerciseId, history, s.id)}
             onSetDone={(i) => onSetDone(item, i)}
+            onRemoveSet={(i) => removeSet(item.key, i)}
           />
         )}
         ListFooterComponent={
@@ -362,6 +400,12 @@ export default function StrengthSessionScreen() {
       ) : null}
 
       <ExerciseViewer id={viewing} onClose={() => setViewing(null)} />
+      <RestWheel
+        visible={!!restItem}
+        seconds={restItem?.restS ?? 90}
+        onChange={(sec) => restItem && changeRest(restItem.key, sec)}
+        onClose={() => setRestFor(null)}
+      />
     </View>
   );
 }

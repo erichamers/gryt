@@ -379,7 +379,7 @@ export default function StrengthBuilderScreen() {
           data={items}
           keyExtractor={(it) => it.key}
           onReorder={({ from, to }) => change(reorderItems(items, from, to))}
-          keyboardShouldPersistTaps="always"
+          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
@@ -455,7 +455,7 @@ export default function StrengthBuilderScreen() {
                   <Text style={styles.missingPick}>Escolher</Text>
                 </Pressable>
                 <Pressable onPress={() => removeExercise(item)} style={styles.missingRemove} hitSlop={8}>
-                  <Text style={styles.deleteText}>Remover exercício</Text>
+                  <Text style={styles.deleteText}>Remover</Text>
                 </Pressable>
               </View>
             ) : (
