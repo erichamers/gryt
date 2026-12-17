@@ -20,7 +20,7 @@ const STRENGTH_SLOTS: ModuleSlots = {
   library: {
     label: 'Força',
     List: StrengthLibraryList,
-    onAdd: (navigation) => navigation.navigate('StrengthBuilder', {}),
+    onAdd: (navigation, forStudents) => navigation.navigate('StrengthBuilder', { forStudents }),
   },
   days: {
     fetchDays: fetchStrengthDays,

@@ -72,6 +72,8 @@ export type Workout = {
   steps: WorkoutBlock[];
   updatedAt?: string;
   templateId?: string | null;
+  /** Biblioteca do treinador: treino montado ou importado para um aluno (grupo "Alunos"). */
+  forStudents?: boolean;
 };
 
 /** Nome de uma etapa nova (o usuário troca à vontade). */
@@ -447,7 +449,13 @@ function parseStep(raw: any): WorkoutStep | null {
   if (t && TARGET_TYPES.some((x) => x.id === t.type)) {
     if (t.type === 'hr_zone' || t.type === 'pace_zone') target = { type: t.type, zone: String(t.zone) };
     else if (t.type !== 'open' && Number.isFinite(t.low) && Number.isFinite(t.high))
-      target = { type: t.type, low: Number(t.low), high: Number(t.high) };
+      target = {
+        type: t.type,
+        low: Number(t.low),
+        high: Number(t.high),
+        // "até X" / "a partir de X" (só nos alvos de FC).
+        ...((t.bound === 'max' || t.bound === 'min') && isHrRangeType(t.type) ? { bound: t.bound } : {}),
+      } as StepTarget;
   }
   const name = typeof raw.name === 'string' ? raw.name.slice(0, STEP_NAME_MAX) : '';
   return { id: String(raw.id ?? newId()), kind: 'step', name, duration, target };

@@ -434,6 +434,7 @@ export default function CalendarScreen() {
           navigation.navigate(screens.builder, { day: selected, student });
         }}
         onClose={() => setPicking(false)}
+        forStudent={!!student}
         other={
           other
             ? {
