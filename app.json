@@ -127,7 +127,7 @@
       [
         "react-native-ble-plx",
         {
-          "isBackgroundEnabled": true,
+          "isBackgroundEnabled": false,
           "modes": [
             "central"
           ],
