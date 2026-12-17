@@ -10,13 +10,13 @@ const parseExercises = (v: any): WorkoutExercise[] => (Array.isArray(v) ? v : []
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toWorkout(r: any): StrengthWorkout {
-  return { id: r.id, name: r.name, exercises: parseExercises(r.exercises), updatedAt: r.updated_at };
+  return { id: r.id, name: r.name, exercises: parseExercises(r.exercises), updatedAt: r.updated_at, forStudents: !!r.for_students };
 }
 
 export async function fetchStrengthWorkouts(): Promise<StrengthWorkout[]> {
   const { data, error } = await supabase
     .from('strength_workouts')
-    .select('id, name, exercises, updated_at')
+    .select('id, name, exercises, updated_at, for_students')
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return (data ?? []).map(toWorkout);
@@ -25,7 +25,7 @@ export async function fetchStrengthWorkouts(): Promise<StrengthWorkout[]> {
 export async function fetchStrengthWorkout(id: string): Promise<StrengthWorkout | null> {
   const { data, error } = await supabase
     .from('strength_workouts')
-    .select('id, name, exercises, updated_at')
+    .select('id, name, exercises, updated_at, for_students')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -37,6 +37,8 @@ export async function saveStrengthWorkout(w: {
   id?: string;
   name: string;
   exercises: WorkoutExercise[];
+  /** Só ao criar: grupo "Alunos" da biblioteca do treinador. */
+  forStudents?: boolean;
 }): Promise<string> {
   const row = { name: w.name, exercises: w.exercises, updated_at: new Date().toISOString() };
   if (w.id) {
@@ -44,9 +46,19 @@ export async function saveStrengthWorkout(w: {
     if (error) throw error;
     return w.id;
   }
-  const { data, error } = await supabase.from('strength_workouts').insert(row).select('id').single();
+  const { data, error } = await supabase
+    .from('strength_workouts')
+    .insert({ ...row, for_students: !!w.forStudents })
+    .select('id')
+    .single();
   if (error) throw error;
   return data.id;
+}
+
+/** Move o treino entre "Meus" e "Alunos" (biblioteca do treinador). */
+export async function setStrengthWorkoutForStudents(id: string, forStudents: boolean): Promise<void> {
+  const { error } = await supabase.from('strength_workouts').update({ for_students: forStudents }).eq('id', id);
+  if (error) throw error;
 }
 
 export async function deleteStrengthWorkout(id: string): Promise<void> {

@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts, saveStudentSession, scheduleStrengthWorkout } from '../data/workouts';
 import type { StudentRef } from '../../../core/coach';
+import type { LibraryGroup } from '../../../core/moduleSlots';
 import type { StrengthWorkout } from '../domain/types';
 import StrengthWorkoutCard from './StrengthWorkoutCard';
 import { themedStyles } from '../../../core/theme/themedStyles';
@@ -14,10 +15,13 @@ export default function StrengthPickerList({
   day,
   onPicked,
   student,
+  group,
 }: {
   day: string;
   onPicked: () => void;
   student?: StudentRef;
+  /** Treinador: só os treinos de "Meus" ou de "Alunos". */
+  group: LibraryGroup;
 }) {
   const [list, setList] = useState<StrengthWorkout[] | null>(null);
   // Mesmo treino no mesmo dia reaproveita o id: tentar de novo depois de erro não duplica.
@@ -43,11 +47,12 @@ export default function StrengthPickerList({
     }
   }
 
-  if (list === null) return <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
-  if (list.length === 0) return <Text style={styles.empty}>Nenhum treino salvo.</Text>;
+  const shown = list?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
+  if (shown === null) return <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
+  if (shown.length === 0) return <Text style={styles.empty}>Nenhum treino salvo.</Text>;
   return (
     <View>
-      {list.map((w) => (
+      {shown.map((w) => (
         <StrengthWorkoutCard
           key={w.id}
           name={w.name}

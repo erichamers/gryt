@@ -10,7 +10,6 @@ import WorkoutChart from '../components/WorkoutChart';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { formatDayLine, formatDayText } from '../../../core/format/dayLine';
 import {
-  deleteWorkout,
   fetchPlanned,
   fetchWorkout,
   saveWorkout,
@@ -48,7 +47,6 @@ import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
 import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
-import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
 import { track } from '../../../core/analytics';
@@ -89,7 +87,6 @@ export default function WorkoutBuilderScreen() {
   const [plannedDay, setPlannedDay] = useState<DayKey | null>(null);
   const [done, setDone] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
   const [moving, setMoving] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
@@ -277,14 +274,14 @@ export default function WorkoutBuilderScreen() {
         const day = plannedDay ?? params?.day;
         if (!day) throw new Error('Sem dia');
         // Treino novo montado para o aluno também fica na biblioteca do treinador, como no próprio calendário.
-        if (!plannedId) await saveWorkout({ name: finalName, steps: cleaned });
+        if (!plannedId) await saveWorkout({ name: finalName, steps: cleaned, forStudents: true });
         const p = await saveStudentPlanned(student, { id: plannedId, day, name: finalName, steps: cleaned }, ctx);
         savedId = p.id;
       } else if (plannedId) {
         await updatePlanned(plannedId, { name: finalName, steps: cleaned });
         savedId = plannedId;
       } else {
-        savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
+        savedId = await saveWorkout({ id, name: finalName, steps: cleaned, forStudents: params?.forStudents });
         if (!id && params?.day)
           await scheduleWorkoutOnDays({ templateId: savedId, name: finalName, steps: cleaned }, [params.day]);
         setId(savedId);
@@ -330,49 +327,6 @@ export default function WorkoutBuilderScreen() {
         },
       },
     ]);
-  }
-
-  function remove() {
-    if (!id) return;
-    Alert.alert('Excluir treino?', undefined, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteWorkout(id);
-            leaving.current = true;
-            navigation.goBack();
-          } catch (e) {
-            console.warn('deleteWorkout falhou', e);
-            Alert.alert('Não foi possível excluir o treino.');
-          }
-        },
-      },
-    ]);
-  }
-
-  // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
-  async function scheduleOn(days: DayKey[]) {
-    const templateId = id;
-    if (!templateId) return;
-    try {
-      const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
-      await scheduleWorkoutOnDays({ templateId, name: name.trim() || 'Novo treino', steps: cleaned }, days);
-      setScheduling(false);
-      setToast({
-        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayText(days[0])}`,
-        action: 'Ver',
-        onAction: () => {
-          navigation.popToTop();
-          navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day: days[0] } });
-        },
-      });
-    } catch (e) {
-      console.warn('scheduleWorkoutOnDays falhou', e);
-      Alert.alert('Não foi possível agendar o treino.');
-    }
   }
 
   // Reagendar: muda só o dia da cópia agendada (alterações não salvas continuam na tela).
@@ -423,8 +377,6 @@ export default function WorkoutBuilderScreen() {
   const altered = !!student && !!prescribed && JSON.stringify(prescribed) !== JSON.stringify(blocks) && !dirty.current;
   const kinds = inferKinds(blocks, ctx);
   const canSave = blocks.length > 0 && !saving;
-  // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia e o rascunho importado não.
-  const canSchedule = !plannedId && !keepDraft && !params?.day && blocks.length > 0;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -443,7 +395,7 @@ export default function WorkoutBuilderScreen() {
         <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (canSchedule ? 110 : spacing.xxxl) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
           keyboardShouldPersistTaps="always"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -579,43 +531,18 @@ export default function WorkoutBuilderScreen() {
               <Text style={[styles.doneText, done && styles.doneTextOn]}>{done ? '✓ Feito' : 'Marcar como feito'}</Text>
             </Pressable>
           ) : null}
+          {/* Treino da biblioteca: Agendar, Mover e Excluir ficam no ☰ do card. */}
           {plannedId ? (
             <DangerButton
               label="Excluir"
               onPress={removeFromDay}
               style={plannedDay && plannedDay <= todayKey() ? styles.deleteAfterDone : undefined}
             />
-          ) : (
-            id && (
-              <DangerButton label="Excluir treino" onPress={remove} />
-            )
-          )}
+          ) : null}
         </ScrollView>
       )}
 
-      {canSchedule && !loading ? (
-        <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Pressable
-            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]}
-            disabled={saving}
-            onPress={async () => {
-              nameRef.current?.blur();
-              // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
-              if ((dirty.current || !id) && !(await persist())) return;
-              setScheduling(true);
-            }}
-          >
-            <Text style={styles.ctaText}>Agendar</Text>
-          </Pressable>
-        </View>
-      ) : null}
       <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
-      <ScheduleSheet
-        visible={scheduling}
-        name={name.trim() || 'Novo treino'}
-        onClose={() => setScheduling(false)}
-        onConfirm={scheduleOn}
-      />
       {plannedDay ? (
         <ScheduleSheet
           visible={moving}
@@ -889,16 +816,6 @@ const styles = themedStyles(() => ({
   },
   addText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.text },
   deleteAfterDone: { marginTop: 10 },
-  ctaWrap: {
-    position: 'absolute',
-    left: spacing.screenHorizontal,
-    right: spacing.screenHorizontal,
-    bottom: 0,
-    paddingTop: spacing.md,
-    backgroundColor: colors.background,
-  },
-  cta: primaryButtonStyle,
-  ctaText: primaryButtonText,
   day: headings.dayLine,
   dayPress: { alignSelf: 'flex-start' },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
