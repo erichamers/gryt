@@ -17,7 +17,8 @@ export type LibrarySlot = {
   /** onToast: aviso depois de agendar pelo menu do card (a tela da aba mostra). */
   List: ComponentType<{ group: LibraryGroup; onToast: (t: ToastMessage) => void }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onAdd: (navigation: any) => void;
+  /** forStudents: treino novo vai para o grupo "Alunos" (estava aberto). */
+  onAdd: (navigation: any, forStudents?: boolean) => void;
 };
 
 /**

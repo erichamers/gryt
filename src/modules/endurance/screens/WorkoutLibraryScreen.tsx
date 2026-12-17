@@ -98,7 +98,7 @@ export default function WorkoutLibraryScreen() {
           <Text style={styles.title}>TREINOS</Text>
           <Pressable
             style={styles.plus}
-            onPress={() => (other && showOther ? other.onAdd(navigation) : setAdding(true))}
+            onPress={() => (other && showOther ? other.onAdd(navigation, group) : setAdding(true))}
             hitSlop={8}
           >
             <Ionicons name="add" size={26} color={colors.onPrimary} />
@@ -205,7 +205,7 @@ export default function WorkoutLibraryScreen() {
           label="Novo treino"
           onPress={() => {
             setAdding(false);
-            navigation.navigate('WorkoutBuilder', {});
+            navigation.navigate('WorkoutBuilder', { forStudents: group });
           }}
         />
         <View style={styles.divider} />

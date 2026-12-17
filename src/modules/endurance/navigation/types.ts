@@ -21,6 +21,8 @@ export type EnduranceStackParamList = {
     keepDraft?: boolean;
     student?: StudentRef;
     activityId?: string;
+    /** Treino novo criado com o grupo "Alunos" aberto na biblioteca do treinador. */
+    forStudents?: boolean;
   };
   /** Planos prontos (aba Treinos). */
   Plans: undefined;

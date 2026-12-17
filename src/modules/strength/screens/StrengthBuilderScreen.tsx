@@ -202,7 +202,7 @@ export default function StrengthBuilderScreen() {
         markDirty(false);
         return plannedId;
       }
-      const newId = await saveStrengthWorkout({ id, name: finalName, exercises: items });
+      const newId = await saveStrengthWorkout({ id, name: finalName, exercises: items, forStudents: params?.forStudents });
       // Treino novo criado pelo + de um dia do calendário: também fica agendado nesse dia.
       if (!id && params?.day) {
         await scheduleStrengthWorkout(

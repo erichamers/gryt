@@ -281,7 +281,7 @@ export default function WorkoutBuilderScreen() {
         await updatePlanned(plannedId, { name: finalName, steps: cleaned });
         savedId = plannedId;
       } else {
-        savedId = await saveWorkout({ id, name: finalName, steps: cleaned });
+        savedId = await saveWorkout({ id, name: finalName, steps: cleaned, forStudents: params?.forStudents });
         if (!id && params?.day)
           await scheduleWorkoutOnDays({ templateId: savedId, name: finalName, steps: cleaned }, [params.day]);
         setId(savedId);
