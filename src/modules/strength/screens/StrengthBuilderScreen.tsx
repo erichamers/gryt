@@ -455,7 +455,7 @@ export default function StrengthBuilderScreen() {
                   <Text style={styles.missingPick}>Escolher</Text>
                 </Pressable>
                 <Pressable onPress={() => removeExercise(item)} style={styles.missingRemove} hitSlop={8}>
-                  <Text style={styles.deleteText}>Remover exercício</Text>
+                  <Text style={styles.deleteText}>Remover</Text>
                 </Pressable>
               </View>
             ) : (

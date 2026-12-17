@@ -73,7 +73,12 @@ export default function ExerciseCard(p: Props) {
             </Pressable>
           ) : null}
         </View>
-        {live ? (
+        {live && p.expanded && p.onSwap ? (
+          // Aberto no treino: no lugar do progresso, trocar por outro exercício.
+          <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <Text style={styles.swapText}>Trocar</Text>
+          </Pressable>
+        ) : live ? (
           <Text
             style={[styles.progress, complete && { color: colors.primaryText }, done === 0 && { color: colors.textSubtle }]}
           >
@@ -103,20 +108,13 @@ export default function ExerciseCard(p: Props) {
           >
             <Text style={styles.addSetText}>+</Text>
           </Pressable>
-          {p.onSwap ? (
-            <View style={styles.acts}>
-              <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                <Text style={styles.swapText}>Trocar exercício</Text>
-              </Pressable>
-              <Pressable onPress={p.onRemove} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                <Text style={styles.removeText}>Remover exercício</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
-              <Text style={styles.removeText}>Remover exercício</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={p.onRemove}
+            style={({ pressed }) => [styles.remove, pressed && { opacity: 0.7 }]}
+            hitSlop={8}
+          >
+            <Text style={styles.removeText}>Remover</Text>
+          </Pressable>
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -154,12 +152,6 @@ const styles = themedStyles(() => ({
   addSetText: { fontFamily: 'DMSans_300Light', fontSize: 22, color: colors.textMuted },
   remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
   removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
-  acts: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xs,
-  },
   swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   liveRest: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, alignSelf: 'flex-start' },
   liveRestLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.textSubtle },
