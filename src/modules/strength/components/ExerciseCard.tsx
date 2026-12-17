@@ -90,12 +90,12 @@ export default function ExerciseCard(p: Props) {
             <Pressable onPress={addSet} hitSlop={8}>
               <Text style={styles.addSet}>+ Série</Text>
             </Pressable>
-            {live ? null : (
+            {p.onRest ? (
               <Pressable onPress={p.onRest} style={styles.rest} hitSlop={6}>
                 <Text style={styles.restLabel}>DESCANSO</Text>
                 <Text style={styles.restValue}>{formatClock(p.item.restS)}</Text>
               </Pressable>
-            )}
+            ) : null}
           </View>
           {p.onSwap ? (
             <View style={styles.acts}>
