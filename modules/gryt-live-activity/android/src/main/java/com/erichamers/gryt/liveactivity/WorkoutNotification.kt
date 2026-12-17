@@ -77,8 +77,11 @@ object WorkoutNotification {
   private fun locationNotification(ctx: Context): Pair<Int, String>? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
     val nm = ctx.getSystemService(NotificationManager::class.java) ?: return null
-    val n = nm.activeNotifications.firstOrNull { it.notification.channelId?.endsWith(":gryt-run-location") == true }
-      ?: return null
+    // A do serviço é a que tem a marca de serviço em primeiro plano (as nossas no mesmo canal não têm).
+    val n = nm.activeNotifications.firstOrNull {
+      it.notification.channelId?.endsWith(":gryt-run-location") == true &&
+        (it.notification.flags and android.app.Notification.FLAG_FOREGROUND_SERVICE) != 0
+    } ?: return null
     return n.id to n.notification.channelId
   }
 
@@ -118,6 +121,9 @@ object WorkoutNotification {
       b.setUsesChronometer(false).setShowWhen(false)
     }
     val id = loc?.first ?: ID
+    // Achou a do serviço: a provisória (antes de o serviço subir) sai.
+    if (id != ID) NotificationManagerCompat.from(ctx).cancel(ID)
+    runId?.let { if (it != id && it != ID) NotificationManagerCompat.from(ctx).cancel(it) }
     runId = id
     try {
       NotificationManagerCompat.from(ctx).notify(id, b.build())

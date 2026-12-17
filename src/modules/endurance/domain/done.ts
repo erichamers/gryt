@@ -6,16 +6,23 @@ import { flatten, totals, type Context, type WorkoutBlock, type WorkoutStep } fr
 // Junta as corridas de um dia aos treinos planejados desse dia, por ordem de horário:
 // a primeira corrida conta como feito do primeiro treino, e assim por diante.
 // Corridas que sobram continuam com card próprio.
-export function pairDone<P extends { id: string }, A extends { id: string; startTime: string }>(
-  planned: P[],
-  runs: A[],
-): { doneBy: Record<string, A>; loose: A[] } {
+export function pairDone<
+  P extends { id: string },
+  A extends { id: string; startTime: string; source?: string; plannedId?: string | null },
+>(planned: P[], runs: A[]): { doneBy: Record<string, A>; loose: A[] } {
   const sorted = [...runs].sort((a, b) => a.startTime.localeCompare(b.startTime));
   const doneBy: Record<string, A> = {};
-  planned.forEach((p, i) => {
-    if (sorted[i]) doneBy[p.id] = sorted[i];
-  });
-  return { doneBy, loose: sorted.slice(planned.length) };
+  // Treino feito pelo celular sabe de qual agendado saiu; o da biblioteca não conta como nenhum agendado.
+  for (const a of sorted) if (a.plannedId && planned.some((p) => p.id === a.plannedId)) doneBy[a.plannedId] = a;
+  const free = sorted.filter((a) => a.source !== 'phone');
+  let i = 0;
+  for (const p of planned) {
+    if (doneBy[p.id]) continue;
+    if (free[i]) doneBy[p.id] = free[i];
+    i++;
+  }
+  const used = new Set(Object.values(doneBy).map((a) => a.id));
+  return { doneBy, loose: sorted.filter((a) => !used.has(a.id)) };
 }
 
 /**

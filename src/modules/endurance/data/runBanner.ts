@@ -99,7 +99,7 @@ export function runBannerState(s: RunState, now: number): RunBannerState {
     runMetric: metric,
     runInTarget: targetStatus(s, now) === 'ok',
     runLine: line,
-    runNext: next ? `${next.name}${durationText(next.duration) ? ` · ${durationText(next.duration)}` : ''}` : '',
+    runNext: next ? `${next.spoken}${durationText(next.duration) ? ` · ${durationText(next.duration)}` : ''}` : '',
     runProgress: stepProgress(s),
     runPaused: paused,
   };

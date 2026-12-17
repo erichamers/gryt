@@ -22,6 +22,9 @@ export type ActivitySummary = {
   distanceM: number | null;
   avgSpeedMps: number | null;
   avgHr: number | null;
+  /** Treino feito pelo celular: 'phone' e o agendado de onde saiu (null = treino da biblioteca). */
+  source?: string;
+  plannedId?: string | null;
   /** Só quando pedido (fetchActivitiesBetween com withLaps). */
   laps?: Lap[];
 };
@@ -39,7 +42,8 @@ export type ActivityDetail = ActivitySummary & {
   fitPath: string | null;
 };
 
-const LIST_COLUMNS = 'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr';
+const LIST_COLUMNS =
+  'id, sport, name, start_time, utc_offset_s, duration_s, distance_m, avg_speed_mps, avg_hr, source, planned_id:raw_summary->>planned_id';
 
 function num(v: unknown): number | null {
   if (v === null || v === undefined) return null;
@@ -59,6 +63,8 @@ export function toSummary(r: any): ActivitySummary {
     distanceM: num(r.distance_m),
     avgSpeedMps: num(r.avg_speed_mps),
     avgHr: num(r.avg_hr),
+    source: r.source,
+    plannedId: r.planned_id ?? r.raw_summary?.planned_id ?? null,
   };
 }
 

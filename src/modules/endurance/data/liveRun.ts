@@ -73,7 +73,8 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
         t: l.timestamp,
         lat: l.coords.latitude,
         lon: l.coords.longitude,
-        alt: l.coords.altitude ?? null,
+        // Altitude 0 ou ausente é falta de leitura, não o nível do mar.
+        alt: l.coords.altitude ? l.coords.altitude : null,
         acc: l.coords.accuracy ?? null,
         speed: l.coords.speed ?? null,
       }),
@@ -267,7 +268,6 @@ export async function discardRun() {
 
 /** Linha da tabela activities. */
 export function toActivityRow(s: RunState) {
-  const end = s.lastT;
   const hrs = s.hr.map((h) => h.v);
   const avgHr = hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null;
   const gain = s.laps.reduce((a, l) => a + (l.elevation_gain_m ?? 0), 0);
@@ -296,7 +296,8 @@ export function toActivityRow(s: RunState) {
     name: s.workoutName,
     start_time: new Date(s.startedAt).toISOString(),
     utc_offset_s: -new Date(s.startedAt).getTimezoneOffset() * 60,
-    duration_s: Math.round((end - s.startedAt) / 1000),
+    // Como o relógio: tempo do cronômetro, sem as pausas (o pace médio fecha com ele).
+    duration_s: Math.round(s.movingS),
     moving_duration_s: Math.round(s.movingS),
     distance_m: Math.round(s.distM * 10) / 10,
     avg_speed_mps: s.movingS > 0 ? Math.round((s.distM / s.movingS) * 1000) / 1000 : null,
@@ -311,6 +312,7 @@ export function toActivityRow(s: RunState) {
     laps: s.laps,
     route: simplifyRoute(s.route),
     best_efforts: computeBestEfforts(pts, 'samples'),
+    raw_summary: { planned_id: s.plannedId, workout: s.workoutName },
   };
 }
 

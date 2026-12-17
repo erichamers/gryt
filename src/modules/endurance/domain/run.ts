@@ -320,6 +320,7 @@ export function addFix(s: RunState, f: GeoFix): RunEvent[] {
   if (prev && f.t <= prev.t) return events;
   const d = prev ? haversineM(prev, f) : 0;
   const dtS = prev ? (f.t - prev.t) / 1000 : 0;
+  // Velocidade medida pelo GPS (parado o ruído do sinal não vira movimento); sem medida, a do deslocamento.
   const speed = f.speed !== null && f.speed >= 0 ? f.speed : dtS > 0 ? d / dtS : 0;
   if (prev && dtS > 0 && d / dtS > MAX_SPEED_MPS) return events;
   s.lastFix = f;
