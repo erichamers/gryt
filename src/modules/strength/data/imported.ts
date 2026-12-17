@@ -3,7 +3,7 @@ import type { ImportedExercise, ImportedStrength } from '../../../core/importedS
 import { newKey } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
 import type { StudentRef } from '../../../core/coach';
-import { saveStrengthWorkout, saveStudentSession, scheduleStrengthWorkout } from './workouts';
+import { fetchStrengthWorkouts, saveStrengthWorkout, saveStudentSession, scheduleStrengthWorkout } from './workouts';
 
 // Rascunho importado (core/importedStrength) <-> exercícios do módulo de força.
 
@@ -35,6 +35,12 @@ export async function saveImported(item: ImportedStrength, day: string | null, s
   if (!exercises.length) return;
   if (student) {
     if (!day) throw new Error('Sem dia');
+    // Também fica na biblioteca do treinador (como ao montar à mão), uma vez só se já existe igual.
+    const sig = (name: string, ex: unknown) =>
+      `${name.trim().toLowerCase()}|${JSON.stringify(ex, (k, v) => (k === 'key' ? undefined : v))}`;
+    const mine = sig(item.name, exercises);
+    if (!(await fetchStrengthWorkouts()).some((w) => sig(w.name, w.exercises) === mine))
+      await saveStrengthWorkout({ name: item.name, exercises });
     await saveStudentSession(student.id, { id: Crypto.randomUUID(), day, name: item.name, exercises });
     return;
   }
