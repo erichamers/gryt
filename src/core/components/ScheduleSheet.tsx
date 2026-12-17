@@ -183,7 +183,15 @@ const styles = themedStyles(() => ({
   row: { flexDirection: 'row' },
   weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
   cell: { alignItems: 'center', height: 44 },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  // Fundo transparente de saída: no Android, sem ele o verde do dia marcado sai quadrado.
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   circleOn: { backgroundColor: colors.primary },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },
   dayOff: { color: colors.textHint },
