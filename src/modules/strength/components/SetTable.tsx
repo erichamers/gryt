@@ -26,6 +26,8 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   const live = mode === 'live';
   // ANTERIOR: treinando, e também montando quando há histórico (treinador montando para o aluno).
   const showPrev = live || !!previous;
+  // Com o × de série, as colunas apertam: número e entradas um pouco menores, para as caixas respirarem.
+  const tight = live && !!onRemove;
   const update = (i: number, patch: Partial<SetEntry>) =>
     onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   // Montando: mudar peso/reps de uma série leva junto as seguintes que estavam iguais a ela (ou vazias).
@@ -44,7 +46,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   return (
     <View>
       <View style={styles.row}>
-        <Text style={[styles.th, styles.colN]}>SÉRIE</Text>
+        <Text style={[styles.th, styles.colN, tight && styles.colNTight]}>SÉRIE</Text>
         {showPrev && <Text style={[styles.th, styles.colPrev]}>ANTERIOR</Text>}
         <Text style={[styles.th, styles.colIn]}>KG</Text>
         <Text style={[styles.th, styles.colIn]}>REPS</Text>
@@ -57,7 +59,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
         const done = live && !!s.done;
         return (
           <View key={i} style={styles.row}>
-            <Text style={[styles.cell, styles.colN]}>{i + 1}</Text>
+            <Text style={[styles.cell, styles.colN, tight && styles.colNTight]}>{i + 1}</Text>
             {showPrev && (
               <Text style={[styles.cell, styles.colPrev, styles.prev]}>
                 {prev && prev.kg !== null && prev.reps !== null ? `${formatKg(prev.kg)}×${prev.reps}` : '—'}
@@ -65,7 +67,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
             )}
             <View style={styles.colIn}>
               <TextInput
-                style={[styles.input, done && styles.inputDone]}
+                style={[styles.input, tight && styles.inputTight, done && styles.inputDone]}
                 value={formatKg(s.kg)}
                 onChangeText={(t) => cascade(i, 'kg', parseKg(t))}
                 placeholder={live ? formatKg(plan?.kg ?? null) : ''}
@@ -78,7 +80,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
             </View>
             <View style={styles.colIn}>
               <TextInput
-                style={[styles.input, done && styles.inputDone]}
+                style={[styles.input, tight && styles.inputTight, done && styles.inputDone]}
                 value={s.reps === null ? '' : String(s.reps)}
                 onChangeText={(t) => {
                   const v = parseInt(t.replace(/\D/g, ''), 10);
@@ -141,6 +143,7 @@ const styles = themedStyles(() => ({
   cell: { fontFamily: mono, fontSize: 16, color: colors.text, textAlign: 'center' },
   prev: { color: colors.textSubtle, fontSize: 14 },
   colN: { width: 52 },
+  colNTight: { width: 36 },
   colPrev: { flex: 1.2 },
   colIn: { flex: 1, alignItems: 'center' },
   colAct: { width: 44, alignItems: 'center' },
@@ -156,6 +159,7 @@ const styles = themedStyles(() => ({
     textAlign: 'center',
     paddingVertical: 0,
   },
+  inputTight: { width: 60 },
   inputDone: { backgroundColor: 'transparent', color: colors.primaryText },
   check: {
     width: 34,
