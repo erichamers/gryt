@@ -126,10 +126,12 @@ export default function RunScreen() {
         {done ? run.workoutName.toUpperCase() : st?.name.toUpperCase()}
       </Text>
       <Text style={[styles.small, paused && !done && styles.paused]}>{bigLabel}</Text>
-      <Text style={[styles.big, paused && !done && styles.dim]} numberOfLines={1} adjustsFontSizeToFit>
-        {big.v}
-        <Text style={styles.bigUnit}>{big.unit}</Text>
-      </Text>
+      <View style={styles.bigRow}>
+        <Text style={[styles.big, big.v.length > 5 && styles.bigLong, paused && !done && styles.dim]} numberOfLines={1}>
+          {big.v}
+        </Text>
+        {big.unit ? <Text style={[styles.bigUnit, paused && !done && styles.dim]}>{big.unit}</Text> : null}
+      </View>
       {!done && (
         <View style={styles.bar}>
           <View style={[styles.barFill, paused && styles.barFillDim, { width: `${Math.round(stepProgress(run) * 100)}%` }]} />
@@ -241,7 +243,9 @@ const styles = themedStyles(() => ({
   dotNow: { backgroundColor: colors.text },
   title: { ...headings.screenTitle, marginTop: spacing.md },
   big: { fontFamily: monoMed, fontSize: 84, lineHeight: 92, letterSpacing: -2, color: colors.text },
-  bigUnit: { fontFamily: monoMed, fontSize: 36, letterSpacing: 0 },
+  bigLong: { fontSize: 64, lineHeight: 92 },
+  bigRow: { flexDirection: 'row', alignItems: 'baseline' },
+  bigUnit: { fontFamily: monoMed, fontSize: 36, color: colors.text },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginTop: spacing.sm, marginBottom: spacing.lg, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3, backgroundColor: colors.primaryGraphic },
   barFillDim: { backgroundColor: colors.textSubtle },

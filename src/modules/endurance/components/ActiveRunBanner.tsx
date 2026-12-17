@@ -1,21 +1,32 @@
 import { useEffect } from 'react';
 import { Pressable, Text } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useNavigationState, type NavigationState, type PartialState } from '@react-navigation/native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { formatClock } from '../domain/workout';
 import { currentStep } from '../domain/run';
 import { flushPendingRuns, useRun } from '../data/liveRun';
 
+/** Nome da tela em foco, descendo pelos navegadores aninhados. */
+function focusedName(s: NavigationState | PartialState<NavigationState> | undefined): string | undefined {
+  if (!s?.routes?.length) return undefined;
+  const r = s.routes[s.index ?? s.routes.length - 1];
+  return r.state ? (focusedName(r.state as NavigationState) ?? r.name) : r.name;
+}
+
+// Só nas telas de topo das abas: nas telas empilhadas ficaria por cima dos botões de baixo.
+const TAB_ROOTS = new Set(['Today', 'Calendar', 'WorkoutLibrary', 'Students', 'Profile', 'TodayTab', 'CalendarTab', 'PlannerTab', 'StudentsTab', 'ProfileTab']);
+
 // Faixa acima das abas enquanto há treino de corrida em andamento pelo celular. Toque volta para o treino.
 export default function ActiveRunBanner({ bottom }: { bottom: number }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const navigation = useNavigation<any>();
   const run = useRun();
+  const focused = useNavigationState((s) => focusedName(s));
   useEffect(() => {
     flushPendingRuns().catch(() => {});
   }, []);
-  if (!run) return null;
+  if (!run || (focused !== undefined && !TAB_ROOTS.has(focused))) return null;
   return (
     <Pressable onPress={() => navigation.navigate('Run')} style={[styles.bar, { bottom }]}>
       <Text style={styles.label}>CORRENDO</Text>
