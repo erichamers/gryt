@@ -15,10 +15,18 @@ import {
   isHealthConnectConnected,
 } from './healthconnect';
 import { fetchPlannedBetween } from './workouts';
+import { syncPlannedToGarmin } from './garminSync';
 import { todayKey } from '../domain/calendar';
 
 // Relógios e apps que mandam corridas ao Gryt. A tela "Relógios e apps" e a linha do Perfil leem daqui.
 // Integração nova (Coros, Suunto...) = mais uma entrada nesta lista.
+
+/** Treinos agendados de hoje até daqui a 60 dias (para enviar ao relógio logo depois de conectar). */
+function upcomingPlanned() {
+  const until = new Date();
+  until.setDate(until.getDate() + 60);
+  return fetchPlannedBetween(todayKey(), until.toISOString().slice(0, 10));
+}
 
 export type IntegrationKey = 'garmin' | 'polar' | 'applehealth' | 'healthconnect';
 
@@ -72,7 +80,12 @@ export const INTEGRATIONS: Integration[] = [
         ],
       };
     },
-    connect: async () => oauthMessage('Garmin', await connectGarmin()),
+    async connect() {
+      const result = await connectGarmin();
+      // Treinos agendados antes de conectar ainda não foram ao relógio: envia os de hoje em diante.
+      if (result === 'connected') void upcomingPlanned().then(syncPlannedToGarmin).catch(() => {});
+      return oauthMessage('Garmin', result);
+    },
     disconnect: disconnectGarmin,
     disconnectText: 'O Gryt para de receber suas corridas e de enviar treinos ao relógio.',
     offers: [RECEIVE_RUNS, 'Enviar treinos ao relógio'],
@@ -106,11 +119,7 @@ export const INTEGRATIONS: Integration[] = [
     async connect() {
       const n = await connectHealthKit();
       if (await requestAppleWatchWorkouts().catch(() => false)) {
-        const until = new Date();
-        until.setDate(until.getDate() + 60);
-        void fetchPlannedBetween(todayKey(), until.toISOString().slice(0, 10))
-          .then(syncPlannedToAppleWatch)
-          .catch(() => {});
+        void upcomingPlanned().then(syncPlannedToAppleWatch).catch(() => {});
       }
       return importedMessage(n, 'Apple Saúde conectado.');
     },
