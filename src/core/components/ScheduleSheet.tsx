@@ -134,7 +134,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
                 {week.map((d) => {
                   const past = d.key < today;
                   const on = days.includes(d.key);
-                  const from = d.key === moveFrom;
+                  const from = d.key === moveFrom && d.inMonth;
                   return (
                     <Pressable
                       key={d.key}
