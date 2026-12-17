@@ -93,7 +93,7 @@ export default function WorkoutBuilderScreen() {
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
-  const mode = student ? 'student' : draft ? 'draft' : plannedId ? 'planned' : params?.id ? 'library' : 'new';
+  const mode = keepDraft ? 'draft' : student ? 'student' : draft ? 'draft' : plannedId ? 'planned' : params?.id ? 'library' : 'new';
 
   useEffect(() => {
     track('builder_open', { mode, fromDay: !!params?.day });
@@ -102,7 +102,8 @@ export default function WorkoutBuilderScreen() {
 
   useEffect(() => {
     if (!student) return;
-    const day = params?.day;
+    // Rascunho importado para o aluno pode vir sem dia: só precisa dos limiares dele.
+    const day = params?.day ?? (keepDraft ? todayKey() : null);
     if (!day) return;
     fetchStudentEndurance(student.id, day, day)
       .then((d) => {
@@ -267,16 +268,16 @@ export default function WorkoutBuilderScreen() {
       const cleaned = blocks.map((b) => (isRepeat(b) ? { ...b, count: Math.max(1, b.count) } : b));
       const finalName = name.trim() || 'Novo treino';
       let savedId: string;
-      if (student) {
+      if (keepDraft) {
+        updateDraft(params!.draft!, { name: finalName, steps: cleaned });
+        savedId = params!.draft!;
+      } else if (student) {
         const day = plannedDay ?? params?.day;
         if (!day) throw new Error('Sem dia');
         // Treino novo montado para o aluno também fica na biblioteca do treinador, como no próprio calendário.
         if (!plannedId) await saveWorkout({ name: finalName, steps: cleaned });
         const p = await saveStudentPlanned(student, { id: plannedId, day, name: finalName, steps: cleaned }, ctx);
         savedId = p.id;
-      } else if (keepDraft) {
-        updateDraft(params!.draft!, { name: finalName, steps: cleaned });
-        savedId = params!.draft!;
       } else if (plannedId) {
         await updatePlanned(plannedId, { name: finalName, steps: cleaned });
         savedId = plannedId;

@@ -36,10 +36,12 @@ type Props = {
   onClose: () => void;
   /** Recebe os dias escolhidos (YYYY-MM-DD, em ordem). Fecha a folha quando termina sem erro. */
   onConfirm: (days: string[]) => Promise<void>;
+  /** Um dia só: tocar outro dia troca a escolha. */
+  single?: boolean;
 };
 
 // Agendar um treino da biblioteca em um ou mais dias (corrida e força). Folha de baixo no padrão do app.
-export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Props) {
+export default function ScheduleSheet({ visible, name, onClose, onConfirm, single }: Props) {
   const today = keyOf(new Date());
   const [view, setView] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [days, setDays] = useState<string[]>([]);
@@ -67,7 +69,8 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
 
   function toggle(key: string) {
     if (!days.length) track('schedule_pick_day');
-    setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
+    if (single) setDays((prev) => (prev.includes(key) ? [] : [key]));
+    else setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
   }
 
   async function confirm() {
@@ -128,7 +131,8 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
                       onPress={() => toggle(d.key)}
                       style={[styles.cell, { width: cell }]}
                     >
-                      <View style={[styles.circle, on && styles.circleOn]}>
+                      {/* key: no Android, pintar a bolinha que já existe sai quadrado; recriada, sai redonda. */}
+                      <View key={on ? 'on' : 'off'} style={[styles.circle, on && styles.circleOn]}>
                         <Text
                           style={[
                             styles.day,
@@ -180,7 +184,13 @@ const styles = themedStyles(() => ({
   row: { flexDirection: 'row' },
   weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
   cell: { alignItems: 'center', height: 44 },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   circleOn: { backgroundColor: colors.primary },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },
   dayOff: { color: colors.textHint },
