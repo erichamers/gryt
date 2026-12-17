@@ -3,7 +3,7 @@ import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, darkColors, headings, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from '../components/PrimaryButton';
-import { checkTour, endTour, goToStep, startTour, tourScroll, useTourState } from './tour';
+import { checkTour, endTour, finishTour, goToStep, startTour, tourScroll, useTourState } from './tour';
 import { themedStyles } from '../theme/themedStyles';
 import { BottomSheet } from '../components/BottomSheet';
 
@@ -60,7 +60,7 @@ export default function TourHost({ steps, onShowStep }: Props) {
       text={current?.text ?? ''}
       index={step}
       total={steps.length}
-      onNext={() => (step + 1 < steps.length ? goToStep(step + 1) : endTour())}
+      onNext={() => (step + 1 < steps.length ? goToStep(step + 1) : finishTour())}
     />
   );
 }

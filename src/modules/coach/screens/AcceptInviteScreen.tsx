@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +38,10 @@ export default function AcceptInviteScreen() {
       });
   }, [code, navigation]);
 
+  useEffect(() => {
+    track('invite_open');
+  }, []);
+
   // Já tem outro treinador: confirma a troca antes.
   function onAccept() {
     if (!current || current.id === coach?.id) return void accept();
@@ -50,6 +55,7 @@ export default function AcceptInviteScreen() {
     setSaving(true);
     try {
       await acceptInvite(code);
+      track('invite_accept', { switched: !!current });
       navigation.goBack();
     } catch (e) {
       console.warn('acceptInvite falhou', e);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -76,7 +77,14 @@ export default function ImportReviewScreen() {
         e.preventDefault();
         Alert.alert('Descartar treinos lidos?', undefined, [
           { text: 'Continuar', style: 'cancel' },
-          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              track('import_review_discard');
+              navigation.dispatch(e.data.action);
+            },
+          },
         ]);
       }),
     [navigation],
@@ -116,6 +124,7 @@ export default function ImportReviewScreen() {
         else await saveWorkout({ name: w.name, steps: w.run.steps });
       }
       saved.current = true;
+      track('import_save', { count: n, scheduled: allDated });
       navigation.goBack();
     } catch (e) {
       console.warn('salvar importação falhou', e);

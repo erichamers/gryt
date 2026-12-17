@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler';
-import { DarkTheme, DefaultTheme, NavigationContainer, type NavigationState } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef, type NavigationState, type ParamListBase } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
@@ -16,6 +16,9 @@ import { supabase } from './src/core/supabase';
 import { Session } from '@supabase/supabase-js';
 import LoginScreen from './src/core/auth/LoginScreen';
 import { captureInviteLinks } from './src/core/coach';
+import { track, trackScreen } from './src/core/analytics';
+
+const navRef = createNavigationContainerRef<ParamListBase>();
 
 // Link de convite de treinador que chegar antes do login fica guardado até as abas abrirem.
 captureInviteLinks();
@@ -39,12 +42,14 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setAuthLoading(false);
+      if (session) track('app_open', { cold: true });
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
+      if (event === 'SIGNED_IN') track('login');
     });
 
     return () => subscription.unsubscribe();
@@ -67,10 +72,13 @@ export default function App() {
           {(themeKey, barScheme) => (
             <NavigationContainer
               key={themeKey}
+              ref={navRef}
+              onReady={() => trackScreen(navRef.getCurrentRoute()?.name)}
               theme={navTheme()}
               initialState={withoutNestedTargets(navState.current)}
               onStateChange={(st) => {
                 navState.current = st;
+                trackScreen(navRef.getCurrentRoute()?.name);
               }}
             >
               <StatusBar style={session && barScheme === 'light' ? 'dark' : 'light'} />

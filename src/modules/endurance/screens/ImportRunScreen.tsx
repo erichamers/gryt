@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -76,7 +77,14 @@ export default function ImportRunScreen() {
         e.preventDefault();
         Alert.alert('Descartar corrida lida?', undefined, [
           { text: 'Continuar', style: 'cancel' },
-          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              track('import_run_discard');
+              navigation.dispatch(e.data.action);
+            },
+          },
         ]);
       }),
     [navigation, run],
@@ -120,6 +128,7 @@ export default function ImportRunScreen() {
     try {
       const id = await saveImportedRun({ ...run, name: name.trim() || null });
       saved.current = true;
+      track('import_run_save');
       notifyActivitiesChanged();
       navigation.replace('ActivityDetail', { id });
     } catch (e) {

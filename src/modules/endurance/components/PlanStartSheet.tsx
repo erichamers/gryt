@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
@@ -47,6 +48,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
     setBusy(false);
     setStep(1);
     ids.current = [];
+    if (visible) track('plan_start_open', { plan: plan.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, plan.id]);
 
@@ -79,6 +81,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
         workouts.map((w, i) => ({ day: days[i], ...materialize(w, ctx) })),
         ids.current,
       );
+      track('plan_start_done', { plan: plan.id, workouts: days.length });
       onScheduled(days[0], days.length);
     } catch (e) {
       console.warn('scheduleMany falhou', e);
@@ -89,7 +92,13 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   }
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet
+      visible={visible}
+      onClose={() => {
+        track('plan_start_close', { plan: plan.id, step });
+        onClose();
+      }}
+    >
       {step === 1 ? (
         <>
           <Text style={styles.label}>COMEÇAR PLANO · 1 DE 2</Text>
@@ -116,6 +125,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
             disabled={!ready}
             onPress={() => {
               step2At.current = Date.now();
+              track('plan_start_step2', { plan: plan.id });
               setStep(2);
             }}
           >

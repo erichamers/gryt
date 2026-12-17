@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -53,6 +54,9 @@ export default function PlanScreen() {
   const [open, setOpen] = useState<number | null>(0);
   const [starting, setStarting] = useState(false);
   const { toast, show, hide } = useScheduledToast(navigation);
+  useEffect(() => {
+    track('plan_open', { plan: params.id });
+  }, [params.id]);
   if (!plan) return null;
 
   const toggle = (i: number) => setOpen((prev) => (prev === i ? null : i));

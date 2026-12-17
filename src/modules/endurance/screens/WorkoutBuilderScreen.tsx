@@ -50,6 +50,7 @@ import ActionToast, { type ToastMessage } from '../../../core/components/ActionT
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { track } from '../../../core/analytics';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -92,6 +93,12 @@ export default function WorkoutBuilderScreen() {
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
   const leaving = useRef(false);
+  const mode = student ? 'student' : draft ? 'draft' : plannedId ? 'planned' : params?.id ? 'library' : 'new';
+
+  useEffect(() => {
+    track('builder_open', { mode, fromDay: !!params?.day });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!student) return;
@@ -151,11 +158,22 @@ export default function WorkoutBuilderScreen() {
   useEffect(
     () =>
       navigation.addListener('beforeRemove', (e) => {
-        if (!dirty.current || leaving.current) return;
+        if (leaving.current) return;
+        if (!dirty.current) {
+          track('builder_leave', { mode, dirty: false });
+          return;
+        }
         e.preventDefault();
         Alert.alert('Descartar alterações?', undefined, [
           { text: 'Continuar editando', style: 'cancel' },
-          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              track('builder_leave', { mode, dirty: true });
+              navigation.dispatch(e.data.action);
+            },
+          },
         ]);
       }),
     [navigation],
@@ -210,6 +228,7 @@ export default function WorkoutBuilderScreen() {
   }
 
   function addStep() {
+    track('builder_add_step', { mode, n: blocks.length });
     openEditor({ step: defaultStep(blocks.length === 0 ? 600 : 300), block: blocks.length, inner: null, isNew: true });
   }
 
@@ -269,6 +288,7 @@ export default function WorkoutBuilderScreen() {
       }
       setBlocks(cleaned);
       dirty.current = false;
+      track('builder_save', { mode, blocks: cleaned.length, fromDay: !!params?.day });
       return savedId;
     } catch (e) {
       console.warn('saveWorkout falhou', e);

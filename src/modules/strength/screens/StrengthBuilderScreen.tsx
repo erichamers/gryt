@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { listItemLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -175,6 +176,7 @@ export default function StrengthBuilderScreen() {
   /** Salva sem sair da tela (Iniciar e Agendar usam). Retorna o id, ou null se falhou. */
   async function persist(): Promise<string | null> {
     if (!canSave) return null;
+    track('strength_builder_save', { mode: strengthMode(), exercises: items.length });
     Keyboard.dismiss();
     setSaving(true);
     const finalName = name.trim() || 'Treino de força';
@@ -219,6 +221,15 @@ export default function StrengthBuilderScreen() {
     }
   }
 
+  function strengthMode() {
+    return student ? 'student' : importKey ? 'draft' : plannedId ? 'planned' : params?.id ? 'library' : 'new';
+  }
+
+  useEffect(() => {
+    track('strength_builder_open', { mode: strengthMode(), fromDay: !!params?.day });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Salvar no topo grava e volta para a tela anterior, igual ao montador da corrida.
   async function save() {
     if (await persist()) {
@@ -228,6 +239,7 @@ export default function StrengthBuilderScreen() {
   }
 
   async function start() {
+    track('strength_start_tap', { mode: strengthMode() });
     const saved = dirty || (!id && !plannedId) ? await persist() : (plannedId ?? id);
     if (!saved) return;
     const go = () => {
@@ -251,6 +263,7 @@ export default function StrengthBuilderScreen() {
         restTotalS: 0,
         plan: items,
       });
+      track('strength_session_start');
       navigation.navigate('StrengthSession');
     };
     if (getActive()) {
@@ -286,11 +299,22 @@ export default function StrengthBuilderScreen() {
   useEffect(
     () =>
       navigation.addListener('beforeRemove', (e) => {
-        if (!dirtyRef.current || leaving.current) return;
+        if (leaving.current) return;
+        if (!dirtyRef.current) {
+          track('strength_builder_leave', { dirty: false });
+          return;
+        }
         e.preventDefault();
         Alert.alert('Descartar alterações?', undefined, [
           { text: 'Continuar editando', style: 'cancel' },
-          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              track('strength_builder_leave', { dirty: true });
+              navigation.dispatch(e.data.action);
+            },
+          },
         ]);
       }),
     [navigation],

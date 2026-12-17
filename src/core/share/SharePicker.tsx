@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { track } from '../analytics';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,8 +51,13 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
 
   const capture = (result: 'tmpfile' | 'base64') => captureRef(exportRef, { format: 'png', quality: 1, result });
 
+  useEffect(() => {
+    track('share_open');
+  }, []);
+
   const share = async () => {
     setBusy('share');
+    track('share_tap', { layout: current ?? null, action: 'share' });
     try {
       const uri = await capture('tmpfile');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
@@ -64,6 +70,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
 
   const copy = async () => {
     setBusy('copy');
+    track('share_tap', { layout: current ?? null, action: 'copy' });
     try {
       await Clipboard.setImageAsync(await capture('base64'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -114,6 +121,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
                     key={k}
                     onPress={() => {
                       Haptics.selectionAsync();
+                      if (k !== current) track('share_layout', { layout: k });
                       setSelected(k);
                     }}
                     style={[styles.cell, { width: cellW, height: cellH }, on && styles.cellOn]}
