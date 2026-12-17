@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Switch, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
@@ -108,6 +108,7 @@ export default function RunStartSheet({ visible, onClose, onStart }: Props) {
           onValueChange={(v) => set({ voice: v })}
           trackColor={{ true: colors.primary, false: colors.border }}
           ios_backgroundColor={colors.border}
+          thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
         />
       </View>
       <View style={[styles.row, { borderBottomWidth: 0 }]}>
@@ -117,6 +118,7 @@ export default function RunStartSheet({ visible, onClose, onStart }: Props) {
           onValueChange={(v) => set({ autoPause: v })}
           trackColor={{ true: colors.primary, false: colors.border }}
           ios_backgroundColor={colors.border}
+          thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
         />
       </View>
 

@@ -153,7 +153,10 @@ export async function requestGps(): Promise<boolean> {
 export function watchGpsReady(cb: (ready: boolean) => void): () => void {
   let sub: Location.LocationSubscription | null = null;
   let stopped = false;
-  Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) =>
+  // Android: sem o diálogo de "Precisão de localização" do Google; o GPS do aparelho basta.
+  Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false },
+    (l) =>
     cb((l.coords.accuracy ?? 999) <= 25),
   )
     .then((s) => {
