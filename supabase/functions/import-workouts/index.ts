@@ -201,6 +201,7 @@ Corrida:
   - pace absoluto em segundos por km (4:00/km = 240). Faixa "5:40-6:00" → low 340, high 360. Valor único → low = high.
   - FC em bpm → "hr". "% da FC máx" → pct_max_hr. "% da FC de limiar" → pct_threshold_hr. "% do pace de limiar" → pct_threshold_pace (low ≤ high, em %).
   - "no limiar" sem número → pct_threshold_pace low 100 high 100.
+  - FC só com teto ("FC teto 136", "<136", "abaixo de 136", "até 136 bpm", "no máximo 136"): low null, high 136. Só com piso ("acima de 160", ">160", "a partir de 160 bpm"): low 160, high null. Vale também para % da FC. Valor único de FC sem teto nem piso → low = high.
   - Zona ("Z2", "zona 3") → hr_zone com zone "Z2", a não ser que o texto diga zona de pace (pace_zone). Faixa de zonas ("Z1-Z2") → só a zona mais alta ("Z2").
   - Intensidade só em palavras ("leve", "forte", "pace de prova", "confortável") → open, e a palavra vai no name da etapa.
   - Campos que não se aplicam = null.
@@ -237,6 +238,12 @@ function toTarget(t: AiTarget) {
   const num = (n: number | null) => (n == null || !isFinite(n) ? null : Math.round(n));
   let low = num(t?.low);
   let high = num(t?.high);
+  // FC com um lado só: teto ("até 136") ou piso ("a partir de 160"). No app, low = high = o valor + bound.
+  const hrType = t?.type === 'hr' || t?.type === 'pct_max_hr' || t?.type === 'pct_threshold_hr';
+  if (hrType && (low == null) !== (high == null)) {
+    const v = (low ?? high)!;
+    return v > 0 ? { type: t.type, low: v, high: v, bound: low == null ? 'max' : 'min' } : { type: 'open' };
+  }
   if (low == null) low = high;
   if (high == null) high = low;
   if (low != null && high != null && low > high) [low, high] = [high, low];
