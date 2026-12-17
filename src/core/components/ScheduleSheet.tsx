@@ -61,7 +61,8 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
   useEffect(() => {
     if (!visible) return;
     track(`${ev}_open`);
-    const d = new Date();
+    // Reagendar um treino de mês futuro: abre no mês dele (dia atual com contorno à vista).
+    const d = moveFrom && moveFrom > today ? new Date(`${moveFrom}T12:00:00`) : new Date();
     setView({ year: d.getFullYear(), month: d.getMonth() });
     setDays([]);
     setBusy(false);

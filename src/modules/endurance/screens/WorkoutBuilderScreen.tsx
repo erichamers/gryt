@@ -391,6 +391,8 @@ export default function WorkoutBuilderScreen() {
         onAction: () => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           if (student) (navigation as any).popTo('StudentCalendar', { student, day });
+          // Aberto pelo Calendário: volta a ele levando o dia novo (popToTop + navigate não entregava o dia).
+          else if (navigation.getState().routes.some((r) => r.name === 'Calendar')) navigation.popTo('Calendar', { day });
           else {
             navigation.popToTop();
             navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day } });

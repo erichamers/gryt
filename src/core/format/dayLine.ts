@@ -18,11 +18,12 @@ const MONTHS_TEXT = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-/** Dia por extenso dentro de frase ou aviso: "quarta, 10 de dezembro". */
+/** Dia por extenso dentro de frase ou aviso: "quarta, 10 de dezembro", ano só quando não é o atual. */
 export function formatDayText(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  return `${WEEKDAYS_TEXT[date.getDay()]}, ${d} de ${MONTHS_TEXT[m - 1]}`;
+  const year = y !== new Date().getFullYear() ? ` de ${y}` : '';
+  return `${WEEKDAYS_TEXT[date.getDay()]}, ${d} de ${MONTHS_TEXT[m - 1]}${year}`;
 }
 
 /** Dia curto em lista: "13 DEZ", ano só quando não é o atual ("21 SET 2025"). */
