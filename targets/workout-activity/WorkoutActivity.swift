@@ -241,13 +241,17 @@ struct WorkoutActivityWidget: Widget {
         }
       } compactTrailing: {
         if isRun(st) {
-          RunBig(st: st, size: 14, color: green).frame(maxWidth: 70)
+          RunBig(st: st, size: 14, color: green)
+            .multilineTextAlignment(.center)
+            .frame(width: 52)
         } else if let rest {
+          // O texto do timer reserva largura para "0:00:00": centraliza numa largura fixa para não ficar torto na ilha.
           Text(timerInterval: rest.0...rest.1, countsDown: true)
             .font(mono(14, medium: true))
             .monospacedDigit()
+            .multilineTextAlignment(.center)
             .foregroundColor(green)
-            .frame(maxWidth: 46)
+            .frame(width: 44)
         } else {
           Text(st.short).font(mono(14, medium: true)).foregroundColor(.white)
         }
@@ -258,7 +262,9 @@ struct WorkoutActivityWidget: Widget {
           Text(timerInterval: rest.0...rest.1, countsDown: true)
             .font(mono(11, medium: true))
             .monospacedDigit()
+            .multilineTextAlignment(.center)
             .foregroundColor(green)
+            .frame(width: 34)
         } else {
           Wordmark(size: 13)
         }
