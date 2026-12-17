@@ -1,12 +1,13 @@
 import { useRef, type ReactNode } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { colors } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
-const WIDTH = 92;
+const WIDTH = 64;
 
-// Série no treino: deslizar para a esquerda mostra "Remover" em vermelho (pedido do Eric, 17/12).
+// Série no treino: deslizar para a esquerda mostra a lixeira sobre o vermelho (pedido do Eric, 17/12).
 export default function SwipeToRemove(p: { enabled: boolean; onRemove: () => void; children: ReactNode }) {
   const ref = useRef<SwipeableMethods>(null);
   return (
@@ -25,7 +26,7 @@ export default function SwipeToRemove(p: { enabled: boolean; onRemove: () => voi
           }}
           style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
         >
-          <Text style={styles.text}>Remover</Text>
+          <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
         </Pressable>
       )}
     >
@@ -43,5 +44,4 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: '#FFFFFF' },
 }));
