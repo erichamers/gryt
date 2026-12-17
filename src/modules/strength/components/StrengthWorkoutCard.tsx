@@ -4,6 +4,7 @@ import { estimatedSeconds, formatClock, totalSets } from '../domain/stats';
 import type { WorkoutExercise } from '../domain/types';
 import ExerciseThumb from './ExerciseThumb';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { CardMenuButton } from '../../../core/components/LibraryItemMenu';
 
 type Props = {
   name: string;
@@ -13,11 +14,13 @@ type Props = {
   label?: string;
   done?: boolean;
   onPress?: () => void;
+  /** Biblioteca: ☰ à direita, abre Agendar/Mover/Excluir. */
+  onMenu?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 // Card de treino de força (biblioteca, agendar, calendário e Home): nome, tempo, miniaturas e totais.
-export default function StrengthWorkoutCard({ name, exercises, time, label, done, onPress, style }: Props) {
+export default function StrengthWorkoutCard({ name, exercises, time, label, done, onPress, onMenu, style }: Props) {
   const n = exercises.length;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
@@ -26,6 +29,7 @@ export default function StrengthWorkoutCard({ name, exercises, time, label, done
           {name}
         </Text>
         <Text style={styles.time}>{time ?? formatClock(estimatedSeconds(exercises))}</Text>
+        {onMenu ? <CardMenuButton onPress={onMenu} /> : null}
       </View>
       <View style={styles.thumbs}>
         {exercises.slice(0, 6).map((e) => (

@@ -5,6 +5,7 @@ import WorkoutChart from './WorkoutChart';
 import RpTags from './RpTags';
 import { useRecords } from '../data/records';
 import { themedStyles } from '../../../core/theme/themedStyles';
+import { CardMenuButton } from '../../../core/components/LibraryItemMenu';
 
 type Props = {
   workout: Workout;
@@ -14,11 +15,13 @@ type Props = {
   /** Corrida que cumpriu o treino: mostra os selos dos recordes que ela bateu. */
   activityId?: string;
   onPress?: () => void;
+  /** Biblioteca: ☰ à direita, abre Agendar/Mover/Excluir. */
+  onMenu?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 // Card de treino da biblioteca, do calendário e da Home: nome, tempo, gráfico e distância estimada.
-export default function WorkoutCard({ workout, ctx, label, done, activityId, onPress, style }: Props) {
+export default function WorkoutCard({ workout, ctx, label, done, activityId, onPress, onMenu, style }: Props) {
   const records = useRecords();
   const rps = (activityId && records?.byActivity[activityId]) || [];
   const t = totals(workout.steps, ctx);
@@ -32,6 +35,7 @@ export default function WorkoutCard({ workout, ctx, label, done, activityId, onP
           {workout.name}
         </Text>
         <Text style={styles.time}>{time}</Text>
+        {onMenu ? <CardMenuButton onPress={onMenu} /> : null}
       </View>
       <View style={styles.chart}>
         <WorkoutChart steps={workout.steps} ctx={ctx} height={40} />

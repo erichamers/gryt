@@ -18,7 +18,6 @@ import { toImportedExercises, toWorkoutExercises } from '../data/imported';
 import { missingStyles } from '../components/ImportCardBody';
 import {
   deleteSession,
-  deleteStrengthWorkout,
   deleteStudentSession,
   fetchSession,
   movePlannedSession,
@@ -83,7 +82,6 @@ export default function StrengthBuilderScreen() {
   };
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
-  const [scheduling, setScheduling] = useState(false);
   const [moving, setMoving] = useState(false);
   const [plannedStatus, setPlannedStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -175,10 +173,8 @@ export default function StrengthBuilderScreen() {
   const updateItem = (it: WorkoutExercise) => change(items.map((x) => (x.key === it.key ? it : x)));
 
   const canSave = items.length > 0 && !saving;
-  // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia não.
-  const canSchedule = !plannedId && !params?.day && !student;
 
-  /** Salva sem sair da tela (Iniciar e Agendar usam). Retorna o id, ou null se falhou. */
+  /** Salva sem sair da tela (Iniciar usa). Retorna o id, ou null se falhou. */
   async function persist(): Promise<string | null> {
     if (!canSave) return null;
     track('strength_builder_save', { mode: strengthMode(), exercises: items.length });
@@ -195,7 +191,7 @@ export default function StrengthBuilderScreen() {
         const day = plannedDay ?? params?.day;
         if (!day) throw new Error('Sem dia');
         // Treino novo montado para o aluno também fica na biblioteca do treinador, como no próprio calendário.
-        if (!plannedId) await saveStrengthWorkout({ name: finalName, exercises: items });
+        if (!plannedId) await saveStrengthWorkout({ name: finalName, exercises: items, forStudents: true });
         const sid = plannedId ?? Crypto.randomUUID();
         await saveStudentSession(student.id, { id: sid, day, name: finalName, exercises: items });
         markDirty(false);
@@ -279,27 +275,6 @@ export default function StrengthBuilderScreen() {
     } else go();
   }
 
-  // Agendar pelo treino da biblioteca: cópia independente em cada dia escolhido.
-  async function scheduleOn(days: string[]) {
-    const saved = id;
-    if (!saved) return;
-    try {
-      const finalName = name.trim() || 'Treino de força';
-      for (const day of days)
-        await scheduleStrengthWorkout({ id: saved, name: finalName, exercises: items }, day, Crypto.randomUUID());
-      setScheduling(false);
-      setToast({
-        text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayText(days[0])}`,
-        action: 'Ver',
-        onAction: () =>
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (navigation as any).popTo('Tabs', { screen: 'CalendarTab', params: { screen: 'Calendar', params: { day: days[0] } } }),
-      });
-    } catch {
-      Alert.alert('Não foi possível agendar o treino.');
-    }
-  }
-
   // Reagendar: muda só o dia da sessão agendada (alterações não salvas continuam na tela).
   async function moveTo(days: string[]) {
     const day = days[0];
@@ -373,26 +348,6 @@ export default function StrengthBuilderScreen() {
             navigation.goBack();
           } catch {
             Alert.alert('Não foi possível excluir do dia.');
-          }
-        },
-      },
-    ]);
-  }
-
-  function remove() {
-    if (!id) return;
-    Alert.alert('Excluir treino?', undefined, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteStrengthWorkout(id);
-            leaving.current = true;
-            navigation.goBack();
-          } catch {
-            Alert.alert('Não foi possível excluir o treino.');
           }
         },
       },
@@ -530,11 +485,8 @@ export default function StrengthBuilderScreen() {
               >
                 <Text style={styles.addText}>+ Exercício</Text>
               </Pressable>
-              {importKey ? null : plannedId ? (
-                <DangerButton label="Excluir" onPress={removeFromDay} />
-              ) : id ? (
-                <DangerButton label="Excluir treino" onPress={remove} />
-              ) : null}
+              {/* Treino da biblioteca: Agendar, Mover e Excluir ficam no ☰ do card. */}
+              {!importKey && plannedId ? <DangerButton label="Excluir" onPress={removeFromDay} /> : null}
             </View>
           }
         />
@@ -543,20 +495,6 @@ export default function StrengthBuilderScreen() {
       {items.length > 0 && !importKey && !student ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
           <View style={styles.ctaRow}>
-            {canSchedule ? (
-              <Pressable
-                style={({ pressed }) => [styles.ctaAlt, pressed && { opacity: 0.7 }]}
-                disabled={saving}
-                onPress={async () => {
-                  Keyboard.dismiss();
-                  // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
-                  if ((dirty || !id) && !(await persist())) return;
-                  setScheduling(true);
-                }}
-              >
-                <Text style={styles.ctaAltText}>Agendar</Text>
-              </Pressable>
-            ) : null}
             <Pressable style={({ pressed }) => [styles.cta, { flex: 1 }, pressed && { opacity: 0.7 }]} onPress={start}>
               <Text style={styles.ctaText}>Iniciar</Text>
             </Pressable>
@@ -573,12 +511,6 @@ export default function StrengthBuilderScreen() {
         />
       ) : null}
       <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
-      <ScheduleSheet
-        visible={scheduling}
-        name={name.trim() || 'Treino de força'}
-        onClose={() => setScheduling(false)}
-        onConfirm={scheduleOn}
-      />
 
       <ExerciseViewer id={viewing} onClose={() => setViewing(null)} />
       <RestWheel
@@ -674,13 +606,5 @@ export const builderStyles = themedStyles(() => ({
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
   ctaRow: { flexDirection: 'row', gap: 10 },
-  ctaAlt: {
-    ...primaryButtonStyle,
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    backgroundColor: colors.background,
-  },
-  ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
 }));
 const styles = builderStyles;

@@ -1,13 +1,21 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type { ImportedStrength } from './importedStrength';
 import type { StudentRef } from './coach';
+import type { ToastMessage } from './components/ActionToast';
+
+/**
+ * Grupo da biblioteca do treinador: false = "Meus", true = "Alunos" (treinos montados ou importados
+ * para um aluno). undefined = quem não é treinador, sem grupos (mostra tudo).
+ */
+export type LibraryGroup = boolean | undefined;
 
 // Pontos onde um módulo mostra conteúdo dentro de telas de outro, sem importar um do outro.
 // A navegação raiz (src/navigation) preenche com o que cada módulo ativo oferece.
 export type LibrarySlot = {
   /** Nome do segmento na aba Treinos (ex.: "Força"). */
   label: string;
-  List: ComponentType;
+  /** onToast: aviso depois de agendar pelo menu do card (a tela da aba mostra). */
+  List: ComponentType<{ group: LibraryGroup; onToast: (t: ToastMessage) => void }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onAdd: (navigation: any) => void;
 };
@@ -37,7 +45,7 @@ export type DaysSlot = {
   /** Nome do segmento na folha de agendar (ex.: "Força"). */
   label: string;
   /** Lista para agendar no dia (dentro da folha do + do calendário). */
-  PickerList: ComponentType<{ day: string; onPicked: () => void; student?: StudentRef }>;
+  PickerList: ComponentType<{ day: string; onPicked: () => void; student?: StudentRef; group: LibraryGroup }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onNew: (navigation: any, day: string, student?: StudentRef) => void;
 };

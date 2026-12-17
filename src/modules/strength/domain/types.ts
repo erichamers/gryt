@@ -42,7 +42,14 @@ export type WorkoutExercise = {
   label?: string;
 };
 
-export type StrengthWorkout = { id: string; name: string; exercises: WorkoutExercise[]; updatedAt: string };
+export type StrengthWorkout = {
+  id: string;
+  name: string;
+  exercises: WorkoutExercise[];
+  updatedAt: string;
+  /** Biblioteca do treinador: treino montado ou importado para um aluno (grupo "Alunos"). */
+  forStudents?: boolean;
+};
 
 export type StrengthSession = {
   id: string;

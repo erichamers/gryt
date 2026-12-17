@@ -40,7 +40,7 @@ export async function saveImported(item: ImportedStrength, day: string | null, s
       `${name.trim().toLowerCase()}|${JSON.stringify(ex, (k, v) => (k === 'key' ? undefined : v))}`;
     const mine = sig(item.name, exercises);
     if (!(await fetchStrengthWorkouts()).some((w) => sig(w.name, w.exercises) === mine))
-      await saveStrengthWorkout({ name: item.name, exercises });
+      await saveStrengthWorkout({ name: item.name, exercises, forStudents: true });
     await saveStudentSession(student.id, { id: Crypto.randomUUID(), day, name: item.name, exercises });
     return;
   }

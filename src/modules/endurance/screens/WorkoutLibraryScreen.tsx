@@ -9,7 +9,11 @@ import { useModuleSlots } from '../../../core/moduleSlots';
 import WorkoutCard from '../components/WorkoutCard';
 import { HintBubble, useFirstTimeHint } from '../../../core/components/FirstTimeHint';
 import { TourTarget, useTourScroll, useTourState } from '../../../core/tour/tour';
-import { fetchWorkouts } from '../data/workouts';
+import { deleteWorkout, fetchWorkouts, scheduleWorkoutOnDays, setWorkoutForStudents } from '../data/workouts';
+import { useFeature } from '../../../core/config/features';
+import { LibraryGroupChips, LibraryItemSheet } from '../../../core/components/LibraryItemMenu';
+import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
+import { formatDayText } from '../../../core/format/dayLine';
 import type { Workout } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -18,8 +22,9 @@ import { BottomSheet } from '../../../core/components/BottomSheet';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'WorkoutLibrary'>;
 
-// Segmento escolhido por último (vale enquanto o app está aberto).
+// Segmento e grupo escolhidos por último (valem enquanto o app está aberto).
 let lastShowOther = false;
+let lastStudents = false;
 
 // Aba Treinos: biblioteca de treinos salvos.
 export default function WorkoutLibraryScreen() {
@@ -37,8 +42,16 @@ export default function WorkoutLibraryScreen() {
   // Larguras medidas: flex:1 deixava os segmentos desiguais.
   const [segWidth, setSegWidth] = useState(0);
 
-  // Dica de primeira vez: depois do primeiro treino salvo, mostra que é abrindo o treino que se agenda.
-  const hint = useFirstTimeHint('library-schedule', !showOther && !!workouts?.length);
+  // Treinador: biblioteca em dois grupos, "Meus" e "Alunos" (treinos montados ou importados para aluno).
+  const coach = useFeature('coach');
+  const [students, setStudents] = useState(lastStudents);
+  const group = coach ? students : undefined;
+  const shown = workouts?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
+  const [menu, setMenu] = useState<Workout | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Dica de primeira vez: depois do primeiro treino salvo, mostra que é pelo ☰ do card que se agenda.
+  const hint = useFirstTimeHint('library-menu', !showOther && !!shown?.length);
 
   // Tour: o passo dos planos destaca um card que só existe no segmento Corrida.
   const tourRunning = useTourState().phase === 'running';
@@ -108,6 +121,15 @@ export default function WorkoutLibraryScreen() {
             ))}
           </View>
         ) : null}
+        {coach ? (
+          <LibraryGroupChips
+            value={students}
+            onChange={(g) => {
+              lastStudents = g;
+              setStudents(g);
+            }}
+          />
+        ) : null}
         </TourTarget>
 
         {!(other && showOther) ? (
@@ -123,28 +145,29 @@ export default function WorkoutLibraryScreen() {
         ) : null}
 
         {other && showOther ? (
-          <other.List />
-        ) : workouts === null ? (
+          <other.List group={group} onToast={setToast} />
+        ) : shown === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
-        ) : workouts.length === 0 ? (
+        ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (
-          workouts.map((w, i) => (
+          shown.map((w, i) => (
             <View key={w.id} style={{ marginBottom: spacing.md, zIndex: i === 0 ? 1 : 0 }}>
               <WorkoutCard
                 workout={w}
                 ctx={ctx}
-                onPress={() => {
+                onPress={() => navigation.navigate('WorkoutBuilder', { id: w.id })}
+                onMenu={() => {
                   hint.dismiss();
-                  navigation.navigate('WorkoutBuilder', { id: w.id });
+                  setMenu(w);
                 }}
               />
               {i === 0 && hint.show ? (
                 <HintBubble
-                  text="Toque no treino para agendar"
+                  text="Agende pelo ☰"
                   arrow="up"
-                  arrowLeft={28}
-                  style={{ top: '100%', marginTop: 8, left: 0 }}
+                  arrowRight={14}
+                  style={{ top: 44, right: 0 }}
                   onPress={hint.dismiss}
                 />
               ) : null}
@@ -152,6 +175,29 @@ export default function WorkoutLibraryScreen() {
           ))
         )}
       </ScrollView>
+
+      <ActionToast toast={toast} bottom={spacing.lg} onHide={() => setToast(null)} />
+      <LibraryItemSheet
+        item={menu}
+        canMove={coach}
+        onClose={() => setMenu(null)}
+        onSchedule={async (w, days) => {
+          await scheduleWorkoutOnDays({ templateId: w.id, name: w.name, steps: w.steps }, days);
+          setToast({
+            text: days.length > 1 ? `Agendado em ${days.length} dias` : `Agendado: ${formatDayText(days[0])}`,
+            action: 'Ver',
+            onAction: () => navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day: days[0] } }),
+          });
+        }}
+        onMove={async (w) => {
+          await setWorkoutForStudents(w.id, !w.forStudents);
+          await load();
+        }}
+        onDelete={async (w) => {
+          await deleteWorkout(w.id);
+          await load();
+        }}
+      />
 
       <BottomSheet visible={adding} onClose={() => setAdding(false)}>
         <AddOption
