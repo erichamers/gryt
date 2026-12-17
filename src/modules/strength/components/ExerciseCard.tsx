@@ -152,7 +152,8 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
   },
   addSetText: { fontFamily: 'DMSans_300Light', fontSize: 22, color: colors.textMuted },
-  remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
+  // Só o texto é tocável: tocar perto do fim do card para fechar o teclado não abre "Remover exercício?".
+  remove: { alignSelf: 'center', marginTop: spacing.md, paddingVertical: spacing.xs },
   removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   liveRest: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, alignSelf: 'flex-start' },

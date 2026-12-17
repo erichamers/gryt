@@ -23,6 +23,9 @@ export default function SwipeToRemove(p: { enabled: boolean; onRemove: () => voi
       friction={1}
       rightThreshold={WIDTH / 2}
       overshootRight={false}
+      onSwipeableOpenStartDrag={() => {
+        if (openRow && openRow !== ref.current) openRow.close();
+      }}
       onSwipeableWillOpen={() => {
         if (openRow && openRow !== ref.current) openRow.close();
         openRow = ref.current;
