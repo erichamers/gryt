@@ -379,7 +379,7 @@ export default function StrengthBuilderScreen() {
           data={items}
           keyExtractor={(it) => it.key}
           onReorder={({ from, to }) => change(reorderItems(items, from, to))}
-          keyboardShouldPersistTaps="always"
+          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}

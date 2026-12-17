@@ -324,7 +324,7 @@ export default function StrengthSessionScreen() {
         data={s.exercises}
         keyExtractor={(it) => it.key}
         onReorder={({ from, to }) => update({ exercises: reorderItems(getCurrent()!.exercises, from, to) })}
-        keyboardShouldPersistTaps="always"
+        keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
