@@ -128,7 +128,8 @@ public class GrytWorkoutKitModule: Module {
     default: goal = .open
     }
     var step = WorkoutStep(goal: goal, alert: nil)
-    if let a = s.alert, a.low > 0, a.high >= a.low {
+    // Faixa de largura zero é erro fatal no WorkoutKit: sem alerta nesse caso (o app já alarga antes).
+    if let a = s.alert, a.low > 0, a.high > a.low {
       if a.type == "hr" {
         step.alert = HeartRateRangeAlert.heartRate(a.low...a.high)
       } else if a.type == "speed" {
