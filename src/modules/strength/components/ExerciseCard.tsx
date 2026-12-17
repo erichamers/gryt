@@ -61,8 +61,8 @@ export default function ExerciseCard(p: Props) {
           </Text>
           {!live && !p.expanded ? <Text style={styles.sub}>{planSummary(p.item.sets)}</Text> : null}
           {!live && p.expanded ? <Text style={styles.sub}>{MUSCLE_LABEL[ex.target].toUpperCase()}</Text> : null}
-          {live && p.expanded && p.onRest ? (
-            // Treinando: descanso logo abaixo do nome; vale só nesta sessão.
+          {p.expanded && p.onRest ? (
+            // Descanso logo abaixo do nome (treinando: vale só nesta sessão).
             <Pressable
               onPress={p.onRest}
               hitSlop={6}
@@ -97,17 +97,12 @@ export default function ExerciseCard(p: Props) {
             onChange={(sets) => p.onChange({ ...p.item, sets })}
             onDone={p.onSetDone}
           />
-          <View style={styles.foot}>
-            <Pressable onPress={addSet} hitSlop={8}>
-              <Text style={styles.addSet}>+ Série</Text>
-            </Pressable>
-            {live ? null : (
-              <Pressable onPress={p.onRest} style={styles.rest} hitSlop={6}>
-                <Text style={styles.restLabel}>DESCANSO</Text>
-                <Text style={styles.restValue}>{formatClock(p.item.restS)}</Text>
-              </Pressable>
-            )}
-          </View>
+          <Pressable
+            onPress={addSet}
+            style={({ pressed }) => [styles.addSetBtn, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={styles.addSetText}>+</Text>
+          </Pressable>
           {p.onSwap ? (
             <View style={styles.acts}>
               <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
@@ -148,7 +143,15 @@ const styles = themedStyles(() => ({
   sub: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 3 },
   progress: { fontFamily: mono, fontSize: 14, color: colors.text },
   body: { marginTop: spacing.sm },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
+  addSetBtn: {
+    marginTop: spacing.sm,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addSetText: { fontFamily: 'DMSans_300Light', fontSize: 22, color: colors.textMuted },
   remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
   removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   acts: {
@@ -158,9 +161,6 @@ const styles = themedStyles(() => ({
     paddingBottom: spacing.xs,
   },
   swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },
   liveRest: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, alignSelf: 'flex-start' },
   liveRestLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.textSubtle },
   liveRestValue: {
@@ -171,16 +171,6 @@ const styles = themedStyles(() => ({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    overflow: 'hidden',
-  },
-  restValue: {
-    fontFamily: mono,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
     overflow: 'hidden',
   },
 }));
