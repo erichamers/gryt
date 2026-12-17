@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
+import { colors, headings, spacing, typography, labelTag, actionText } from '../../../core/theme';
 import { useModuleSlots, type DayEntry } from '../../../core/moduleSlots';
 import { onActivitiesChanged } from '../data/activityEvents';
 import ActivityRow from '../components/ActivityRow';
@@ -287,7 +287,18 @@ export default function CalendarScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {student && <BackButton onPress={() => navigation.goBack()} />}
+      {student && (
+        <View style={styles.topBar}>
+          <BackButton onPress={() => navigation.goBack()} />
+          <Pressable
+            onPress={() => navigation.navigate('StudentImport', { student })}
+            hitSlop={12}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
+          >
+            <Text style={styles.action}>Importar</Text>
+          </Pressable>
+        </View>
+      )}
       <ScrollView
         {...tourScroll}
         contentContainerStyle={{ paddingTop: student ? 0 : spacing.lg, paddingBottom: spacing.xxxl }}
@@ -455,6 +466,8 @@ function Threshold({ value, label }: { value: number | string | null | undefined
 }
 
 const styles = themedStyles(() => ({
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
+  action: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText, ...actionText },
   studentHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.lg },
   studentNameRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   studentName: { ...headings.screenTitle, flexShrink: 1 },

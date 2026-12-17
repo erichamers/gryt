@@ -30,9 +30,10 @@ export type EnduranceStackParamList = {
   /** Treinador editando limiares e zonas do aluno (pilha raiz). */
   StudentProfile: { student: StudentRef };
   /** shared: conteúdo vindo do Compartilhar de outro app; a tela já começa a ler. */
-  Import: { shared?: SharedImport } | undefined;
+  /** Com student: o treinador importando para o calendário de um aluno (tela StudentImport da pilha raiz). */
+  Import: { shared?: SharedImport; student?: StudentRef } | undefined;
   /** Rascunhos lidos pela IA (chaves em data/workoutImport). */
-  ImportReview: { keys: string[] };
+  ImportReview: { keys: string[]; student?: StudentRef };
   /** Prévia de uma corrida feita lida de um print (rascunho em data/workoutImport). */
   ImportRun: undefined;
 };

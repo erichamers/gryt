@@ -36,10 +36,12 @@ type Props = {
   onClose: () => void;
   /** Recebe os dias escolhidos (YYYY-MM-DD, em ordem). Fecha a folha quando termina sem erro. */
   onConfirm: (days: string[]) => Promise<void>;
+  /** Um dia só: tocar outro dia troca a escolha. */
+  single?: boolean;
 };
 
 // Agendar um treino da biblioteca em um ou mais dias (corrida e força). Folha de baixo no padrão do app.
-export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Props) {
+export default function ScheduleSheet({ visible, name, onClose, onConfirm, single }: Props) {
   const today = keyOf(new Date());
   const [view, setView] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [days, setDays] = useState<string[]>([]);
@@ -67,7 +69,8 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
 
   function toggle(key: string) {
     if (!days.length) track('schedule_pick_day');
-    setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
+    if (single) setDays((prev) => (prev.includes(key) ? [] : [key]));
+    else setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
   }
 
   async function confirm() {

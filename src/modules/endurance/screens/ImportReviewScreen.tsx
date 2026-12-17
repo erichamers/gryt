@@ -7,10 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, headings, spacing } from '../../../core/theme';
 import WorkoutChart from '../components/WorkoutChart';
-import { keyOf, weekOf, type DayKey } from '../domain/calendar';
+import { keyOf, todayKey, weekOf, type DayKey } from '../domain/calendar';
 import { formatClock, formatPlannedKm, totals } from '../domain/workout';
 import { getDraft, type ImportedWorkout } from '../data/workoutImport';
 import { saveWorkout, scheduleWorkoutOnDays } from '../data/workouts';
+import { fetchStudentEndurance, saveStudentPlanned } from '../data/student';
+import type { Context } from '../domain/workout';
+import ScheduleSheet from '../../../core/components/ScheduleSheet';
 import { useTrainingContext } from '../hooks/useTrainingContext';
 import type { EnduranceStackParamList } from '../navigation/types';
 import { BackButton } from '../../../core/components/BackButton';
@@ -60,8 +63,14 @@ function rangeLabel(from: DayKey, to: DayKey): string {
 export default function ImportReviewScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
-  const { keys } = useRoute<RouteProp<EnduranceStackParamList, 'ImportReview'>>().params;
-  const ctx = useTrainingContext();
+  const { keys, student } = useRoute<RouteProp<EnduranceStackParamList, 'ImportReview'>>().params;
+  const ownCtx = useTrainingContext();
+  // Treinador importando para um aluno: alvos em % pelos limiares do aluno, agenda no calendário dele.
+  const [studentCtx, setStudentCtx] = useState<Context | null>(null);
+  const ctx = student ? studentCtx ?? ownCtx : ownCtx;
+  // Dia escolhido para treino que veio sem dia (só para o aluno, que não tem biblioteca).
+  const [picked, setPicked] = useState<Record<string, DayKey>>({});
+  const [picking, setPicking] = useState<Item | null>(null);
   const { importer } = useModuleSlots();
   const [items, setItems] = useState<Item[]>([]);
   const [off, setOff] = useState<Set<string>>(new Set());
@@ -90,6 +99,14 @@ export default function ImportReviewScreen() {
     [navigation],
   );
 
+  useEffect(() => {
+    if (!student) return;
+    const t = todayKey();
+    fetchStudentEndurance(student.id, t, t)
+      .then((d) => setStudentCtx(d.ctx))
+      .catch((e) => console.warn('fetchStudentEndurance falhou', e));
+  }, [student?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Recarrega ao voltar do editor (o rascunho pode ter mudado).
   useFocusEffect(
     useCallback(() => {
@@ -97,11 +114,13 @@ export default function ImportReviewScreen() {
     }, [keys, importer]),
   );
 
-  const dayOf = (w: Item) => (w.day ? addDays(w.day, weeks * 7) : null);
+  const dayOf = (w: Item) => (w.day ? addDays(w.day, weeks * 7) : picked[w.key] ?? null);
   const dated = items.filter((w) => w.day).map((w) => dayOf(w)!).sort();
   const chosen = items.filter((w) => !off.has(w.key));
-  const allDated = chosen.length > 0 && chosen.every((w) => w.day);
+  const allDated = chosen.length > 0 && chosen.every((w) => dayOf(w));
   const n = chosen.length;
+  // Para o aluno tudo vai para o calendário: cada treino marcado precisa de um dia.
+  const ready = n > 0 && (!student || allDated);
   const cta = `${allDated ? 'Agendar' : 'Salvar'} ${n} ${n === 1 ? 'treino' : 'treinos'}`;
 
   function toggle(key: string) {
@@ -114,17 +133,20 @@ export default function ImportReviewScreen() {
   }
 
   async function save() {
-    if (!n || saving) return;
+    if (!ready || saving) return;
     setSaving(true);
     try {
       for (const w of chosen) {
         const day = dayOf(w);
-        if (w.sport === 'strength') await importer?.save(w.strength, day);
+        if (student) {
+          if (w.sport === 'strength') await importer?.save(w.strength, day, student);
+          else await saveStudentPlanned(student, { day: day!, name: w.name, steps: w.run.steps }, ctx);
+        } else if (w.sport === 'strength') await importer?.save(w.strength, day);
         else if (day) await scheduleWorkoutOnDays({ templateId: null, name: w.name, steps: w.run.steps }, [day]);
         else await saveWorkout({ name: w.name, steps: w.run.steps });
       }
       saved.current = true;
-      track('import_save', { count: n, scheduled: allDated });
+      track('import_save', { count: n, scheduled: allDated, student: !!student });
       navigation.goBack();
     } catch (e) {
       console.warn('salvar importação falhou', e);
@@ -137,7 +159,8 @@ export default function ImportReviewScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
-      <View style={styles.header}>
+      {student ? <Text style={styles.forLine}>PARA {student.name.toUpperCase()}</Text> : null}
+      <View style={[styles.header, student && { marginTop: 0 }]}>
         <Text style={styles.title}>
           {items.length} {items.length === 1 ? 'TREINO' : 'TREINOS'}
         </Text>
@@ -166,17 +189,34 @@ export default function ImportReviewScreen() {
               key={w.key}
               onPress={() =>
                 w.sport === 'strength'
-                  ? importer?.open(navigation, w.key, day)
-                  : navigation.navigate('WorkoutBuilder', { draft: w.key, keepDraft: true })
+                  ? importer?.open(navigation, w.key, day, student)
+                  : student
+                    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      (navigation as any).navigate('StudentWorkoutBuilder', {
+                        draft: w.key,
+                        keepDraft: true,
+                        student,
+                        day: day ?? undefined,
+                      })
+                    : navigation.navigate('WorkoutBuilder', { draft: w.key, keepDraft: true })
               }
               style={({ pressed }) => [styles.card, !on && { opacity: 0.45 }, pressed && { opacity: 0.7 }]}
             >
-              {p && (
+              {student && !w.day ? (
+                <Pressable
+                  onPress={() => setPicking(w)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.date, !p && styles.dateEmpty, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={styles.dateWeekday}>{p ? p.weekday : 'DIA'}</Text>
+                  <Text style={[styles.dateDay, !p && { color: colors.textSubtle }]}>{p ? p.day : '?'}</Text>
+                </Pressable>
+              ) : p ? (
                 <View style={styles.date}>
                   <Text style={styles.dateWeekday}>{p.weekday}</Text>
                   <Text style={styles.dateDay}>{p.day}</Text>
                 </View>
-              )}
+              ) : null}
               <View style={{ flex: 1 }}>
                 {w.sport === 'strength' && importer ? (
                   <importer.CardBody item={w.strength} />
@@ -194,11 +234,23 @@ export default function ImportReviewScreen() {
 
       <Pressable
         onPress={save}
-        disabled={!n || saving}
-        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!n || saving) && { opacity: 0.35 }]}
+        disabled={!ready || saving}
+        style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!ready || saving) && { opacity: 0.35 }]}
       >
         {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
+      {student ? (
+        <ScheduleSheet
+          visible={!!picking}
+          name={picking?.name ?? ''}
+          single
+          onClose={() => setPicking(null)}
+          onConfirm={async ([d]) => {
+            if (picking) setPicked((prev) => ({ ...prev, [picking.key]: d as DayKey }));
+            setPicking(null);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -231,6 +283,7 @@ const styles = themedStyles(() => ({
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
   },
+  forLine: headings.dayLine,
   title: headings.screenTitle,
   week: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 10 },
   weekText: { fontFamily: mono, fontSize: 14, color: colors.text },
@@ -253,6 +306,7 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dateEmpty: { borderStyle: 'dashed', borderColor: colors.primaryBorder },
   dateWeekday: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.primaryText },
   dateDay: { fontFamily: 'BebasNeue_400Regular', fontSize: 28, color: colors.text, lineHeight: 30 },
   name: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text, marginTop: 2 },

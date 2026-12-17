@@ -31,7 +31,8 @@ const STRENGTH_SLOTS: ModuleSlots = {
   },
   importer: {
     CardBody: StrengthImportCardBody,
-    open: (navigation, key, day) => navigation.navigate('StrengthBuilder', { importKey: key, day: day ?? undefined }),
+    open: (navigation, key, day, student) =>
+      navigation.navigate('StrengthBuilder', { importKey: key, day: day ?? undefined, student }),
     save: saveImportedStrength,
   },
 };
