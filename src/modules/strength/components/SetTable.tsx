@@ -46,8 +46,8 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   return (
     <View>
       <View style={styles.row}>
-        <Text style={[styles.th, styles.colN, tight && styles.colNTight]}>SÉRIE</Text>
-        {showPrev && <Text style={[styles.th, styles.colPrev]}>ANTERIOR</Text>}
+        <Text numberOfLines={1} style={[styles.th, styles.colN, tight && styles.colNTight]}>SÉRIE</Text>
+        {showPrev && <Text style={[styles.th, styles.colPrev, tight && styles.colPrevTight]}>ANTERIOR</Text>}
         <Text style={[styles.th, styles.colIn]}>KG</Text>
         <Text style={[styles.th, styles.colIn]}>REPS</Text>
         <View style={styles.colAct} />
@@ -61,7 +61,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
           <View key={i} style={styles.row}>
             <Text style={[styles.cell, styles.colN, tight && styles.colNTight]}>{i + 1}</Text>
             {showPrev && (
-              <Text style={[styles.cell, styles.colPrev, styles.prev]}>
+              <Text style={[styles.cell, styles.colPrev, tight && styles.colPrevTight, styles.prev]}>
                 {prev && prev.kg !== null && prev.reps !== null ? `${formatKg(prev.kg)}×${prev.reps}` : '—'}
               </Text>
             )}
@@ -143,8 +143,9 @@ const styles = themedStyles(() => ({
   cell: { fontFamily: mono, fontSize: 16, color: colors.text, textAlign: 'center' },
   prev: { color: colors.textSubtle, fontSize: 14 },
   colN: { width: 52 },
-  colNTight: { width: 36 },
+  colNTight: { width: 46 },
   colPrev: { flex: 1.2 },
+  colPrevTight: { flex: 1 },
   colIn: { flex: 1, alignItems: 'center' },
   colAct: { width: 44, alignItems: 'center' },
   colX: { width: 22, alignItems: 'flex-end' },
