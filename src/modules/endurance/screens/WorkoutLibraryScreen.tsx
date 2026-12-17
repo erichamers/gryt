@@ -132,7 +132,7 @@ export default function WorkoutLibraryScreen() {
         ) : null}
         </TourTarget>
 
-        {!(other && showOther) ? (
+        {!(other && showOther) && !group ? (
           <TourTarget id="library-plans" trimBottom={spacing.xl}>
             <Pressable
               onPress={() => navigation.navigate('Plans')}
