@@ -13,6 +13,7 @@ import {
   EnduranceWorkoutsStack,
   UndoToastHost,
   StudentCard,
+  ActiveRunBanner,
 } from '../modules/endurance';
 import { InviteLinkHandler, makeCoachStack } from '../modules/coach';
 import { ActiveSessionBanner } from '../modules/strength';
@@ -110,6 +111,7 @@ export default function RootTabs() {
         <Tab.Screen name="ProfileTab" component={ProfileStack} options={{ tabBarLabel: 'Perfil' }} />
       </Tab.Navigator>
       <ActiveSessionBanner bottom={insets.bottom + 49 + 10} />
+      <ActiveRunBanner bottom={insets.bottom + 49 + 10} />
       <UndoToastHost bottom={insets.bottom + 49 + 12} />
       <ShareIntentHandler />
       <PushHandler />

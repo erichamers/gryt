@@ -10,7 +10,7 @@ import {
   fetchStrengthDays,
 } from '../modules/strength';
 import RootTabs from './RootTabs';
-import { ENDURANCE_STUDENT_SCREENS } from '../modules/endurance';
+import { ENDURANCE_RUN_SCREENS, ENDURANCE_STUDENT_SCREENS } from '../modules/endurance';
 import { AcceptInviteScreen } from '../modules/coach';
 import { colors } from '../core/theme';
 
@@ -48,6 +48,10 @@ export default function RootStack() {
           <Stack.Screen key={s.name} name={s.name} component={s.component} />
         ))}
         <Stack.Screen name="CoachInvite" component={AcceptInviteScreen} />
+        {/* Treino de corrida pelo celular. */}
+        {ENDURANCE_RUN_SCREENS.map((s) => (
+          <Stack.Screen key={s.name} name={s.name} component={s.component} />
+        ))}
         {STRENGTH_SCREENS.map((s) => (
           <Stack.Screen key={s.name} name={s.name} component={s.component} options={s.options} />
         ))}

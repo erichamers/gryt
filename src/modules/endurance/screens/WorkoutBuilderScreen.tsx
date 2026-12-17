@@ -52,6 +52,9 @@ import { primaryButtonStyle, primaryButtonText } from '../../../core/components/
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
 import { track } from '../../../core/analytics';
+import RunStartSheet, { type RunPrefs } from '../components/RunStartSheet';
+import { getRun, startRun } from '../data/liveRun';
+import { planSteps } from '../domain/run';
 
 const REPEAT_COUNTS = Array.from({ length: 50 }, (_, i) => i + 1);
 
@@ -90,6 +93,7 @@ export default function WorkoutBuilderScreen() {
   const [done, setDone] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [runSheet, setRunSheet] = useState(false);
   const [moving, setMoving] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
@@ -425,6 +429,32 @@ export default function WorkoutBuilderScreen() {
   const canSave = blocks.length > 0 && !saving;
   // Treino da biblioteca (salvo ou recém-montado) tem Agendar; a cópia do dia e o rascunho importado não.
   const canSchedule = !plannedId && !keepDraft && !params?.day && blocks.length > 0;
+  // Iniciar pelo celular: treino da biblioteca, ou o do dia de hoje ainda não feito.
+  const canRun =
+    !student && blocks.length > 0 && (canSchedule || (!!plannedId && plannedDay === todayKey() && !done && !activity));
+  const hasCta = canSchedule || canRun;
+
+  async function openRun() {
+    nameRef.current?.blur();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (getRun()) return (navigation as any).navigate('Run');
+    if ((dirty.current || (!id && !plannedId)) && !(await persist())) return;
+    track('run_sheet_open', { planned: !!plannedId });
+    setRunSheet(true);
+  }
+
+  async function beginRun(prefs: RunPrefs) {
+    setRunSheet(false);
+    const ok = await startRun({
+      workoutName: name.trim() || 'Novo treino',
+      plannedId: plannedId ?? null,
+      steps: planSteps(blocks, ctx),
+      ...prefs,
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (ok) (navigation as any).navigate('Run');
+    else Alert.alert('Não foi possível iniciar o treino.');
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -443,7 +473,7 @@ export default function WorkoutBuilderScreen() {
         <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (canSchedule ? 110 : spacing.xxxl) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (hasCta ? 110 : spacing.xxxl) }}
           keyboardShouldPersistTaps="always"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -593,22 +623,36 @@ export default function WorkoutBuilderScreen() {
         </ScrollView>
       )}
 
-      {canSchedule && !loading ? (
+      {hasCta && !loading ? (
         <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Pressable
-            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]}
-            disabled={saving}
-            onPress={async () => {
-              nameRef.current?.blur();
-              // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
-              if ((dirty.current || !id) && !(await persist())) return;
-              setScheduling(true);
-            }}
-          >
-            <Text style={styles.ctaText}>Agendar</Text>
-          </Pressable>
+          <View style={styles.ctaRow}>
+            {canSchedule ? (
+              <Pressable
+                style={({ pressed }) => [canRun ? styles.ctaAlt : [styles.cta, { flex: 1 }], pressed && { opacity: 0.7 }]}
+                disabled={saving}
+                onPress={async () => {
+                  nameRef.current?.blur();
+                  // Treino novo ou alterado: salva na biblioteca antes de escolher os dias.
+                  if ((dirty.current || !id) && !(await persist())) return;
+                  setScheduling(true);
+                }}
+              >
+                <Text style={canRun ? styles.ctaAltText : styles.ctaText}>Agendar</Text>
+              </Pressable>
+            ) : null}
+            {canRun ? (
+              <Pressable
+                style={({ pressed }) => [styles.cta, { flex: 1 }, pressed && { opacity: 0.7 }]}
+                disabled={saving}
+                onPress={() => void openRun()}
+              >
+                <Text style={styles.ctaText}>Iniciar</Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       ) : null}
+      <RunStartSheet visible={runSheet} onClose={() => setRunSheet(false)} onStart={(p) => void beginRun(p)} />
       <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
       <ScheduleSheet
         visible={scheduling}
@@ -899,6 +943,15 @@ const styles = themedStyles(() => ({
   },
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
+  ctaRow: { flexDirection: 'row', gap: 10 },
+  ctaAlt: {
+    ...primaryButtonStyle,
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.background,
+  },
+  ctaAltText: { fontFamily: 'DMSans_500Medium', fontSize: 17, color: colors.primaryText },
   day: headings.dayLine,
   dayPress: { alignSelf: 'flex-start' },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },

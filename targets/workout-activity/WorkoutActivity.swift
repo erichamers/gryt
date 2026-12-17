@@ -113,10 +113,91 @@ struct BannerView: View {
   }
 }
 
+
+// ---------- Corrida pelo celular (phase "run") ----------
+
+private func isRun(_ st: GrytWorkoutAttributes.ContentState) -> Bool { st.phase == "run" }
+
+/// Etapa por tempo: contagem regressiva do próprio sistema até runEnd.
+private func runCountdown(_ st: GrytWorkoutAttributes.ContentState) -> ClosedRange<Date>? {
+  guard st.runPaused != true, let e = date(st.runEnd), e > Date() else { return nil }
+  return Date()...e
+}
+
+struct RunBig: View {
+  let st: GrytWorkoutAttributes.ContentState
+  var size: CGFloat
+  var color: Color = .white
+  var body: some View {
+    if let r = runCountdown(st) {
+      Text(timerInterval: r, countsDown: true)
+        .font(mono(size, medium: true))
+        .monospacedDigit()
+        .foregroundColor(color)
+    } else {
+      Text(st.runBig ?? "")
+        .font(mono(size, medium: true))
+        .monospacedDigit()
+        .foregroundColor(color)
+        .lineLimit(1)
+    }
+  }
+}
+
+struct RunBannerView: View {
+  let st: GrytWorkoutAttributes.ContentState
+  /// Ilha aberta: sem a linha PRÓXIMA.
+  var compact = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if !compact {
+        HStack {
+          Text(st.runLabel ?? "").font(mono(11)).kerning(2).foregroundColor(green).lineLimit(1)
+          Spacer()
+          Wordmark()
+        }
+      }
+      HStack(alignment: .bottom) {
+        RunBig(st: st, size: compact ? 28 : 32)
+        Spacer()
+        VStack(alignment: .trailing, spacing: 0) {
+          Text(st.runMetricLabel ?? "").font(mono(11)).kerning(2).foregroundColor(muted)
+          Text(st.runMetric ?? "—")
+            .font(mono(20, medium: true))
+            .monospacedDigit()
+            .foregroundColor(st.runInTarget == true ? green : .white)
+        }
+      }
+      .padding(.top, 2)
+      ProgressView(value: min(1, max(0, st.runProgress ?? 0)))
+        .progressViewStyle(.linear)
+        .tint(green)
+        .padding(.top, 4)
+        .padding(.bottom, compact ? 6 : 8)
+      if let line = st.runLine, !line.isEmpty {
+        Text(line).font(mono(13)).foregroundColor(muted).lineLimit(1)
+      }
+      if !compact, let next = st.runNext, !next.isEmpty {
+        (Text("PRÓXIMA ").foregroundColor(muted) + Text(next).foregroundColor(.white))
+          .font(mono(13))
+          .lineLimit(1)
+          .padding(.top, 2)
+      }
+    }
+  }
+}
+
 struct WorkoutActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GrytWorkoutAttributes.self) { context in
-      BannerView(attrs: context.attributes, st: context.state, stale: context.isStale)
+      Group {
+        if isRun(context.state) {
+          RunBannerView(st: context.state)
+        } else {
+          BannerView(attrs: context.attributes, st: context.state, stale: context.isStale)
+        }
+      }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .activityBackgroundTint(.black)
@@ -126,7 +207,7 @@ struct WorkoutActivityWidget: Widget {
       let rest = resting(st, stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Text(shortLabel(st, stale: context.isStale) ? label(st, stale: context.isStale) : "")
+          Text(isRun(st) ? (st.runLabel ?? "") : shortLabel(st, stale: context.isStale) ? label(st, stale: context.isStale) : "")
             .font(mono(11)).kerning(2).foregroundColor(green)
             .lineLimit(1)
             .padding(.leading, 12)
@@ -136,17 +217,25 @@ struct WorkoutActivityWidget: Widget {
           Wordmark().padding(.trailing, 12).padding(.top, 4)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          BannerView(attrs: context.attributes, st: st, stale: context.isStale, compact: true)
-            .padding(.horizontal, 4)
+          if isRun(st) {
+            RunBannerView(st: st, compact: true).padding(.horizontal, 4)
+          } else {
+            BannerView(attrs: context.attributes, st: st, stale: context.isStale, compact: true)
+              .padding(.horizontal, 4)
+          }
         }
       } compactLeading: {
-        if rest != nil {
+        if isRun(st) {
+          Text(st.runLabel ?? "").font(mono(12)).foregroundColor(.white).lineLimit(1).frame(maxWidth: 100, alignment: .leading)
+        } else if rest != nil {
           Wordmark(size: 16)
         } else {
           Text(st.exercise).font(sans(13)).foregroundColor(.white).lineLimit(1).frame(maxWidth: 90, alignment: .leading)
         }
       } compactTrailing: {
-        if let rest {
+        if isRun(st) {
+          RunBig(st: st, size: 14, color: green).frame(maxWidth: 70)
+        } else if let rest {
           Text(timerInterval: rest.0...rest.1, countsDown: true)
             .font(mono(14, medium: true))
             .monospacedDigit()
@@ -156,7 +245,9 @@ struct WorkoutActivityWidget: Widget {
           Text(st.short).font(mono(14, medium: true)).foregroundColor(.white)
         }
       } minimal: {
-        if let rest {
+        if isRun(st) {
+          Wordmark(size: 13)
+        } else if let rest {
           Text(timerInterval: rest.0...rest.1, countsDown: true)
             .font(mono(11, medium: true))
             .monospacedDigit()

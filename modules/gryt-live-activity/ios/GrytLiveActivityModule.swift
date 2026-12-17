@@ -4,17 +4,6 @@ import Foundation
 import ActivityKit
 #endif
 
-// Estado vindo do JS (ver modules/gryt-live-activity/index.ts).
-struct StateJSON: Decodable {
-  let phase: String
-  let exercise: String
-  let setLabel: String
-  let load: String
-  let short: String
-  let restStart: Double?
-  let restEnd: Double?
-}
-
 public class GrytLiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("GrytLiveActivity")
@@ -69,11 +58,9 @@ public class GrytLiveActivityModule: Module {
   #if canImport(ActivityKit)
   @available(iOS 16.2, *)
   private static func content(_ json: String) throws -> ActivityContent<GrytWorkoutAttributes.ContentState> {
-    let s = try JSONDecoder().decode(StateJSON.self, from: Data(json.utf8))
-    let state = GrytWorkoutAttributes.ContentState(
-      phase: s.phase, exercise: s.exercise, setLabel: s.setLabel, load: s.load, short: s.short,
-      restStart: s.restStart, restEnd: s.restEnd
-    )
+    // Estado vindo do JS (ver modules/gryt-live-activity/index.ts): mesmo formato do ContentState.
+    let s = try JSONDecoder().decode(GrytWorkoutAttributes.ContentState.self, from: Data(json.utf8))
+    let state = s
     // No fim do descanso o sistema redesenha o banner como "DESCANSO ACABOU", mesmo sem push.
     let stale = s.phase == "rest" ? s.restEnd.map { Date(timeIntervalSince1970: $0) } : nil
     return ActivityContent(state: state, staleDate: stale)

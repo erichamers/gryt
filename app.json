@@ -3,7 +3,7 @@
     "name": "gryt",
     "scheme": "com.erichamers.gryt",
     "slug": "gryt",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,11 +16,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.erichamers.gryt",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "buildNumber": "16",
       "infoPlist": {
         "UIBackgroundModes": [
-          "remote-notification"
+          "remote-notification",
+          "location",
+          "audio",
+          "bluetooth-central"
         ],
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "O Gryt salva nas suas Fotos as imagens das corridas que você compartilha.",
@@ -41,7 +44,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.erichamers.gryt",
       "googleServicesFile": "./google-services.json",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "permissions": [
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
         "android.permission.health.READ_DISTANCE",
@@ -101,6 +104,33 @@
             "image/*",
             "application/pdf"
           ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Gryt usa sua localização durante o treino para medir distância e pace.",
+          "locationAlwaysAndWhenInUsePermission": "O Gryt usa sua localização durante o treino para medir distância e pace, também com a tela bloqueada.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "bluetoothAlwaysPermission": "O Gryt se conecta à sua cinta de frequência cardíaca durante o treino."
         }
       ],
       "@bacons/apple-targets"

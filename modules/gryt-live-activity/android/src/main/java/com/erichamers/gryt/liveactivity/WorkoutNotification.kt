@@ -26,10 +26,13 @@ object WorkoutNotification {
     val load: String,
     val restEnd: Double?,
     val workoutStart: Double,
+    /** Corrida pelo celular (phase "run"). */
+    val run: JSONObject? = null,
   ) {
     fun toJson(): String = JSONObject()
       .put("phase", phase).put("exercise", exercise).put("setLabel", setLabel).put("load", load)
-      .put("restEnd", restEnd ?: JSONObject.NULL).put("workoutStart", workoutStart).toString()
+      .put("restEnd", restEnd ?: JSONObject.NULL).put("workoutStart", workoutStart)
+      .put("run", run ?: JSONObject.NULL).toString()
 
     companion object {
       fun fromJson(json: String, workoutStart: Double? = null): State {
@@ -41,6 +44,7 @@ object WorkoutNotification {
           load = o.getString("load"),
           restEnd = if (o.isNull("restEnd")) null else o.optDouble("restEnd"),
           workoutStart = workoutStart ?: o.getDouble("workoutStart"),
+          run = if (o.optString("phase") == "run") o else null,
         )
       }
     }
@@ -50,7 +54,7 @@ object WorkoutNotification {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val nm = ctx.getSystemService(NotificationManager::class.java)
     nm.createNotificationChannel(
-      NotificationChannel(CH_ONGOING, "Treino de força", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
+      NotificationChannel(CH_ONGOING, "Treino em andamento", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
     )
     nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Fim do descanso", NotificationManager.IMPORTANCE_HIGH))
   }
@@ -66,8 +70,65 @@ object WorkoutNotification {
     return PendingIntent.getActivity(ctx, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
 
+  /**
+   * Notificação do GPS do treino de corrida (serviço do expo-location, canal "<app>:gryt-run-location").
+   * A corrida escreve nela, para ficar uma notificação só.
+   */
+  private fun locationNotification(ctx: Context): Pair<Int, String>? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+    val nm = ctx.getSystemService(NotificationManager::class.java) ?: return null
+    val n = nm.activeNotifications.firstOrNull { it.notification.channelId?.endsWith(":gryt-run-location") == true }
+      ?: return null
+    return n.id to n.notification.channelId
+  }
+
+  private var runId: Int? = null
+
+  private fun showRun(ctx: Context, s: State) {
+    channels(ctx)
+    val r = s.run ?: return
+    val loc = locationNotification(ctx)
+    val str = { k: String -> if (r.isNull(k)) "" else r.optString(k, "") }
+    val label = str("runLabel").lowercase().replaceFirstChar { it.uppercase() }
+    val big = str("runBig")
+    val end = if (r.isNull("runEnd")) null else (r.optDouble("runEnd") * 1000).toLong()
+    val metric = "${str("runMetricLabel").lowercase().replaceFirstChar { it.uppercase() }} ${str("runMetric")}"
+    val line = listOf(metric, str("runLine").lowercase()).filter { it.isNotBlank() }.joinToString(" · ")
+    val next = str("runNext")
+    val b = NotificationCompat.Builder(ctx, loc?.second ?: CH_ONGOING)
+      .setSmallIcon(smallIcon(ctx))
+      .setColor(0xFF3DFF5C.toInt())
+      .setSubText("corrida")
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
+      .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setContentIntent(openApp(ctx))
+      .setContentTitle(if (big.isNotEmpty()) "$label · $big" else label)
+      .setStyle(
+        NotificationCompat.InboxStyle()
+          .addLine(line)
+          .also { if (next.isNotEmpty()) it.addLine("Próxima: $next") }
+      )
+      .setContentText(line)
+    if (end != null) {
+      b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(end).setShowWhen(true)
+    } else {
+      b.setUsesChronometer(false).setShowWhen(false)
+    }
+    val id = loc?.first ?: ID
+    runId = id
+    try {
+      NotificationManagerCompat.from(ctx).notify(id, b.build())
+    } catch (_: SecurityException) {
+      // Sem permissão de notificação.
+    }
+  }
+
   /** Mostra o estado. alert=true só no fim do descanso (um toque, canal de alta prioridade). */
   fun show(ctx: Context, s: State, alert: Boolean = false) {
+    if (s.phase == "run") return showRun(ctx, s)
     channels(ctx)
     val now = System.currentTimeMillis()
     val restEndMs = s.restEnd?.let { (it * 1000).toLong() }
@@ -111,6 +172,8 @@ object WorkoutNotification {
   fun end(ctx: Context) {
     schedule(ctx, null)
     NotificationManagerCompat.from(ctx).cancel(ID)
+    runId?.let { if (it != ID) NotificationManagerCompat.from(ctx).cancel(it) }
+    runId = null
   }
 
   /** Alarme no fim do descanso: o RestDoneReceiver troca a notificação e dá o toque. */
