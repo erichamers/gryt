@@ -273,7 +273,8 @@ export function resolvedLabel(t: StepTarget, ctx: Context): string {
   if (t.type === 'open' || t.type === 'hr' || t.type === 'pace') return '';
   const r = resolveTarget(t, ctx);
   if (!r) return '';
-  if (r.kind === 'hr') return hrRangeText(r);
+  // Ao lado da etapa, curto: o texto da etapa já diz "até" ou "a partir de".
+  if (r.kind === 'hr') return r.bound ? `${r.bound === 'max' ? '≤' : '≥'}${r.value}` : hrRangeText(r);
   return r.fast === r.slow ? formatPaceS(r.fast) : `${formatPaceS(r.slow)}–${formatPaceS(r.fast)}`;
 }
 

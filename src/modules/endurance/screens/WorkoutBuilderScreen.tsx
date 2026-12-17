@@ -651,7 +651,7 @@ export function StepRow({
             {step.name.toUpperCase()}
           </Text>
         ) : null}
-        <Text style={styles.stepLine} numberOfLines={1}>
+        <Text style={styles.stepLine} numberOfLines={2}>
           <Text style={styles.stepMono}>{durationLabel(step.duration)}</Text>
           {second ? (
             <>
