@@ -416,36 +416,66 @@ export const SealLayout = forwardRef<View, NewLayoutProps>(function SealLayout({
     );
   };
 
+  // Pace e tempo numa linha fixa abaixo do centro. A fonte encolhe para caber na corda do anel
+  // interno naquela altura, com margem, seja qual for o tamanho do texto (ex.: 10:04/KM · 1:02:35).
+  const inner = 110 * u;
+  const bottomText = `${formatPaceFromSpeed(a.avgSpeedMps)}/KM · ${formatDuration(a.durationS)}`;
+  const lineTop = 54 * u; // topo da linha, medido do centro
+  const lineMaxH = 17 * u; // altura máxima da linha (fonte 12 + folga)
+  const yEdge = lineTop + lineMaxH; // ponto mais baixo da linha, onde a corda é mais estreita
+  const room = 2 * (Math.sqrt(inner * inner - yEdge * yEdge) - 12 * u);
+  const n = bottomText.length;
+  const bottomFs = Math.min(12 * u, room / (n * 0.6 + (n - 1) * 0.125)); // DM Mono 0,6 em + espaçamento 0,125 em
+  const numFs = (km.length > 5 ? 72 : 84) * u;
+
   return (
     <View ref={ref} collapsable={false} style={{ width, paddingVertical: 24 * u, alignItems: 'center' }}>
-      <View style={{ width: S, height: S, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: S, height: S }}>
         <Svg width={S} height={S} style={{ position: 'absolute' }}>
           {draw(true)}
           {draw(false)}
         </Svg>
-        <Wordmark u={u} size={30} />
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: c - inner,
+            height: inner + lineTop - 4 * u,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Wordmark u={u} size={26} />
+          <Text
+            style={[
+              shadow(u),
+              { fontFamily: DISPLAY, fontSize: numFs, lineHeight: numFs, paddingTop: 4 * u, color: colors.text },
+            ]}
+          >
+            {km}
+          </Text>
+          <Label text="KM" u={u} size={12} />
+        </View>
         <Text
+          numberOfLines={1}
           style={[
             shadow(u),
             {
-              fontFamily: DISPLAY,
-              fontSize: (km.length > 5 ? 80 : 92) * u,
-              lineHeight: 92 * u,
-              paddingTop: 6 * u,
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: c + lineTop,
+              textAlign: 'center',
+              fontFamily: MONO,
+              fontSize: bottomFs,
+              lineHeight: bottomFs * 1.3,
+              letterSpacing: bottomFs * 0.125,
               color: colors.text,
             },
           ]}
         >
-          {km}
-        </Text>
-        <Label text="KM" u={u} size={12} />
-        <Text
-          style={[
-            shadow(u),
-            { fontFamily: MONO, fontSize: 12 * u, letterSpacing: 1.5 * u, color: colors.text, marginTop: 10 * u },
-          ]}
-        >
-          {`${formatPaceFromSpeed(a.avgSpeedMps)}/KM · ${formatDuration(a.durationS)}`}
+          {bottomText}
         </Text>
       </View>
     </View>
