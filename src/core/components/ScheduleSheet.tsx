@@ -141,7 +141,8 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
                       onPress={() => toggle(d.key)}
                       style={[styles.cell, { width: cell }]}
                     >
-                      <View style={[styles.circle, from && styles.circleFrom, on && styles.circleOn]}>
+                      {/* key: no Android, pintar a bolinha que já existe sai quadrado; recriada, sai redonda. */}
+                      <View key={on ? 'on' : 'off'} style={[styles.circle, from && styles.circleFrom, on && styles.circleOn]}>
                         <Text
                           style={[
                             styles.day,
@@ -200,7 +201,13 @@ const styles = themedStyles(() => ({
   row: { flexDirection: 'row' },
   weekday: { fontFamily: mono, fontSize: 12, color: colors.textSubtle, textAlign: 'center', marginBottom: spacing.sm },
   cell: { alignItems: 'center', height: 44 },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   circleOn: { backgroundColor: colors.primary },
   circleFrom: { borderWidth: 1.5, borderColor: colors.textHint },
   day: { fontFamily: mono, fontSize: 15, color: colors.text },

@@ -48,9 +48,9 @@ export type ImportSlot = {
   CardBody: ComponentType<{ item: ImportedStrength }>;
   /** Abre o rascunho no editor de força (salvar grava de volta no rascunho). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  open: (navigation: any, key: string, day: string | null) => void;
-  /** Agenda no dia (cópia independente) ou, sem dia, salva na biblioteca. */
-  save: (item: ImportedStrength, day: string | null) => Promise<void>;
+  open: (navigation: any, key: string, day: string | null, student?: StudentRef) => void;
+  /** Agenda no dia (cópia independente) ou, sem dia, salva na biblioteca. Com student: no dia do aluno. */
+  save: (item: ImportedStrength, day: string | null, student?: StudentRef) => Promise<void>;
 };
 
 export type ModuleSlots = { library?: LibrarySlot; days?: DaysSlot; importer?: ImportSlot };

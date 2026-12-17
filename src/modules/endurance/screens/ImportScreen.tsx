@@ -43,14 +43,17 @@ type Preview = { kind: 'image'; uri: string } | { kind: 'pdf'; name: string } | 
 export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
-  const shared = useRoute<RouteProp<EnduranceStackParamList, 'Import'>>().params?.shared;
+  const params = useRoute<RouteProp<EnduranceStackParamList, 'Import'>>().params;
+  const shared = params?.shared;
+  // Treinador importando para um aluno: a revisão agenda no calendário dele.
+  const student = params?.student;
   const { importer } = useModuleSlots();
   const [text, setText] = useState('');
   const [reading, setReading] = useState(false);
   const [preview, setPreview] = useState<Preview>(null);
 
   useEffect(() => {
-    track('import_open', { shared: shared?.kind ?? null });
+    track('import_open', { shared: shared?.kind ?? null, student: !!student });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -76,13 +79,13 @@ export default function ImportScreen() {
         runs: runs.length,
         strength: strength.length,
       });
-      // Print de corrida já feita: abre a prévia para conferir e salvar a corrida.
-      if (done.length) {
+      // Print de corrida já feita: abre a prévia para conferir e salvar a corrida (só na própria conta).
+      if (done.length && !student) {
         setDoneDraft(done[0]);
         navigation.replace('ImportRun');
         return;
       }
-      if (!keys.length) {
+      if (!keys.length || (student && !runs.length && !strength.length)) {
         Alert.alert('Nenhum treino encontrado.');
         setPreview(null);
         return;
@@ -90,7 +93,9 @@ export default function ImportScreen() {
       setDrafts(runs);
       setStrengthDrafts(strength);
       // Um treino de corrida sem dia abre direto no editor, pronto para salvar na biblioteca.
-      if (keys.length === 1 && runs.length === 1 && !runs[0].day)
+      // Para o aluno vai sempre para a revisão, que pede o dia.
+      if (student) (navigation as any).replace('StudentImportReview', { keys, student }); // eslint-disable-line @typescript-eslint/no-explicit-any
+      else if (keys.length === 1 && runs.length === 1 && !runs[0].day)
         navigation.replace('WorkoutBuilder', { draft: runs[0].key });
       else navigation.replace('ImportReview', { keys });
     } catch (e) {
@@ -214,6 +219,7 @@ export default function ImportScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackButton onPress={() => navigation.goBack()} />
+      {student ? <Text style={styles.forLine}>PARA {student.name.toUpperCase()}</Text> : null}
       <Text style={styles.title}>IMPORTAR</Text>
 
       {preview ? (
@@ -286,6 +292,7 @@ function Source({
 
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.screenHorizontal },
+  forLine: headings.dayLine,
   title: headings.screenTitle,
   input: {
     flex: 1,
