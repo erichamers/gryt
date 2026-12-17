@@ -7,7 +7,8 @@
 // Treinos de força só vão para quem manda strength: true (app 1.4.0 em diante); versões antigas recebem só corrida.
 // Nada é salvo aqui: o app mostra uma tela de revisão e salva/agenda só o que o atleta confirmar.
 // Para a IA vai só o conteúdo que o atleta escolheu importar (nenhum dado da Garmin ou do perfil).
-// O conteúdo não é guardado; ai_imports registra só tokens e quantidade, para o limite diário e o custo.
+// ai_imports registra cada importação (limite diário e custo) com o conteúdo enviado e a resposta da IA,
+// para investigar quando a importação falha ou não acha treino.
 import Anthropic from 'npm:@anthropic-ai/sdk@^1.18.0';
 import { admin, handler, HttpError, json, requireUser } from '../_shared/supabase.ts';
 import { EXERCISES } from './exercises.ts';
@@ -419,16 +420,19 @@ Deno.serve(handler(async (req) => {
   // O conteúdo vai antes da instrução, como a API recomenda para imagens e documentos.
   const content: Anthropic.ContentBlockParam[] = [];
   let source = 'text';
+  let mediaType: string | null = null;
   if (body.image?.data) {
     // O tipo vem do conteúdo (print de iPhone é PNG); o que o app diz é só o plano B.
-    const mediaType = sniffImage(body.image.data) ?? IMAGE_TYPES.find((t) => t === body.image!.mediaType) ?? 'image/jpeg';
+    const imageType = sniffImage(body.image.data) ?? IMAGE_TYPES.find((t) => t === body.image!.mediaType) ?? 'image/jpeg';
     if (body.image.data.length > MAX_FILE_B64) throw new HttpError(413, 'Imagem grande demais.');
-    content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: body.image.data } });
+    content.push({ type: 'image', source: { type: 'base64', media_type: imageType, data: body.image.data } });
+    mediaType = imageType;
     source = 'image';
   } else if (body.pdf?.data) {
     if (body.pdf.data.length > MAX_FILE_B64) throw new HttpError(413, 'PDF grande demais.');
     content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: body.pdf.data } });
     source = 'pdf';
+    mediaType = 'application/pdf';
   } else if (!text) throw new HttpError(400, 'Nada para importar');
 
   const since = new Date(Date.now() - DAY_MS).toISOString();
@@ -438,6 +442,13 @@ Deno.serve(handler(async (req) => {
     .eq('user_id', user.id)
     .gte('created_at', since);
   if ((count ?? 0) >= DAILY_LIMIT) throw new HttpError(429, 'Limite de importações de hoje atingido.');
+
+  // O que foi enviado, guardado junto de cada registro em ai_imports.
+  const input = {
+    input_text: text || null,
+    input_file_b64: (source === 'image' ? body.image?.data : source === 'pdf' ? body.pdf?.data : null) ?? null,
+    input_media_type: mediaType,
+  };
 
   const weekday = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][parseDay(today).getUTCDay()];
   let response: Anthropic.Message;
@@ -472,7 +483,7 @@ Deno.serve(handler(async (req) => {
   });
   } catch (e) {
     console.error('import-workouts: erro da Anthropic', e);
-    await admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok: false, workouts: 0 });
+    await admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok: false, workouts: 0, ...input, output: String(e) });
     throw new HttpError(502, 'Não foi possível ler o treino. Tente de novo.');
   }
 
@@ -481,10 +492,15 @@ Deno.serve(handler(async (req) => {
     input_tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
     output_tokens: u.output_tokens,
   };
-  const log = (ok: boolean, workouts: number) =>
-    admin.from('ai_imports').insert({ user_id: user.id, model: MODEL, source, ok, workouts, ...usage });
-
   const textBlock = response.content.find((b) => b.type === 'text');
+  let output = textBlock?.type === 'text' ? textBlock.text : `stop_reason: ${response.stop_reason}`;
+  const log = async (ok: boolean, workouts: number) => {
+    const { error } = await admin
+      .from('ai_imports')
+      .insert({ user_id: user.id, model: MODEL, source, ok, workouts, ...usage, ...input, output });
+    if (error) console.error('import-workouts: erro ao registrar', error);
+  };
+
   if (response.stop_reason !== 'end_turn' || !textBlock || textBlock.type !== 'text') {
     console.error('import-workouts: resposta inesperada', response.stop_reason);
     await log(false, 0);
@@ -529,6 +545,7 @@ Deno.serve(handler(async (req) => {
       usage.input_tokens += r.usage.input_tokens;
       usage.output_tokens += r.usage.output_tokens;
       const block = r.content.find((b) => b.type === 'text');
+      if (block && block.type === 'text') output += `\n\n--- corrida feita ---\n${block.text}`;
       if (r.stop_reason === 'end_turn' && block && block.type === 'text') {
         const runs = (JSON.parse(block.text) as { runs?: AiCompleted[] }).runs ?? [];
         completed = runs.map((c) => toCompleted(c, today)).filter((c) => c != null);
