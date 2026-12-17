@@ -18,6 +18,7 @@ import {
   setPlannedDone,
   unscheduleWorkout,
   updatePlanned,
+  movePlanned,
 } from '../data/workouts';
 import {
   defaultRepeat,
@@ -40,7 +41,7 @@ import {
 } from '../domain/workout';
 import { getDraft, updateDraft } from '../data/workoutImport';
 import { useTrainingContext } from '../hooks/useTrainingContext';
-import { deleteStudentPlanned, fetchStudentActivity, fetchStudentEndurance, saveStudentPlanned } from '../data/student';
+import { deleteStudentPlanned, fetchStudentActivity, fetchStudentEndurance, moveStudentPlanned, saveStudentPlanned } from '../data/student';
 import type { ActivityDetail } from '../data/activities';
 import { formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -89,6 +90,7 @@ export default function WorkoutBuilderScreen() {
   const [done, setDone] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
   const dirty = useRef(false);
@@ -373,6 +375,36 @@ export default function WorkoutBuilderScreen() {
     }
   }
 
+  // Reagendar: muda só o dia da cópia agendada (alterações não salvas continuam na tela).
+  async function moveTo(days: DayKey[]) {
+    const day = days[0];
+    if (!plannedId || !day) return;
+    try {
+      if (student) await moveStudentPlanned(student, plannedId, day, ctx);
+      else await movePlanned(plannedId, day);
+      track('reschedule_done', { module: 'endurance', coach: !!student, from: plannedDay, to: day });
+      setPlannedDay(day);
+      setMoving(false);
+      setToast({
+        text: `Movido para ${formatDayText(day)}`,
+        action: 'Ver',
+        onAction: () => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (student) (navigation as any).popTo('StudentCalendar', { student, day });
+          // Aberto pelo Calendário: volta a ele levando o dia novo (popToTop + navigate não entregava o dia).
+          else if (navigation.getState().routes.some((r) => r.name === 'Calendar')) navigation.popTo('Calendar', { day });
+          else {
+            navigation.popToTop();
+            navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day } });
+          }
+        },
+      });
+    } catch (e) {
+      console.warn('movePlanned falhou', e);
+      Alert.alert('Não foi possível reagendar o treino.');
+    }
+  }
+
   async function toggleDone() {
     if (!plannedId) return;
     const next = !done;
@@ -417,10 +449,21 @@ export default function WorkoutBuilderScreen() {
           showsVerticalScrollIndicator={false}
         >
           {plannedDay ?? params?.day ? (
-            <Text style={styles.day}>
-              {formatDayLine((plannedDay ?? params?.day)!)}
-              {student ? ` · ${student.name.toUpperCase()}` : ''}
-            </Text>
+            // Treino agendado ainda não feito: tocar na data abre o Reagendar.
+            <Pressable
+              disabled={!plannedId || !plannedDay || done || !!activity}
+              onPress={() => {
+                nameRef.current?.blur();
+                setMoving(true);
+              }}
+              style={({ pressed }) => [styles.dayPress, pressed && { opacity: 0.7 }]}
+              hitSlop={8}
+            >
+              <Text style={styles.day}>
+                {formatDayLine((plannedDay ?? params?.day)!)}
+                {student ? ` · ${student.name.toUpperCase()}` : ''}
+              </Text>
+            </Pressable>
           ) : null}
           <TextInput
             ref={nameRef}
@@ -573,6 +616,15 @@ export default function WorkoutBuilderScreen() {
         onClose={() => setScheduling(false)}
         onConfirm={scheduleOn}
       />
+      {plannedDay ? (
+        <ScheduleSheet
+          visible={moving}
+          name={name.trim() || 'Novo treino'}
+          moveFrom={plannedDay}
+          onClose={() => setMoving(false)}
+          onConfirm={moveTo}
+        />
+      ) : null}
 
       <StepEditorSheet
         step={editing?.step ?? null}
@@ -848,6 +900,7 @@ const styles = themedStyles(() => ({
   cta: primaryButtonStyle,
   ctaText: primaryButtonText,
   day: headings.dayLine,
+  dayPress: { alignSelf: 'flex-start' },
   doneBtn: { marginTop: spacing.xxxl, borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1 },
   doneBtnOff: { backgroundColor: colors.primary, borderColor: colors.primary },
   doneBtnOn: { borderColor: colors.primaryBorder },

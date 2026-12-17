@@ -57,6 +57,13 @@ export async function saveStudentPlanned(
   return planned;
 }
 
+/** Muda o dia do treino do aluno (reagendar) e manda de novo ao relógio dele. */
+export async function moveStudentPlanned(student: StudentRef, id: string, day: DayKey, ctx: Context): Promise<void> {
+  const { data, error } = await supabase.rpc('coach_move_planned', { p_student: student.id, p_id: id, p_day: day });
+  if (error) throw error;
+  void pushToStudentWatch(student.id, toPlanned(data), ctx);
+}
+
 export async function deleteStudentPlanned(student: StudentRef, id: string): Promise<void> {
   const { error } = await supabase.rpc('coach_delete_planned', { p_student: student.id, p_id: id });
   if (error) throw error;

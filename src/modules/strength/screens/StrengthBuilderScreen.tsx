@@ -21,6 +21,8 @@ import {
   deleteStrengthWorkout,
   deleteStudentSession,
   fetchSession,
+  movePlannedSession,
+  moveStudentSession,
   fetchStudentSessions,
   saveStudentSession,
   fetchStrengthWorkout,
@@ -82,6 +84,8 @@ export default function StrengthBuilderScreen() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [plannedStatus, setPlannedStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const nameRef = useRef<TextInput>(null);
   // Rascunho da importação: abre preenchido e salva de volta no rascunho (a revisão agenda tudo junto).
@@ -122,6 +126,7 @@ export default function StrengthBuilderScreen() {
           setName(s.name);
           setItems(s.exercises);
           setPlannedDay(s.day);
+          setPlannedStatus(s.status);
           setTemplateId(s.workoutId);
         }
       })
@@ -295,6 +300,31 @@ export default function StrengthBuilderScreen() {
     }
   }
 
+  // Reagendar: muda só o dia da sessão agendada (alterações não salvas continuam na tela).
+  async function moveTo(days: string[]) {
+    const day = days[0];
+    if (!plannedId || !day) return;
+    try {
+      if (student) await moveStudentSession(student.id, plannedId, day);
+      else await movePlannedSession(plannedId, day);
+      track('reschedule_done', { module: 'strength', coach: !!student, from: plannedDay, to: day });
+      setPlannedDay(day);
+      setMoving(false);
+      setToast({
+        text: `Movido para ${formatDayText(day)}`,
+        action: 'Ver',
+        onAction: () =>
+          student
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (navigation as any).popTo('StudentCalendar', { student, day })
+            : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (navigation as any).popTo('Tabs', { screen: 'CalendarTab', params: { screen: 'Calendar', params: { day } } }),
+      });
+    } catch {
+      Alert.alert('Não foi possível reagendar o treino.');
+    }
+  }
+
   // Sair com alterações não salvas pede confirmação (botão voltar, gesto e voltar do Android), igual à corrida.
   useEffect(
     () =>
@@ -402,10 +432,21 @@ export default function StrengthBuilderScreen() {
           ListHeaderComponent={
             <View>
               {(plannedDay ?? params?.day) ? (
-                <Text style={styles.day}>
-                  {formatDayLine((plannedDay ?? params?.day)!)}
-                  {student ? ` · ${student.name.toUpperCase()}` : ''}
-                </Text>
+                // Sessão agendada ainda não feita: tocar na data abre o Reagendar.
+                <Pressable
+                  disabled={!plannedId || !plannedDay || plannedStatus !== 'planned' || !!importKey}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setMoving(true);
+                  }}
+                  style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.7 }]}
+                  hitSlop={8}
+                >
+                  <Text style={styles.day}>
+                    {formatDayLine((plannedDay ?? params?.day)!)}
+                    {student ? ` · ${student.name.toUpperCase()}` : ''}
+                  </Text>
+                </Pressable>
               ) : null}
               <TextInput
                 ref={nameRef}
@@ -521,6 +562,15 @@ export default function StrengthBuilderScreen() {
             </Pressable>
           </View>
         </View>
+      ) : null}
+      {plannedDay ? (
+        <ScheduleSheet
+          visible={moving}
+          name={name.trim() || 'Treino de força'}
+          moveFrom={plannedDay}
+          onClose={() => setMoving(false)}
+          onConfirm={moveTo}
+        />
       ) : null}
       <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={() => setToast(null)} />
       <ScheduleSheet
