@@ -20,7 +20,10 @@ import {
   formatPaceS,
   derivedDuration,
   resolveTarget,
+  hrRangeText,
+  isHrRangeType,
   type Context,
+  type HrBound,
   type StepDuration,
   type StepTarget,
   type TargetType,
@@ -82,6 +85,8 @@ type Draft = {
   low: string;
   high: string;
   zone: string;
+  /** FC e % de FC: faixa, só teto ("até") ou só piso ("a partir de"). */
+  bound: HrBound | null;
 };
 
 function toDraft(s: WorkoutStep): Draft {
@@ -90,6 +95,7 @@ function toDraft(s: WorkoutStep): Draft {
   let low = '';
   let high = '';
   let zone = '';
+  let bound: HrBound | null = null;
   if (t.type === 'pace') {
     // Pace: primeiro o mais lento, como se lê no TrainingPeaks.
     low = formatPaceS(t.high);
@@ -98,6 +104,10 @@ function toDraft(s: WorkoutStep): Draft {
   else if (t.type !== 'open') {
     low = String(t.low);
     high = String(t.high);
+    if (isHrRangeType(t.type) && 'bound' in t && t.bound) {
+      bound = t.bound;
+      high = '';
+    }
   }
   const both = d.type === 'distance' && !!d.seconds && t.type === 'pace';
   return {
@@ -111,6 +121,7 @@ function toDraft(s: WorkoutStep): Draft {
     low: both ? '' : low,
     high: both ? '' : high,
     zone,
+    bound,
   };
 }
 
@@ -141,6 +152,12 @@ function buildTarget(f: Draft): StepTarget | null {
     const v = t === 'pace' ? parsePace(s) : Number(s);
     return v !== null && Number.isFinite(v) && v > 0 ? v : null;
   };
+  // Até / a partir de: um campo só (low); guarda low = high = o valor.
+  if (f.bound && isHrRangeType(t)) {
+    const v = parse(f.low);
+    if (v === null || (t === 'hr' && (v < 40 || v > 250)) || (t !== 'hr' && v > 200)) return null;
+    return { type: t, low: v, high: v, bound: f.bound };
+  }
   let a = parse(f.low);
   let b = parse(f.high);
   if (a === null && b === null) return null;
@@ -168,7 +185,14 @@ const UNITS: Partial<Record<TargetType, string>> = {
 
 const TARGET_INDEXES = TARGET_TYPES.map((_, i) => i);
 
-// Folha de baixo para editar uma etapa: nome, duração (tempo, distância ou lap) e alvo (sempre faixa).
+const BOUNDS: { id: HrBound | null; label: string }[] = [
+  { id: null, label: 'Faixa' },
+  { id: 'max', label: 'Até' },
+  { id: 'min', label: 'A partir de' },
+];
+
+// Folha de baixo para editar uma etapa: nome, duração (tempo, distância ou lap) e alvo (faixa; FC também
+// só até ou só a partir de um valor).
 export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, onClose }: Props) {
   const [f, setF] = useState<Draft | null>(step ? toDraft(step) : null);
   const [wheelOpen, setWheelOpen] = useState(false);
@@ -208,8 +232,8 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
     if (!target || target.type === 'open') return '';
     const r = resolveTarget(target, ctx);
     if (!r) return '';
-    if (target.type === 'hr' || target.type === 'pace') return '';
-    if (r.kind === 'hr') return r.low === r.high ? `${r.low} bpm` : `${r.low} – ${r.high} bpm`;
+    if (target.type === 'pace' || (target.type === 'hr' && !target.bound)) return '';
+    if (r.kind === 'hr') return `${hrRangeText(r).replace('–', ' – ')} bpm`;
     return r.fast === r.slow ? `${formatPaceS(r.fast)} /km` : `${formatPaceS(r.slow)} – ${formatPaceS(r.fast)} /km`;
   }, [target, ctx]);
 
@@ -218,7 +242,8 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
     if (!f) return;
     const next = { ...f, ...patch, lap: false, last: which };
     const other = which === 'time' ? !!parseKm(next.km) : next.timeS !== null;
-    if (other && !next.paceCalc) Object.assign(next, { paceCalc: true, target: 'pace', low: '', high: '', zone: '' });
+    if (other && !next.paceCalc)
+      Object.assign(next, { paceCalc: true, target: 'pace', low: '', high: '', zone: '', bound: null });
     setF(next);
   }
 
@@ -257,8 +282,10 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
   function changeTarget(t: TargetType) {
     if (!f || (t === f.target && !f.paceCalc) || (t === 'pace' && f.paceCalc)) return;
     const both = f.timeS !== null && !!parseKm(f.km);
-    if (t === 'pace' && both) set({ target: t, paceCalc: true, low: '', high: '', zone: '' });
-    else set({ ...(both ? keepLast(f) : {}), target: t, paceCalc: false, low: '', high: '', zone: '' });
+    // Entre FC e % de FC o tipo de alvo (faixa, até, a partir de) continua.
+    const bound = isHrRangeType(t) ? f.bound : null;
+    if (t === 'pace' && both) set({ target: t, paceCalc: true, low: '', high: '', zone: '', bound: null });
+    else set({ ...(both ? keepLast(f) : {}), target: t, paceCalc: false, low: '', high: '', zone: '', bound });
   }
 
   function done() {
@@ -365,6 +392,18 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                 ))}
               </View>
             )}
+            {isHrRangeType(f.target) && (
+              <View style={styles.chips}>
+                {BOUNDS.map((b) => (
+                  <Chip
+                    key={b.label}
+                    label={b.label}
+                    on={f.bound === b.id}
+                    onPress={() => f.bound !== b.id && set({ bound: b.id, high: b.id ? '' : f.low })}
+                  />
+                ))}
+              </View>
+            )}
             {unit && (
               <View style={styles.inputRow}>
                 <TextInput
@@ -377,17 +416,23 @@ export default function StepEditorSheet({ step, isNew, ctx, onDone, onDelete, on
                   placeholderTextColor={colors.textHint}
                   selectionColor={colors.primaryText}
                 />
-                <Text style={styles.dash}>–</Text>
-                <TextInput
-                  style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
-                  value={f.paceCalc ? paceCalcText : f.high}
-                  onChangeText={(t) => (f.target === 'pace' ? changePace('high', t) : set({ high: rangeMask(t) }))}
-                  keyboardType="number-pad"
-                  selectTextOnFocus={f.paceCalc}
-                  placeholder={f.target === 'pace' ? '0:00' : '0'}
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.primaryText}
-                />
+                {f.bound ? null : (
+                  <>
+                    <Text style={styles.dash}>–</Text>
+                    <TextInput
+                      style={[styles.bigInput, { flex: 1 }, f.paceCalc && styles.calcInput]}
+                      value={f.paceCalc ? paceCalcText : f.high}
+                      onChangeText={(t) =>
+                        f.target === 'pace' ? changePace('high', t) : set({ high: rangeMask(t) })
+                      }
+                      keyboardType="number-pad"
+                      selectTextOnFocus={f.paceCalc}
+                      placeholder={f.target === 'pace' ? '0:00' : '0'}
+                      placeholderTextColor={colors.textHint}
+                      selectionColor={colors.primaryText}
+                    />
+                  </>
+                )}
                 <Text style={styles.unit}>{unit}</Text>
               </View>
             )}

@@ -8,7 +8,7 @@ import type { ActivityDetail } from '../data/activities';
 import { timeInHrZones } from '../domain/advancedData';
 import { activityDayKey } from '../domain/calendar';
 import { formatActivityTime, formatDuration, formatInt, formatKm, formatPaceFromSpeed } from '../domain/format';
-import { durationLabel, isRepeat, resolveTarget, formatPaceS, type WorkoutStep } from '../domain/workout';
+import { durationLabel, hrRangeText, isRepeat, resolveTarget, formatPaceS, type WorkoutStep } from '../domain/workout';
 import { activeSteps, avgSpeed, commonPaceTarget, type ExecutedStep, type ShareExtras } from './shareData';
 
 // Artes novas de compartilhar (dez/2026): Título, Estrutura, Séries, Selo, Recibo, Curva e Zonas.
@@ -218,7 +218,7 @@ function targetText(step: WorkoutStep, x: ShareExtras): { text: string; hr: bool
   if (!r) return { text: '—', hr: false };
   if (r.kind === 'hr')
     return {
-      text: r.low === r.high ? `${r.low}` : `${r.low}–${r.high}`,
+      text: hrRangeText(r),
       hr: true,
     };
   return {

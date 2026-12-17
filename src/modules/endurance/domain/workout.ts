@@ -28,18 +28,24 @@ export type StepDuration =
  * - hr: bpm; pace: s/km (low = mais rápido, high = mais lento)
  * - pct_*: porcentagem (100 = limiar ou máxima). % do pace de limiar segue o TrainingPeaks: % da velocidade.
  * - zonas: id da zona (Z1, Z2...) na metodologia escolhida no perfil.
+ * - bound (só FC e % de FC): 'max' = "até" o valor, 'min' = "a partir de" o valor; low = high = o valor.
  */
 export type StepTarget =
   | { type: 'open' }
-  | { type: 'hr'; low: number; high: number }
+  | { type: 'hr'; low: number; high: number; bound?: HrBound }
   | { type: 'pace'; low: number; high: number }
-  | { type: 'pct_max_hr'; low: number; high: number }
-  | { type: 'pct_threshold_hr'; low: number; high: number }
+  | { type: 'pct_max_hr'; low: number; high: number; bound?: HrBound }
+  | { type: 'pct_threshold_hr'; low: number; high: number; bound?: HrBound }
   | { type: 'pct_threshold_pace'; low: number; high: number }
   | { type: 'hr_zone'; zone: string }
   | { type: 'pace_zone'; zone: string };
 
 export type TargetType = StepTarget['type'];
+
+/** Alvo de FC com um lado só: 'max' = até o valor (teto), 'min' = a partir do valor (piso). */
+export type HrBound = 'max' | 'min';
+export const isHrRangeType = (t: TargetType): t is 'hr' | 'pct_max_hr' | 'pct_threshold_hr' =>
+  t === 'hr' || t === 'pct_max_hr' || t === 'pct_threshold_hr';
 
 export const TARGET_TYPES: { id: TargetType; label: string }[] = [
   { id: 'open', label: 'Livre' },
@@ -94,11 +100,31 @@ export function flatten(blocks: WorkoutBlock[]): WorkoutStep[] {
 
 export type Context = { profile: AthleteProfile; methods: ZoneMethods };
 
-/** FC em bpm ou pace em s/km (fast ≤ slow). null quando livre ou quando falta dado no perfil. */
+/**
+ * FC em bpm ou pace em s/km (fast ≤ slow). null quando livre ou quando falta dado no perfil.
+ * FC com bound: o relógio só aceita faixa, então "até 136" vira 30–136 e "a partir de 150" vai até a FC máx;
+ * value é o número que o atleta definiu (para os textos).
+ */
 export type ResolvedTarget =
-  | { kind: 'hr'; low: number; high: number }
+  | { kind: 'hr'; low: number; high: number; bound?: HrBound; value?: number }
   | { kind: 'pace'; fast: number; slow: number }
   | null;
+
+/** Piso de FC enviado ao relógio quando o alvo é só "até" (o relógio exige faixa). */
+const HR_FLOOR = 30;
+
+function bounded(r: { kind: 'hr'; low: number; high: number }, bound: HrBound | undefined, maxHr: number | null) {
+  if (!bound) return r;
+  if (bound === 'max') return { kind: 'hr' as const, low: HR_FLOOR, high: r.high, bound, value: r.high };
+  return { kind: 'hr' as const, low: r.low, high: Math.max(maxHr ?? 220, r.low + 1), bound, value: r.low };
+}
+
+/** "até 136", "a partir de 150" ou a faixa "128–145". */
+export function hrRangeText(r: { low: number; high: number; bound?: HrBound; value?: number }): string {
+  if (r.bound === 'max') return `até ${r.value ?? r.high}`;
+  if (r.bound === 'min') return `a partir de ${r.value ?? r.low}`;
+  return r.low === r.high ? `${r.low}` : `${r.low}–${r.high}`;
+}
 
 function zoneById(zones: Zone[], id: string) {
   return zones.find((z) => z.id === id) ?? null;
@@ -110,16 +136,28 @@ export function resolveTarget(t: StepTarget, ctx: Context): ResolvedTarget {
     case 'open':
       return null;
     case 'hr':
-      return { kind: 'hr', low: t.low, high: t.high };
+      return bounded({ kind: 'hr', low: t.low, high: t.high }, t.bound, maxHr);
     case 'pace':
       return { kind: 'pace', fast: t.low, slow: t.high };
     case 'pct_max_hr':
       return maxHr
-        ? { kind: 'hr', low: Math.round((maxHr * t.low) / 100), high: Math.round((maxHr * t.high) / 100) }
+        ? bounded(
+            { kind: 'hr', low: Math.round((maxHr * t.low) / 100), high: Math.round((maxHr * t.high) / 100) },
+            t.bound,
+            maxHr,
+          )
         : null;
     case 'pct_threshold_hr':
       return thresholdHr
-        ? { kind: 'hr', low: Math.round((thresholdHr * t.low) / 100), high: Math.round((thresholdHr * t.high) / 100) }
+        ? bounded(
+            {
+              kind: 'hr',
+              low: Math.round((thresholdHr * t.low) / 100),
+              high: Math.round((thresholdHr * t.high) / 100),
+            },
+            t.bound,
+            maxHr,
+          )
         : null;
     case 'pct_threshold_pace':
       // % da velocidade: 105% = mais rápido que o limiar.
@@ -207,20 +245,20 @@ export function derivedDuration(
   return { kind: 'time', value: (d.meters / 1000) * pace, exact };
 }
 
-const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+const range = (a: number, b: number, bound?: HrBound) => hrRangeText({ low: a, high: b, bound });
 
 export function targetLabel(t: StepTarget): string {
   switch (t.type) {
     case 'open':
       return 'Livre';
     case 'hr':
-      return `${range(t.low, t.high)} bpm`;
+      return `${range(t.low, t.high, t.bound)} bpm`;
     case 'pace':
       return t.low === t.high ? `${formatPaceS(t.low)} /km` : `${formatPaceS(t.high)}–${formatPaceS(t.low)} /km`;
     case 'pct_max_hr':
-      return `${range(t.low, t.high)}% FC máx`;
+      return `${range(t.low, t.high, t.bound)}% FC máx`;
     case 'pct_threshold_hr':
-      return `${range(t.low, t.high)}% FC lim`;
+      return `${range(t.low, t.high, t.bound)}% FC lim`;
     case 'pct_threshold_pace':
       return `${range(t.low, t.high)}% pace lim`;
     case 'hr_zone':
@@ -235,7 +273,7 @@ export function resolvedLabel(t: StepTarget, ctx: Context): string {
   if (t.type === 'open' || t.type === 'hr' || t.type === 'pace') return '';
   const r = resolveTarget(t, ctx);
   if (!r) return '';
-  if (r.kind === 'hr') return range(r.low, r.high);
+  if (r.kind === 'hr') return hrRangeText(r);
   return r.fast === r.slow ? formatPaceS(r.fast) : `${formatPaceS(r.slow)}–${formatPaceS(r.fast)}`;
 }
 
@@ -248,12 +286,15 @@ export function targetIntensity(step: WorkoutStep, ctx: Context): number | null 
   const fromHrFraction = (f: number) => 1 - 1.5 * (1 - f); // 85% FC lim ≈ 78% da velocidade de limiar (Friel)
   if (t.type === 'open') return null;
   if (t.type === 'pct_threshold_pace') return (t.low + t.high) / 200;
-  if (t.type === 'pct_threshold_hr') return fromHrFraction((t.low + t.high) / 200);
-  if (t.type === 'pct_max_hr') return fromHrFraction((t.low + t.high) / 200 / 0.9);
+  // "até X": corre abaixo do teto (≈95% dele); "a partir de X": um pouco acima do piso.
+  const side = (t.type === 'hr' || t.type === 'pct_max_hr' || t.type === 'pct_threshold_hr') && t.bound;
+  const k = side === 'max' ? 0.95 : side === 'min' ? 1.03 : 1;
+  if (t.type === 'pct_threshold_hr') return fromHrFraction(((t.low + t.high) / 200) * k);
+  if (t.type === 'pct_max_hr') return fromHrFraction(((t.low + t.high) / 200 / 0.9) * k);
   const r = resolveTarget(t, ctx);
   if (r?.kind === 'pace') return tp ? (2 * tp) / (r.fast + r.slow) : 0.9;
   if (r?.kind === 'hr') {
-    const mid = (r.low + r.high) / 2;
+    const mid = r.value !== undefined ? r.value * k : (r.low + r.high) / 2;
     if (thresholdHr) return fromHrFraction(mid / thresholdHr);
     if (maxHr) return fromHrFraction(mid / maxHr / 0.9);
   }
