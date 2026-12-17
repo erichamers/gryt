@@ -47,6 +47,8 @@ export type RunBannerState = {
   runBig: string;
   /** Fim da etapa por tempo, em segundos desde 1970 (contagem no próprio banner). */
   runEnd: number | null;
+  /** Começo da etapa por tempo (com runEnd, a barra anda sozinha no banner). */
+  runStart: number | null;
   runMetricLabel: string;
   runMetric: string;
   runInTarget: boolean;
@@ -89,6 +91,10 @@ export function runBannerState(s: RunState, now: number): RunBannerState {
     runLabel: label,
     runBig: big,
     runEnd: !paused && rem?.kind === 'time' ? Math.round(now / 1000 + rem.s) : null,
+    runStart:
+      !paused && rem?.kind === 'time' && st?.duration.type === 'time'
+        ? Math.round(now / 1000 + rem.s - st.duration.seconds)
+        : null,
     runMetricLabel: metricLabel,
     runMetric: metric,
     runInTarget: targetStatus(s, now) === 'ok',
@@ -105,7 +111,7 @@ export function syncRunBanner(s: RunState) {
   const now = Date.now();
   const b = runBannerState(s, now);
   // runEnd muda 1 s a cada segundo de arredondamento: compara sem ele.
-  const key = JSON.stringify({ ...b, runEnd: b.runEnd ? Math.round(b.runEnd / 5) : null, runProgress: Math.round(b.runProgress * 20) });
+  const key = JSON.stringify({ ...b, runEnd: b.runEnd ? Math.round(b.runEnd / 5) : null, runStart: null, runProgress: Math.round(b.runProgress * 20) });
   const forced = !last || JSON.parse(last).runLabel !== b.runLabel;
   if (key === last || (!forced && now - lastAt < 2000)) return;
   last = key;

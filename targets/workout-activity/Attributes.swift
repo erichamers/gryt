@@ -21,6 +21,8 @@ struct GrytWorkoutAttributes: ActivityAttributes {
     /// "240 m"; vazio quando a etapa é por tempo (contagem por runEnd).
     var runBig: String?
     var runEnd: Double?
+    /// Começo da etapa por tempo (barra pelo sistema).
+    var runStart: Double?
     var runMetricLabel: String?
     var runMetric: String?
     var runInTarget: Bool?

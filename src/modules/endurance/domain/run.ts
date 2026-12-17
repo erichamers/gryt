@@ -80,11 +80,10 @@ export type RunEvent =
   | { type: 'resume' };
 
 /** Etapas na ordem de execução, com rótulos e alvos em valores absolutos. */
-const KIND_NAME = { warmup: 'Aquecimento', recovery: 'Recuperação', cooldown: 'Desaquecimento', active: DEFAULT_STEP_NAME };
 
 export function planSteps(blocks: WorkoutBlock[], ctx: Context): RunStep[] {
   const out: RunStep[] = [];
-  // Etapa sem nome próprio ("Corrida") ganha o nome do papel dela, para o tiro e a recuperação não se confundirem.
+  // Recuperação sem nome próprio ("Corrida") vira "Recuperação", para não se confundir com o tiro da mesma repetição.
   const kinds = inferKinds(blocks, ctx);
   for (const b of blocks) {
     const group = isRepeat(b) ? b.steps : [b];
@@ -92,7 +91,7 @@ export function planSteps(blocks: WorkoutBlock[], ctx: Context): RunStep[] {
     for (let i = 0; i < count; i++) {
       for (const s of group) {
         const own = s.name.trim();
-        const name = own && own !== DEFAULT_STEP_NAME ? own : KIND_NAME[kinds[s.id] ?? 'active'];
+        const name = own && own !== DEFAULT_STEP_NAME ? own : count > 1 && kinds[s.id] === 'recovery' ? 'Recuperação' : DEFAULT_STEP_NAME;
         const rep = count > 1 ? ` ${i + 1} DE ${count}` : '';
         out.push({
           name,

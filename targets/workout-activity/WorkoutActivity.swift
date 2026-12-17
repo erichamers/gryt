@@ -170,7 +170,14 @@ struct RunBannerView: View {
         }
       }
       .padding(.top, 2)
-      ProgressView(value: min(1, max(0, st.runProgress ?? 0)))
+      Group {
+        // Etapa por tempo: a barra anda sozinha junto com a contagem; por distância, o valor que o app manda.
+        if st.runPaused != true, let a = date(st.runStart), let b = date(st.runEnd), b > a {
+          ProgressView(timerInterval: a...b, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+        } else {
+          ProgressView(value: min(1, max(0, st.runProgress ?? 0)))
+        }
+      }
         .progressViewStyle(.linear)
         .tint(green)
         .padding(.top, 4)
