@@ -27,7 +27,7 @@ Toda tela, de qualquer módulo, segue a mesma navegação, o mesmo estilo e os m
 - Data acima do título: sempre `formatDayLine` (`src/core/format/dayLine.ts`, "QUARTA, 10 DEZ · 07:12", ano só se não for o atual) com `headings.dayLine`. Dia dentro de frase ou aviso: `formatDayText` ("quarta, 10 de dezembro").
 - Títulos: `headings.tabTitle` (44) no topo das abas Treinos, Calendário e Perfil; a Home mostra o logo. `headings.screenTitle` (40) em toda tela empilhada, inclusive o nome do treino nos montadores.
 - Botão verde largo: estilos de `src/core/components/PrimaryButton.tsx` (altura 52, canto 14, DM Sans Medium 17), em tela, folha e card. Desabilitado = opacidade 0,35.
-- Excluir: botão vermelho de contorno no fim (canto 14, DM Sans 15), também "Excluir conta" no Perfil. Nada sai deslizando o item nem com toque longo. Cópia agendada confirma com "Excluir do dia?"; treino da biblioteca "Excluir treino?"; corrida "Excluir corrida?".
+- Excluir: botão vermelho de contorno no fim (canto 14, DM Sans 15), também "Excluir conta" no Perfil. Nada sai deslizando o item nem com toque longo. Exceção (Eric, 17/12): série no treino de força sai deslizando a linha para a esquerda ("Remover" vermelho, `SwipeToRemove`). Cópia agendada confirma com "Excluir do dia?"; treino da biblioteca "Excluir treino?"; corrida "Excluir corrida?".
 - Sair com alterações não salvas: listener `beforeRemove` com "Descartar alterações?", para o "‹", o gesto de borda e o voltar do Android.
 - Erro: `Alert.alert('Não foi possível [ação].')`, sem título e sem "tente de novo".
 - Toque em card, linha ou botão: opacidade 0,7. Linha do Perfil que abre outra tela: `ProfileRow`. Botão verde fixo embaixo: margem `insets.bottom + spacing.md`.

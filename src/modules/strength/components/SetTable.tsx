@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { colors } from '../../../core/theme';
 import { formatKg, parseKg } from '../domain/stats';
 import type { SetEntry } from '../domain/types';
+import SwipeToRemove from './SwipeToRemove';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
@@ -15,7 +16,7 @@ type Props = {
   planned?: SetEntry[];
   previous?: SetEntry[];
   onDone?: (index: number) => void;
-  /** Treinando: tirar a série (também tira o planejado dela). */
+  /** Treinando: deslizar a série para a esquerda tira ela (e o planejado dela). */
   onRemove?: (index: number) => void;
 };
 
@@ -26,8 +27,6 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   const live = mode === 'live';
   // ANTERIOR: treinando, e também montando quando há histórico (treinador montando para o aluno).
   const showPrev = live || !!previous;
-  // Com o × de série, as colunas apertam: número e entradas um pouco menores, para as caixas respirarem.
-  const tight = live && !!onRemove;
   const update = (i: number, patch: Partial<SetEntry>) =>
     onChange(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   // Montando: mudar peso/reps de uma série leva junto as seguintes que estavam iguais a ela (ou vazias).
@@ -46,28 +45,28 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
   return (
     <View>
       <View style={styles.row}>
-        <Text numberOfLines={1} style={[styles.th, styles.colN, tight && styles.colNTight]}>SÉRIE</Text>
-        {showPrev && <Text style={[styles.th, styles.colPrev, tight && styles.colPrevTight]}>ANTERIOR</Text>}
+        <Text style={[styles.th, styles.colN]}>SÉRIE</Text>
+        {showPrev && <Text style={[styles.th, styles.colPrev]}>ANTERIOR</Text>}
         <Text style={[styles.th, styles.colIn]}>KG</Text>
         <Text style={[styles.th, styles.colIn]}>REPS</Text>
         <View style={styles.colAct} />
-        {live && onRemove ? <View style={styles.colX} /> : null}
       </View>
       {sets.map((s, i) => {
         const plan = planned?.[i];
         const prev = previous?.[i];
         const done = live && !!s.done;
         return (
-          <View key={i} style={styles.row}>
-            <Text style={[styles.cell, styles.colN, tight && styles.colNTight]}>{i + 1}</Text>
+          <SwipeToRemove key={i} enabled={live && !!onRemove && sets.length > 1} onRemove={() => onRemove?.(i)}>
+          <View style={[styles.row, styles.rowBg]}>
+            <Text style={[styles.cell, styles.colN]}>{i + 1}</Text>
             {showPrev && (
-              <Text style={[styles.cell, styles.colPrev, tight && styles.colPrevTight, styles.prev]}>
+              <Text style={[styles.cell, styles.colPrev, styles.prev]}>
                 {prev && prev.kg !== null && prev.reps !== null ? `${formatKg(prev.kg)}×${prev.reps}` : '—'}
               </Text>
             )}
             <View style={styles.colIn}>
               <TextInput
-                style={[styles.input, tight && styles.inputTight, done && styles.inputDone]}
+                style={[styles.input, done && styles.inputDone]}
                 value={formatKg(s.kg)}
                 onChangeText={(t) => cascade(i, 'kg', parseKg(t))}
                 placeholder={live ? formatKg(plan?.kg ?? null) : ''}
@@ -80,7 +79,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
             </View>
             <View style={styles.colIn}>
               <TextInput
-                style={[styles.input, tight && styles.inputTight, done && styles.inputDone]}
+                style={[styles.input, done && styles.inputDone]}
                 value={s.reps === null ? '' : String(s.reps)}
                 onChangeText={(t) => {
                   const v = parseInt(t.replace(/\D/g, ''), 10);
@@ -123,14 +122,8 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
                 </Pressable>
               )}
             </View>
-            {live && onRemove ? (
-              <View style={styles.colX}>
-                <Pressable hitSlop={8} onPress={() => onRemove(i)} disabled={sets.length <= 1}>
-                  <Ionicons name="close" size={16} color={sets.length <= 1 ? colors.textHint : colors.textSubtle} />
-                </Pressable>
-              </View>
-            ) : null}
           </View>
+          </SwipeToRemove>
         );
       })}
     </View>
@@ -139,16 +132,15 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
 
 const styles = themedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
+  // Fundo do card: ao deslizar, a linha cobre o "Remover" por baixo.
+  rowBg: { backgroundColor: colors.surface },
   th: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle, textAlign: 'center' },
   cell: { fontFamily: mono, fontSize: 16, color: colors.text, textAlign: 'center' },
   prev: { color: colors.textSubtle, fontSize: 14 },
   colN: { width: 52 },
-  colNTight: { width: 46 },
   colPrev: { flex: 1.2 },
-  colPrevTight: { flex: 1 },
   colIn: { flex: 1, alignItems: 'center' },
   colAct: { width: 44, alignItems: 'center' },
-  colX: { width: 22, alignItems: 'flex-end' },
   input: {
     width: 72,
     height: 36,
@@ -160,7 +152,6 @@ const styles = themedStyles(() => ({
     textAlign: 'center',
     paddingVertical: 0,
   },
-  inputTight: { width: 60 },
   inputDone: { backgroundColor: 'transparent', color: colors.primaryText },
   check: {
     width: 34,
