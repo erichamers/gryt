@@ -152,7 +152,7 @@ export default function ImportReviewScreen() {
           else {
             const sig = signature(w.name, w.run.steps);
             if (!library!.has(sig)) {
-              await saveWorkout({ name: w.name, steps: w.run.steps });
+              await saveWorkout({ name: w.name, steps: w.run.steps, forStudents: true });
               library!.add(sig);
             }
             await saveStudentPlanned(student, { day: day!, name: w.name, steps: w.run.steps }, ctx);

@@ -72,6 +72,8 @@ export type Workout = {
   steps: WorkoutBlock[];
   updatedAt?: string;
   templateId?: string | null;
+  /** Biblioteca do treinador: treino montado ou importado para um aluno (grupo "Alunos"). */
+  forStudents?: boolean;
 };
 
 /** Nome de uma etapa nova (o usuário troca à vontade). */

@@ -3,6 +3,8 @@ import { track } from '../../../core/analytics';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
+import { useFeature } from '../../../core/config/features';
+import { LibraryGroupChips } from '../../../core/components/LibraryItemMenu';
 import type { StudentRef } from '../../../core/coach';
 import { fetchWorkouts } from '../data/workouts';
 import type { Context, Workout } from '../domain/workout';
@@ -17,21 +19,28 @@ type Props = {
   onPick: (w: Workout) => void;
   onNew: () => void;
   onClose: () => void;
+  /** Calendário de um aluno: a biblioteca do treinador abre em "Alunos"; no próprio, em "Meus". */
+  forStudent?: boolean;
   /** Outro módulo (força): segmento Corrida | Força com a lista dele para o dia. */
   other?: { slot: DaysSlot; day: string; onPicked: () => void; onNew: () => void; student?: StudentRef };
 };
 
 // Folha para escolher um treino da biblioteca e agendar no dia.
-export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew, onClose, other }: Props) {
+export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew, onClose, forStudent, other }: Props) {
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [showOther, setShowOther] = useState(false);
   // Larguras medidas: flex:1 deixava os segmentos desiguais.
   const [segWidth, setSegWidth] = useState(0);
   const onOther = !!other && showOther;
+  const coach = useFeature('coach');
+  const [students, setStudents] = useState(!!forStudent);
+  const group = coach ? students : undefined;
+  const shown = workouts?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
 
   useEffect(() => {
     if (!visible) return;
+    setStudents(!!forStudent);
     track('day_picker_open');
     fetchWorkouts()
       .then((w) => {
@@ -80,6 +89,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
           ))}
         </View>
       ) : null}
+      {coach ? <LibraryGroupChips value={students} onChange={setStudents} /> : null}
       <SheetScrollView showsVerticalScrollIndicator={false}>
         {onOther ? (
           <other.slot.PickerList
@@ -89,13 +99,14 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
               other!.onPicked();
             }}
             student={other!.student}
+            group={group}
           />
-        ) : workouts === null ? (
+        ) : shown === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
-        ) : workouts.length === 0 ? (
+        ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (
-          workouts.map((w) => (
+          shown.map((w) => (
             <View key={w.id} style={{ marginBottom: spacing.md }}>
               <WorkoutCard
                 workout={w}
