@@ -194,6 +194,16 @@ export async function updatePlannedSession(id: string, name: string, exercises: 
   if (error) throw error;
 }
 
+/** Muda o dia da sessão agendada (reagendar). */
+export async function movePlannedSession(id: string, day: string): Promise<void> {
+  const { error } = await supabase
+    .from('strength_sessions')
+    .update({ day, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', 'planned');
+  if (error) throw error;
+}
+
 // ---------- Treinador: força de um aluno (funções coach_* no banco conferem o vínculo) ----------
 
 export async function fetchStudentSessions(studentId: string, from: string, to: string): Promise<StrengthSession[]> {
@@ -215,6 +225,11 @@ export async function saveStudentSession(
     p_name: s.name,
     p_exercises: s.exercises,
   });
+  if (error) throw error;
+}
+
+export async function moveStudentSession(studentId: string, id: string, day: string): Promise<void> {
+  const { error } = await supabase.rpc('coach_move_strength', { p_student: studentId, p_id: id, p_day: day });
   if (error) throw error;
 }
 

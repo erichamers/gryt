@@ -59,7 +59,8 @@ export default function MonthCalendar({ year, month, weeks, selected, today, mar
                 const isToday = d.key === today;
                 return (
                   <Pressable key={d.key} onPress={() => onSelect(d.key)} style={[styles.cell, { width: cell }]}>
-                    <View style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}>
+                    {/* key: no Android, pintar a bolinha que já existe sai quadrado; recriada, sai redonda. */}
+                    <View key={isSelected ? 'on' : 'off'} style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}>
                       <Text
                         style={[
                           styles.day,
