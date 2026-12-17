@@ -113,7 +113,6 @@ export default function ExerciseCard(p: Props) {
           <Pressable
             onPress={p.onRemove}
             style={({ pressed }) => [styles.remove, pressed && { opacity: 0.7 }]}
-            hitSlop={8}
           >
             <Text style={styles.removeText}>Remover</Text>
           </Pressable>
