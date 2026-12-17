@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Alert, Pressable, Share, Text, View } from 'react-native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchInviteLink } from '../../../core/coach';
@@ -36,7 +37,11 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
       <Pressable
         style={({ pressed }) => [primaryButtonStyle, !link && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
         disabled={!link}
-        onPress={() => link && Share.share({ message: link }).catch(() => {})}
+        onPress={() => {
+          if (!link) return;
+          track('invite_share');
+          Share.share({ message: link }).catch(() => {});
+        }}
       >
         <Text style={primaryButtonText}>Compartilhar link</Text>
       </Pressable>

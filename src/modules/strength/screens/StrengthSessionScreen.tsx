@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { listItemLayout } from '../../../core/animateLayout';
 import { ActivityIndicator, Alert, Keyboard, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -201,7 +202,7 @@ export default function StrengthSessionScreen() {
       {
         text: 'Descartar',
         style: 'destructive',
-        onPress: () => (setActive(null), navigation.goBack()),
+        onPress: () => (track('strength_session_discard'), setActive(null), navigation.goBack()),
       },
     ]);
   }
@@ -215,7 +216,7 @@ export default function StrengthSessionScreen() {
         {
           text: 'Descartar treino',
           style: 'destructive',
-          onPress: () => (setActive(null), navigation.goBack()),
+          onPress: () => (track('strength_session_discard'), setActive(null), navigation.goBack()),
         },
       ]);
       return;
@@ -232,7 +233,7 @@ export default function StrengthSessionScreen() {
         {
           text: 'Descartar treino',
           style: 'destructive',
-          onPress: () => (setActive(null), navigation.goBack()),
+          onPress: () => (track('strength_session_discard'), setActive(null), navigation.goBack()),
         },
       ],
     );
@@ -262,6 +263,7 @@ export default function StrengthSessionScreen() {
     try {
       await upsertSession(session);
       setActive(null);
+      track('strength_session_done', { exercises: exercises.length });
       navigation.replace('StrengthSummary', { id: session.id, finished: true });
     } catch {
       setFinishing(false);

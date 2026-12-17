@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { track } from '../../../core/analytics';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { MissingProfileError, toExport } from '../domain/garminExport';
 import type { Workout } from '../domain/workout';
@@ -19,8 +20,10 @@ export async function syncPlannedToGarmin(items: { id: string; day: DayKey; work
     for (const p of upcoming) {
       await sendWorkoutToGarmin(toExport({ ...p.workout, id: p.id }, ctx), p.day);
     }
+    track('watch_send', { target: 'garmin', sent: upcoming.length });
   } catch (e) {
     console.warn('syncPlannedToGarmin falhou', e);
+    track('watch_send', { target: 'garmin', error: true, missingProfile: e instanceof MissingProfileError });
     const message = e instanceof Error && e.message ? e.message : undefined;
     Alert.alert(
       e instanceof MissingProfileError ? 'Treino não enviado ao relógio' : 'Não foi possível enviar ao relógio',

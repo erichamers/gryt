@@ -23,6 +23,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, headings, spacing } from '../../../core/theme';
 import { todayKey } from '../domain/calendar';
+import { track } from '../../../core/analytics';
 import { importWorkouts, setDoneDraft, setDrafts, type ImportInput, type SharedImport } from '../data/workoutImport';
 import { setStrengthDrafts } from '../../../core/importedStrength';
 import { useModuleSlots } from '../../../core/moduleSlots';
@@ -48,8 +49,14 @@ export default function ImportScreen() {
   const [reading, setReading] = useState(false);
   const [preview, setPreview] = useState<Preview>(null);
 
+  useEffect(() => {
+    track('import_open', { shared: shared?.kind ?? null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function paste() {
     const s = await Clipboard.getStringAsync();
+    track('import_source', { source: 'paste', empty: !s });
     if (s) {
       setPreview(null);
       setText(s);
@@ -60,8 +67,15 @@ export default function ImportScreen() {
     if (reading) return;
     Keyboard.dismiss();
     setReading(true);
+    track('import_sent', { kind: input.kind });
     try {
       const { runs, strength, keys, done } = await importWorkouts(input, todayKey(), !!importer);
+      track('import_result', {
+        kind: input.kind,
+        result: done.length ? 'done_run' : !keys.length ? 'nothing' : 'workouts',
+        runs: runs.length,
+        strength: strength.length,
+      });
       // Print de corrida já feita: abre a prévia para conferir e salvar a corrida.
       if (done.length) {
         setDoneDraft(done[0]);
@@ -81,6 +95,7 @@ export default function ImportScreen() {
       else navigation.replace('ImportReview', { keys });
     } catch (e) {
       console.warn('importWorkouts falhou', e);
+      track('import_result', { kind: input.kind, result: 'error' });
       Alert.alert(e instanceof Error && e.message ? e.message : 'Não foi possível ler o treino.');
       setPreview(null);
     } finally {
@@ -90,13 +105,17 @@ export default function ImportScreen() {
 
   async function readImage(result: ImagePicker.ImagePickerResult) {
     const asset = result.canceled ? null : result.assets[0];
-    if (!asset?.base64) return;
+    if (!asset?.base64) {
+      track('import_pick_cancel', { kind: 'image' });
+      return;
+    }
     setPreview({ kind: 'image', uri: asset.uri });
     // Print de iPhone vem em PNG; a função também confere o tipo pelo conteúdo.
     await read({ kind: 'image', data: asset.base64, mediaType: asset.mimeType ?? 'image/jpeg', uri: asset.uri });
   }
 
   async function camera() {
+    track('import_source', { source: 'camera' });
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
       Alert.alert('Sem acesso à câmera', undefined, [
@@ -114,6 +133,7 @@ export default function ImportScreen() {
   }
 
   async function photo() {
+    track('import_source', { source: 'photo' });
     try {
       await readImage(await ImagePicker.launchImageLibraryAsync(IMAGE_OPTIONS));
     } catch (e) {
@@ -123,8 +143,10 @@ export default function ImportScreen() {
   }
 
   async function pdf() {
+    track('import_source', { source: 'pdf' });
     const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
     const asset = result.canceled ? null : result.assets[0];
+    if (!asset) track('import_pick_cancel', { kind: 'pdf' });
     if (asset) await readPdf(asset.uri, asset.name, asset.size ?? null);
   }
 

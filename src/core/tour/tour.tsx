@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } 
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../supabase';
+import { track } from '../analytics';
 
 // Tour do primeiro acesso: folha de boas-vindas e passos que destacam partes do app.
 // O estado fica aqui (base comum); os passos e as abas são definidos em src/navigation.
@@ -47,22 +48,36 @@ export function checkTour() {
       if (done === '1' || !fresh) {
         if (done !== '1') AsyncStorage.setItem(DONE_KEY, '1').catch(() => {});
         set({ phase: 'off' });
-      } else set({ phase: 'welcome' });
+      } else {
+        set({ phase: 'welcome' });
+        track('tour_welcome');
+      }
     })
     .catch(() => set({ phase: 'off' }));
 }
 
 // Ao trocar de passo, as medidas antigas saem: cada alvo mede de novo na posição atual.
 export function startTour() {
+  track('tour_start');
   set({ phase: 'running', step: 0, targets: {} });
 }
 
 export function goToStep(step: number) {
+  track('tour_step', { step });
   set({ step, targets: {} });
+}
+
+/** Último passo concluído. */
+export function finishTour() {
+  track('tour_done');
+  set({ phase: 'off', step: 0 });
+  AsyncStorage.setItem(DONE_KEY, '1').catch(() => {});
 }
 
 /** Fecha a folha ou o tour de vez (Agora não, Sair do tour, Concluir). */
 export function endTour() {
+  if (state.phase === 'welcome') track('tour_not_now');
+  else if (state.phase === 'running') track('tour_exit', { step: state.step });
   AsyncStorage.setItem(DONE_KEY, '1').catch(() => {});
   set({ phase: 'off', step: 0 });
 }

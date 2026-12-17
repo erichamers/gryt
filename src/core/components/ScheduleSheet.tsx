@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { track } from '../analytics';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
@@ -48,6 +49,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
 
   useEffect(() => {
     if (!visible) return;
+    track('schedule_open');
     const d = new Date();
     setView({ year: d.getFullYear(), month: d.getMonth() });
     setDays([]);
@@ -64,12 +66,14 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
   }
 
   function toggle(key: string) {
+    if (!days.length) track('schedule_pick_day');
     setDays((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].sort()));
   }
 
   async function confirm() {
     if (!days.length || busy) return;
     setBusy(true);
+    track('schedule_confirm', { days: days.length });
     try {
       await onConfirm(days);
     } finally {
@@ -78,7 +82,13 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm }: Pro
   }
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet
+      visible={visible}
+      onClose={() => {
+        track('schedule_close', { picked: days.length });
+        onClose();
+      }}
+    >
       <Text style={styles.label}>AGENDAR</Text>
       <Text style={styles.name} numberOfLines={1}>
         {name}

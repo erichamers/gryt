@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { track } from '../../../core/analytics';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
@@ -31,6 +32,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
 
   useEffect(() => {
     if (!visible) return;
+    track('day_picker_open');
     fetchWorkouts()
       .then((w) => {
         setWorkouts(w);
@@ -44,10 +46,22 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
   }, [visible]);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet
+      visible={visible}
+      onClose={() => {
+        track('day_picker_close');
+        onClose();
+      }}
+    >
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
-        <Pressable onPress={onOther ? other!.onNew : onNew} hitSlop={10}>
+        <Pressable
+          onPress={() => {
+            track('day_picker_new', { kind: onOther ? 'other' : 'run' });
+            (onOther ? other!.onNew : onNew)();
+          }}
+          hitSlop={10}
+        >
           <Text style={styles.new}>+ Novo treino</Text>
         </Pressable>
       </View>
@@ -68,7 +82,14 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
       ) : null}
       <SheetScrollView showsVerticalScrollIndicator={false}>
         {onOther ? (
-          <other.slot.PickerList day={other!.day} onPicked={other!.onPicked} student={other!.student} />
+          <other.slot.PickerList
+            day={other!.day}
+            onPicked={() => {
+              track('day_picker_pick', { kind: 'other' });
+              other!.onPicked();
+            }}
+            student={other!.student}
+          />
         ) : workouts === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
         ) : workouts.length === 0 ? (
@@ -79,7 +100,10 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
               <WorkoutCard
                 workout={w}
                 ctx={ctx}
-                onPress={() => onPick(w)}
+                onPress={() => {
+                  track('day_picker_pick', { kind: 'run' });
+                  onPick(w);
+                }}
                 style={{ backgroundColor: colors.background }}
               />
             </View>

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { track } from '../../../core/analytics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { toAppleWorkout } from '../domain/appleWorkout';
@@ -60,18 +61,24 @@ export async function syncPlannedToAppleWatch(items: { id: string; day: DayKey; 
   try {
     if ((await mod.authorizationState()) !== 'authorized') return;
     const ctx = await fetchAthleteProfile();
+    let sent = 0;
+    let missingProfile = 0;
     for (const p of upcoming) {
       try {
         const w = toAppleWorkout(toExport({ ...p.workout, id: p.id }, ctx), p.day);
         await mod.schedule(JSON.stringify(w));
+        sent++;
       } catch (e) {
         // Treino com alvo em % sem limiar no Perfil: a Garmin já avisa o usuário; aqui só pula.
         if (!(e instanceof MissingProfileError)) throw e;
+        missingProfile++;
       }
     }
+    track('watch_send', { target: 'apple', sent, missingProfile });
     if (__DEV__) console.log('WorkoutKit agendados', await mod.scheduledIds());
   } catch (e) {
     console.warn('syncPlannedToAppleWatch falhou', e);
+    track('watch_send', { target: 'apple', error: true });
   }
 }
 

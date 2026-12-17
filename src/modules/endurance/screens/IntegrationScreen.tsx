@@ -8,6 +8,7 @@ import { primaryButtonStyle, primaryButtonText } from '../../../core/components/
 import { findIntegration, type IntegrationKey, type IntegrationStatus } from '../data/integrations';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { DangerButton } from '../../../core/components/DangerButton';
+import { track } from '../../../core/analytics';
 
 // Tela de uma integração: não conectada = permissões que pede + "Conectar" verde embaixo;
 // conectada = status, permissões e "Desconectar" vermelho no fim (como o excluir).
@@ -21,23 +22,28 @@ export default function IntegrationScreen() {
   const [message, setMessage] = useState<{ text: string } | null>(null);
 
   const refresh = useCallback(async () => {
-    setStatus(await integration.status().catch((): IntegrationStatus => ({ connected: false, permissions: [] })));
+    const st = await integration.status().catch((): IntegrationStatus => ({ connected: false, permissions: [] }));
+    setStatus(st);
+    return st;
   }, [integration]);
 
   useEffect(() => {
-    refresh();
+    refresh().then((st) => track('watch_open', { key, connected: st.connected }));
   }, [refresh]);
 
   async function connect() {
     setBusy(true);
     setMessage(null);
+    track('watch_connect_tap', { key });
     try {
       const result = await integration.connect();
       // Erro é alerta, como no resto do app; sucesso fica escrito embaixo das permissões.
       if (result?.error) Alert.alert(result.text);
       else setMessage(result);
-      await refresh();
+      const st = await refresh();
+      track('watch_connect_result', { key, connected: st.connected, error: !!result?.error });
     } catch {
+      track('watch_connect_result', { key, connected: false, error: true });
       Alert.alert('Não foi possível conectar.');
     } finally {
       setBusy(false);
@@ -49,6 +55,7 @@ export default function IntegrationScreen() {
     setMessage(null);
     try {
       await integration.disconnect(deleteData);
+      track('watch_disconnect', { key, deleteData });
       await refresh();
     } catch {
       Alert.alert('Não foi possível desconectar.');
