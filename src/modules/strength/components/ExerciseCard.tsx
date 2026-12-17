@@ -61,6 +61,17 @@ export default function ExerciseCard(p: Props) {
           </Text>
           {!live && !p.expanded ? <Text style={styles.sub}>{planSummary(p.item.sets)}</Text> : null}
           {!live && p.expanded ? <Text style={styles.sub}>{MUSCLE_LABEL[ex.target].toUpperCase()}</Text> : null}
+          {live && p.expanded && p.onRest ? (
+            // Treinando: descanso logo abaixo do nome; vale só nesta sessão.
+            <Pressable
+              onPress={p.onRest}
+              hitSlop={6}
+              style={({ pressed }) => [styles.liveRest, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={styles.liveRestLabel}>DESCANSO</Text>
+              <Text style={styles.liveRestValue}>{formatClock(p.item.restS)}</Text>
+            </Pressable>
+          ) : null}
         </View>
         {live ? (
           <Text
@@ -90,12 +101,12 @@ export default function ExerciseCard(p: Props) {
             <Pressable onPress={addSet} hitSlop={8}>
               <Text style={styles.addSet}>+ Série</Text>
             </Pressable>
-            {p.onRest ? (
+            {live ? null : (
               <Pressable onPress={p.onRest} style={styles.rest} hitSlop={6}>
                 <Text style={styles.restLabel}>DESCANSO</Text>
                 <Text style={styles.restValue}>{formatClock(p.item.restS)}</Text>
               </Pressable>
-            ) : null}
+            )}
           </View>
           {p.onSwap ? (
             <View style={styles.acts}>
@@ -150,6 +161,18 @@ const styles = themedStyles(() => ({
   addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },
+  liveRest: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, alignSelf: 'flex-start' },
+  liveRestLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.textSubtle },
+  liveRestValue: {
+    fontFamily: mono,
+    fontSize: 13,
+    color: colors.text,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    overflow: 'hidden',
+  },
   restValue: {
     fontFamily: mono,
     fontSize: 16,
