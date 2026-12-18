@@ -62,7 +62,7 @@ export default function FirstStepsHost() {
             <FirstStepRow
               n={1}
               title="Agende sua primeira corrida"
-              subtitle="Plano pronto, treino seu ou importado"
+              subtitle="Treino seu, plano pronto ou importado"
               done={steps?.scheduled}
               onPress={() => setSheet('schedule')}
             />

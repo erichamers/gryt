@@ -77,8 +77,9 @@ const styles = themedStyles(() => ({
   numWait: { color: colors.textSubtle },
   title: { fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },
   titleDone: { color: colors.textSubtle, textDecorationLine: 'line-through' },
-  subRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-  subtitle: { flex: 1, fontFamily: 'DMSans_300Light', fontSize: 14, color: colors.textMuted },
-  pulse: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: 8 },
+  subRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 2 },
+  subtitle: { flex: 1, fontFamily: 'DMSans_300Light', fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  // Ao lado da primeira linha quando o texto quebra.
+  pulse: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: 8, marginTop: 5.5 },
   chevron: { fontSize: 22, color: colors.textSubtle, marginLeft: spacing.sm },
 }));
