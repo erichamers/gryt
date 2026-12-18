@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -173,7 +174,7 @@ export default function PlanScreen() {
           const started = !!sched && sched.length > 0 && i <= current;
           const complete = started && wDone === sched!.length;
           const summary = started
-            ? `${wDone}/${sched!.length}${complete ? ' ✓' : ''}`
+            ? `${wDone}/${sched!.length}`
             : sched
               ? `${sched.length} treinos`
               : sameAll && times[0]
@@ -183,7 +184,10 @@ export default function PlanScreen() {
             <View key={i} style={[styles.week, i === current && styles.weekCurrent]}>
               <Pressable onPress={() => toggle(i)} style={({ pressed }) => [styles.weekHead, pressed && { opacity: 0.7 }]}>
                 <Text style={styles.weekName}>SEMANA {i + 1}</Text>
-                <Text style={[styles.weekSummary, complete && styles.weekDone]}>{summary}</Text>
+                <View style={styles.weekRight}>
+                  <Text style={[styles.weekSummary, complete && styles.weekDone]}>{summary}</Text>
+                  {complete ? <Ionicons name="checkmark" size={14} color={colors.primaryText} /> : null}
+                </View>
               </Pressable>
               {isOpen && sched
                 ? sched.map((r, j) => (
@@ -200,7 +204,7 @@ export default function PlanScreen() {
                       </Text>
                       {r.done ? (
                         <View style={styles.check}>
-                          <Text style={styles.checkMark}>✓</Text>
+                          <Ionicons name="checkmark" size={12} color={colors.onPrimary} />
                         </View>
                       ) : (
                         <View style={styles.hollow} />
@@ -261,7 +265,7 @@ const styles = themedStyles(() => ({
   weekDone: { color: colors.primaryText },
   rowDay: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, width: 92 },
   check: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  checkMark: { fontSize: 11, color: colors.onPrimary, fontWeight: '700' },
+  weekRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hollow: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.border },
   rowName: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text, marginRight: spacing.md },
   rowTime: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
