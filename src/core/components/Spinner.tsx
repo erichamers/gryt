@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -15,6 +15,9 @@ import { colors } from '../theme';
 // Roda de carregamento do Gryt (opção "Marca G", Eric 18/12): anel apagado com um arco que gira.
 // Com `mark` (tela ou lista inteira carregando) o G do Gryt pulsa no meio; em botão e linha, só o anel.
 // Substitui o ActivityIndicator do sistema em todo o app. No botão verde: color={colors.onPrimary}.
+// Com `mark` só aparece se o carregamento passar de MARK_DELAY ms (Eric, 18/12: nada de roda em load curto);
+// até lá ocupa o mesmo espaço vazio, para a tela não pular. No botão aparece na hora (confirma o toque).
+const MARK_DELAY = 600;
 export function Spinner({
   color,
   mark,
@@ -33,6 +36,13 @@ export function Spinner({
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const neutral = !onFill;
+
+  const [visible, setVisible] = useState(!mark);
+  useEffect(() => {
+    if (visible) return;
+    const t = setTimeout(() => setVisible(true), MARK_DELAY);
+    return () => clearTimeout(t);
+  }, [visible]);
 
   const spin = useSharedValue(0);
   const pulse = useSharedValue(1);
@@ -54,6 +64,8 @@ export function Spinner({
 
   const rot = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const fade = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  if (!visible) return <View style={[{ alignSelf: 'center', width: size, height: size }, style]} />;
 
   return (
     <View style={[{ alignSelf: 'center', width: size, height: size }, style]}>

@@ -3,7 +3,6 @@ import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainer
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { Spinner } from './src/core/components/Spinner';
 import { useFonts } from 'expo-font';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { DMSans_300Light, DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
@@ -58,11 +57,7 @@ export default function App() {
 
   if (!fontsLoaded || authLoading) {
     return (
-      <View
-        style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}
-      >
-        <Spinner color={colors.primaryText} />
-      </View>
+      <View style={{ flex: 1, backgroundColor: colors.background }} />
     );
   }
 
