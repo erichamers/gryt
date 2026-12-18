@@ -184,11 +184,13 @@ export async function scheduleWorkoutOnDays(
 export async function scheduleMany(
   items: { day: DayKey; name: string; steps: Workout['steps'] }[],
   ids: string[] = [],
+  planId: string | null = null,
 ): Promise<void> {
   if (!items.length) return;
   const rows = items.map((it, i) => ({
     id: (ids[i] ??= Crypto.randomUUID()),
     workout_id: null,
+    plan_id: planId,
     day: it.day,
     name: it.name,
     steps: it.steps,
@@ -200,6 +202,20 @@ export async function scheduleMany(
   if (error) throw error;
   void syncPlannedToGarmin((data ?? []).map(toPlanned));
   void syncPlannedToAppleWatch((data ?? []).map(toPlanned));
+}
+
+/** Próximo treino ainda por fazer de um plano pronto já começado (de hoje em diante), ou null. */
+export async function nextPlanDay(planId: string, today: DayKey): Promise<DayKey | null> {
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .select('day')
+    .eq('plan_id', planId)
+    .gte('day', today)
+    .is('done_at', null)
+    .order('day')
+    .limit(1);
+  if (error) throw error;
+  return (data?.[0]?.day as DayKey | undefined) ?? null;
 }
 
 export async function unscheduleWorkout(id: string): Promise<void> {
