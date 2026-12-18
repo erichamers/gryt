@@ -1,9 +1,12 @@
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, View } from 'react-native';
+// TextInput do gesture-handler: deixa o deslize da série começar com o dedo em cima das caixas.
+import { TextInput } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../../core/theme';
 import { formatKg, parseKg } from '../domain/stats';
 import type { SetEntry } from '../domain/types';
+import SwipeToRemove from './SwipeToRemove';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
 type Props = {
@@ -15,12 +18,14 @@ type Props = {
   planned?: SetEntry[];
   previous?: SetEntry[];
   onDone?: (index: number) => void;
+  /** Treinando: deslizar a série para a esquerda tira ela (e o planejado dela). */
+  onRemove?: (index: number) => void;
 };
 
 const mono = 'DMMono_400Regular';
 
 // Tabela de séries com peso e repetições digitáveis.
-export default function SetTable({ sets, onChange, mode, planned, previous, onDone }: Props) {
+export default function SetTable({ sets, onChange, mode, planned, previous, onDone, onRemove }: Props) {
   const live = mode === 'live';
   // ANTERIOR: treinando, e também montando quando há histórico (treinador montando para o aluno).
   const showPrev = live || !!previous;
@@ -53,7 +58,8 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
         const prev = previous?.[i];
         const done = live && !!s.done;
         return (
-          <View key={i} style={styles.row}>
+          <SwipeToRemove key={i} enabled={live && !!onRemove && sets.length > 1} onRemove={() => onRemove?.(i)}>
+          <View style={[styles.row, styles.rowBg]}>
             <Text style={[styles.cell, styles.colN]}>{i + 1}</Text>
             {showPrev && (
               <Text style={[styles.cell, styles.colPrev, styles.prev]}>
@@ -119,6 +125,7 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
               )}
             </View>
           </View>
+          </SwipeToRemove>
         );
       })}
     </View>
@@ -127,6 +134,8 @@ export default function SetTable({ sets, onChange, mode, planned, previous, onDo
 
 const styles = themedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
+  // Fundo do card: ao deslizar, a linha cobre o "Remover" por baixo.
+  rowBg: { backgroundColor: colors.surface },
   th: { fontFamily: mono, fontSize: 11, letterSpacing: 2, color: colors.textSubtle, textAlign: 'center' },
   cell: { fontFamily: mono, fontSize: 16, color: colors.text, textAlign: 'center' },
   prev: { color: colors.textSubtle, fontSize: 14 },

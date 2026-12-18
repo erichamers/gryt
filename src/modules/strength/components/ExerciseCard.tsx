@@ -25,6 +25,7 @@ type Props = {
   planned?: SetEntry[];
   previous?: SetEntry[];
   onSetDone?: (index: number) => void;
+  onRemoveSet?: (index: number) => void;
 };
 
 /** Resumo do planejado: "4 × 6 · 90 KG" (reps e peso da primeira série). */
@@ -61,8 +62,24 @@ export default function ExerciseCard(p: Props) {
           </Text>
           {!live && !p.expanded ? <Text style={styles.sub}>{planSummary(p.item.sets)}</Text> : null}
           {!live && p.expanded ? <Text style={styles.sub}>{MUSCLE_LABEL[ex.target].toUpperCase()}</Text> : null}
+          {p.expanded && p.onRest ? (
+            // Descanso logo abaixo do nome (treinando: vale só nesta sessão).
+            <Pressable
+              onPress={p.onRest}
+              hitSlop={6}
+              style={({ pressed }) => [styles.liveRest, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={styles.liveRestLabel}>DESCANSO</Text>
+              <Text style={styles.liveRestValue}>{formatClock(p.item.restS)}</Text>
+            </Pressable>
+          ) : null}
         </View>
-        {live ? (
+        {live && p.expanded && p.onSwap ? (
+          // Aberto no treino: no lugar do progresso, trocar por outro exercício.
+          <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <Text style={styles.swapText}>Trocar</Text>
+          </Pressable>
+        ) : live ? (
           <Text
             style={[styles.progress, complete && { color: colors.primaryText }, done === 0 && { color: colors.textSubtle }]}
           >
@@ -85,32 +102,20 @@ export default function ExerciseCard(p: Props) {
             previous={p.previous}
             onChange={(sets) => p.onChange({ ...p.item, sets })}
             onDone={p.onSetDone}
+            onRemove={p.onRemoveSet}
           />
-          <View style={styles.foot}>
-            <Pressable onPress={addSet} hitSlop={8}>
-              <Text style={styles.addSet}>+ Série</Text>
-            </Pressable>
-            {live ? null : (
-              <Pressable onPress={p.onRest} style={styles.rest} hitSlop={6}>
-                <Text style={styles.restLabel}>DESCANSO</Text>
-                <Text style={styles.restValue}>{formatClock(p.item.restS)}</Text>
-              </Pressable>
-            )}
-          </View>
-          {p.onSwap ? (
-            <View style={styles.acts}>
-              <Pressable onPress={p.onSwap} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                <Text style={styles.swapText}>Trocar exercício</Text>
-              </Pressable>
-              <Pressable onPress={p.onRemove} hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                <Text style={styles.removeText}>Remover exercício</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable onPress={p.onRemove} style={styles.remove} hitSlop={8}>
-              <Text style={styles.removeText}>Remover exercício</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={addSet}
+            style={({ pressed }) => [styles.addSetBtn, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={styles.addSetText}>+</Text>
+          </Pressable>
+          <Pressable
+            onPress={p.onRemove}
+            style={({ pressed }) => [styles.remove, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={styles.removeText}>Remover</Text>
+          </Pressable>
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -137,27 +142,29 @@ const styles = themedStyles(() => ({
   sub: { fontFamily: mono, fontSize: 12, letterSpacing: 1, color: colors.textSubtle, marginTop: 3 },
   progress: { fontFamily: mono, fontSize: 14, color: colors.text },
   body: { marginTop: spacing.sm },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
-  remove: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xs },
-  removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
-  acts: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xs,
+  addSetBtn: {
+    marginTop: spacing.sm,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  addSetText: { fontFamily: 'DMSans_300Light', fontSize: 22, color: colors.textMuted },
+  // Só o texto é tocável: tocar perto do fim do card para fechar o teclado não abre "Remover exercício?".
+  remove: { alignSelf: 'center', marginTop: spacing.md, paddingVertical: spacing.xs },
+  removeText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.danger },
   swapText: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  addSet: { fontFamily: 'DMSans_400Regular', fontSize: 15, color: colors.textMuted },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  restLabel: { fontFamily: mono, fontSize: 11, letterSpacing: 3, color: colors.textSubtle },
-  restValue: {
+  liveRest: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, alignSelf: 'flex-start' },
+  liveRestLabel: { fontFamily: mono, fontSize: 10, letterSpacing: 2, color: colors.textSubtle },
+  liveRestValue: {
     fontFamily: mono,
-    fontSize: 16,
+    fontSize: 13,
     color: colors.text,
     backgroundColor: colors.surfaceAlt,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     overflow: 'hidden',
   },
 }));

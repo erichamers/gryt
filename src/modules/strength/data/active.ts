@@ -12,6 +12,8 @@ export type ActiveSession = StrengthSession & {
   /** Fim do descanso em andamento (ms), ou null. */
   restEndsAt: number | null;
   restTotalS: number;
+  /** Exercício cujo descanso está correndo (mudar o descanso dele ajusta o relógio). */
+  restKey?: string | null;
   /** Treino planejado (séries com peso e reps), para placeholders. */
   plan: WorkoutExercise[];
 };
