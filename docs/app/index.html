@@ -35,7 +35,9 @@ var ANDROID = 'https://gryt.com.br/#beta';
   var o = (p.get('o') || p.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
   var ref = '';
   try { ref = document.referrer ? new URL(document.referrer).hostname.slice(0, 80) : ''; } catch (e) {}
-  if (/instagram|facebook|^l\.|threads/.test(ref) && !o) o = 'ig-sem-canal';
+  // Link limpo da bio (gryt.com.br/app, sem ?o) aberto de dentro do Instagram conta como bio.
+  // Os outros canais usam caminhos curtos (gryt.com.br/story, /reel, /dm) que chegam aqui com ?o.
+  if (!o && (/Instagram/.test(ua) || /instagram/.test(ref))) o = 'bio';
   if (!o) o = ref ? 'ref' : 'direto';
   if (!/\bbot\b|crawl|spider|facebookexternalhit|preview/i.test(ua)) {
     try {
