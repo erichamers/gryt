@@ -36,7 +36,7 @@ const TOUR_STEPS: TourStep[] = [
     {
       target: 'home',
       scroll: 'home',
-      text: 'Sua carga e sua semana ficam aqui, e logo abaixo o treino do dia. Tudo se enche quando você agenda treinos e corre.',
+      text: 'Sua semana fica aqui, e logo abaixo o treino do dia. Tudo se enche quando você agenda treinos e corre.',
     },
     {
       target: 'library-add',
