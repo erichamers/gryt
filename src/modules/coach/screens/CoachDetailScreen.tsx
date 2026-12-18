@@ -51,7 +51,7 @@ export default function CoachDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
       {!coach ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + spacing.xl }}>
           <View style={styles.center}>

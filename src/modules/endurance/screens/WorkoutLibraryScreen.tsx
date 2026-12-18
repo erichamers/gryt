@@ -148,7 +148,7 @@ export default function WorkoutLibraryScreen() {
         {other && showOther ? (
           <other.List group={group} onToast={setToast} />
         ) : shown === null ? (
-          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (

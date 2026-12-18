@@ -82,7 +82,7 @@ export default function IntegrationScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>{integration.name}</Text>
       {status === null ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
           {connected && (

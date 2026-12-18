@@ -103,7 +103,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
             group={group}
           />
         ) : shown === null ? (
-          <Spinner color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (

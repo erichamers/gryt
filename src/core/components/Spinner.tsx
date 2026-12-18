@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -13,69 +12,81 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../theme';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-const SIZE = 22;
-const STROKE = 2.5;
-const R = (SIZE - STROKE) / 2;
-const C = 2 * Math.PI * R;
-
-// Roda de carregamento do Gryt (opção "Arco"): trilho apagado e um arco que gira e estica,
-// como o anel de progresso do relógio. Substitui o ActivityIndicator do sistema em todo o app.
-// Mesmo uso: <Spinner color={colors.primaryText} />; no botão verde, color={colors.onPrimary}.
-export function Spinner({ color, style }: { color?: string; style?: StyleProp<ViewStyle> }) {
+// Roda de carregamento do Gryt (opção "Marca G", Eric 18/12): anel apagado com um arco que gira.
+// Com `mark` (tela ou lista inteira carregando) o G do Gryt pulsa no meio; em botão e linha, só o anel.
+// Substitui o ActivityIndicator do sistema em todo o app. No botão verde: color={colors.onPrimary}.
+export function Spinner({
+  color,
+  mark,
+  style,
+}: {
+  color?: string;
+  mark?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
   const c = color ?? colors.primaryText;
+  const size = mark ? 48 : 22;
+  const stroke = mark ? 3 : 2.5;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
   // Trilho cinza nas telas; em cima de cor (botão verde, vermelho) é a própria cor apagada.
   const neutral = c === colors.primaryText || c === colors.text;
-  const spin = useSharedValue(0);
-  const len = useSharedValue(0.08);
 
+  const spin = useSharedValue(0);
+  const pulse = useSharedValue(1);
   useEffect(() => {
-    spin.value = withRepeat(withTiming(360, { duration: 1100, easing: Easing.linear }), -1, false);
-    len.value = withRepeat(
+    spin.value = withRepeat(withTiming(360, { duration: 1000, easing: Easing.linear }), -1, false);
+    pulse.value = withRepeat(
       withSequence(
-        withTiming(0.7, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.08, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.5, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
       false,
     );
     return () => {
       cancelAnimation(spin);
-      cancelAnimation(len);
+      cancelAnimation(pulse);
     };
-  }, [spin, len]);
+  }, [spin, pulse]);
 
   const rot = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
-  const arc = useAnimatedProps(() => ({ strokeDasharray: [len.value * C, C] }));
+  const fade = useAnimatedStyle(() => ({ opacity: pulse.value }));
 
   return (
-    <View style={[{ alignSelf: 'center', width: SIZE, height: SIZE }, style]}>
-      <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
+    <View style={[{ alignSelf: 'center', width: size, height: size }, style]}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle
-          cx={SIZE / 2}
-          cy={SIZE / 2}
-          r={R}
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
           fill="none"
           stroke={neutral ? colors.border : c}
           strokeOpacity={neutral ? 1 : 0.22}
-          strokeWidth={STROKE}
+          strokeWidth={stroke}
         />
       </Svg>
-      <Animated.View style={[{ width: SIZE, height: SIZE }, rot]}>
-        <Svg width={SIZE} height={SIZE}>
-          <AnimatedCircle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={R}
+      <Animated.View style={[{ width: size, height: size }, rot]}>
+        <Svg width={size} height={size}>
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
             fill="none"
             stroke={c}
-            strokeWidth={STROKE}
+            strokeWidth={stroke}
             strokeLinecap="round"
-            animatedProps={arc}
+            strokeDasharray={[circ * 0.28, circ]}
           />
         </Svg>
       </Animated.View>
+      {mark && (
+        <Animated.View
+          style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }, fade]}
+        >
+          <Text style={{ fontFamily: 'BebasNeue_400Regular', fontSize: 27, lineHeight: 30, color: c, marginTop: 3 }}>G</Text>
+        </Animated.View>
+      )}
     </View>
   );
 }

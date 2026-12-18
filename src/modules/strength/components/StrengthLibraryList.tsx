@@ -57,7 +57,7 @@ export default function StrengthLibraryList({
 
   const shown = list?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
 
-  if (shown === null) return <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />;
+  if (shown === null) return <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />;
 
   return (
     <View>

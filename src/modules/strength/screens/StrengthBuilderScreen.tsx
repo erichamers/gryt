@@ -373,7 +373,7 @@ export default function StrengthBuilderScreen() {
       </View>
 
       {loading ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ReorderableList
           itemLayoutAnimation={listItemLayout}

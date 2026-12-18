@@ -49,7 +49,7 @@ export default function StrengthPickerList({
   }
 
   const shown = list?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
-  if (shown === null) return <Spinner color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
+  if (shown === null) return <Spinner mark color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
   if (shown.length === 0) return <Text style={styles.empty}>Nenhum treino salvo.</Text>;
   return (
     <View>

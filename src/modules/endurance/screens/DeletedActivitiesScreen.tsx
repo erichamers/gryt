@@ -49,7 +49,7 @@ export default function DeletedActivitiesScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Corridas excluídas</Text>
       {items === null ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : items.length === 0 ? (
         <Text style={styles.empty}>Nenhuma corrida excluída.</Text>
       ) : (

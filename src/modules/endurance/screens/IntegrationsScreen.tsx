@@ -63,7 +63,7 @@ export default function IntegrationsScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Relógios e apps</Text>
       {statuses === null ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         // Folga de 6 dos lados: a etiqueta do rótulo no tema claro avança 6 à esquerda.
         <ScrollView

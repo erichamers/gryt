@@ -113,7 +113,7 @@ export default function ActivityDetailScreen() {
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
         ) : (
-          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         )
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>

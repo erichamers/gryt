@@ -393,7 +393,7 @@ export default function WorkoutBuilderScreen() {
       </View>
 
       {loading ? (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}

@@ -401,7 +401,7 @@ export default function CalendarScreen() {
         ))}
         {other ? <other.DayItems day={selected} reloadKey={reloadKey} student={student} /> : null}
         {activities === null ? (
-          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
           dayPlanned.length || otherDone.some((e) => e.day === selected) ? null : (
             <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino.'}</Text>

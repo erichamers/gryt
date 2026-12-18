@@ -160,7 +160,7 @@ export default function AthleteProfileCard({
       <View style={styles.card}>
         <Text style={styles.cardLabel}>PERFIL DO ATLETA</Text>
         {loading ? (
-          <Spinner color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
+          <Spinner mark color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
         ) : (
           <>
             <Field

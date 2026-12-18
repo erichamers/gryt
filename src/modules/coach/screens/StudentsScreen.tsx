@@ -98,7 +98,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
         </View>
 
         {students === null ? (
-          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>
             {failed ? 'Não foi possível carregar.' : query.trim() ? 'Nenhum aluno encontrado.' : 'Nenhum aluno.'}

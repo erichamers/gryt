@@ -167,7 +167,7 @@ export default function TodayScreen() {
         <UpdateBanner />
 
         {data === null ? (
-          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
             <TourTarget id="home" trimBottom={spacing.md}>

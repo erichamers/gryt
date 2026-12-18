@@ -75,7 +75,7 @@ export default function AcceptInviteScreen() {
           <Text style={styles.name}>{coach.name.toUpperCase()}</Text>
         </View>
       ) : (
-        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       )}
       {coach ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.md }]}>
