@@ -155,6 +155,9 @@ export default function TodayScreen() {
     [loadData, ctx, today],
   );
 
+  // Carga com limiar estimado (perfil sem limiar): avisa uma vez, embaixo do card.
+  const loadHint = useFirstTimeHint('home-load-estimated', !!loadSummary?.estimatedThresholdPace && !hint.show);
+
   const otherToday = !!loadData?.extra.some((e) => e.day === today);
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
@@ -180,6 +183,17 @@ export default function TodayScreen() {
           <>
             <TourTarget id="home" trimBottom={spacing.md}>
             <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
+            {loadHint.show ? (
+              <View style={styles.loadHint}>
+                <HintBubble
+                  text="Carga calculada com limiar estimado pelas suas corridas. Preencha seus limiares no Perfil."
+                  arrow="up"
+                  arrowRight={34}
+                  style={{ top: -spacing.md + 10, left: 0, right: 0 }}
+                  onPress={loadHint.dismiss}
+                />
+              </View>
+            ) : null}
 
             <WeekPanel
               today={today}
@@ -249,6 +263,7 @@ const mono = 'DMMono_400Regular';
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background },
   header: { marginBottom: spacing.md },
+  loadHint: { height: 0, zIndex: 10, elevation: 10 },
   date: { ...headings.dayLine, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   sectionLabel: {
