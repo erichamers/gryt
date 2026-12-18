@@ -44,6 +44,11 @@ var ANDROID = 'https://gryt.com.br/#beta';
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify({ origin: o, os: os, referrer: ref || null })
       }).catch(function () {});
+      // Canal + IP por até 2 horas: na primeira entrada depois de instalar, o app liga a conta a este canal.
+      fetch('https://vueoehpextmueaxzeznh.supabase.co/functions/v1/coach-invite', {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ origin: o, os: os })
+      }).catch(function () {});
     } catch (e) {}
   }
   IOS += (IOS.indexOf('?') < 0 ? '?' : '&') + 'ct=' + encodeURIComponent(o) + (PT ? '&pt=' + PT : '') + '&mt=8';
