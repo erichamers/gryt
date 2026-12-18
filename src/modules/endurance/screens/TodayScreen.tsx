@@ -22,6 +22,8 @@ import { activityDayKey, daysRange, todayKey, type DayKey } from '../domain/cale
 import { formatDayLine } from '../../../core/format/dayLine';
 import WeekPanel from '../components/WeekPanel';
 import LoadCard from '../components/LoadCard';
+import FirstStepsCard from '../components/FirstStepsCard';
+import { fetchFirstSteps, type FirstSteps } from '../data/firstSteps';
 import { useCoachLabel } from '../../../core/coach';
 import { syncCoachWorkouts } from '../data/coachWorkouts';
 import { fetchGarminConnection } from '../data/garmin';
@@ -57,7 +59,10 @@ export default function TodayScreen() {
       .then(([c, hk, hc]) => setNoWatch(!c && !hk && !hc))
       .catch(() => {});
   }, []);
-  const hint = useFirstTimeHint('home-watch', noWatch);
+  // Primeiros passos (agendar, perfil): card no topo até estarem feitos. undefined = carregando; null = feitos.
+  const [firstSteps, setFirstSteps] = useState<FirstSteps | null | undefined>(undefined);
+  // Com o card na tela, a dica de conectar o relógio sobraria (o card já leva até lá).
+  const hint = useFirstTimeHint('home-watch', noWatch && firstSteps === null);
   const ctx = useTrainingContext();
   const coachLabel = useCoachLabel();
   // Sessões de outros módulos (força): entram na carga e no treino do dia.
@@ -67,6 +72,9 @@ export default function TodayScreen() {
     const now = todayKey();
     if (now !== today) setToday(now);
     setReloadKey((k) => k + 1);
+    fetchFirstSteps()
+      .then(setFirstSteps)
+      .catch(() => setFirstSteps((prev) => prev ?? null));
     const { from, to } = daysRange([now]);
     // Histórico para fitness/fadiga: falha aqui não derruba o resto da Home.
     Promise.all([
@@ -164,6 +172,7 @@ export default function TodayScreen() {
         </View>
         <Text style={styles.date}>{formatDayLine(today)}</Text>
         <UpdateBanner />
+        {firstSteps ? <FirstStepsCard steps={firstSteps} /> : null}
 
         {data === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />

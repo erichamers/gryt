@@ -19,6 +19,8 @@ type Props = {
   steps: TourStep[];
   /** Leva o app até a tela do passo (troca de aba). */
   onShowStep: (index: number) => void;
+  /** Depois do Concluir do último passo (não no Sair do tour). */
+  onFinish?: () => void;
 };
 
 const PAD = 6; // folga do contorno em volta do alvo
@@ -28,7 +30,7 @@ const CORNER_B = 16; // espessura do escuro desenhado nos cantos
 const TAB_BAR = 49;
 
 // Folha de boas-vindas e o tour por cima das abas (montado em src/navigation/RootTabs).
-export default function TourHost({ steps, onShowStep }: Props) {
+export default function TourHost({ steps, onShowStep, onFinish }: Props) {
   const { phase, step, targets } = useTourState();
 
   useEffect(() => {
@@ -60,7 +62,13 @@ export default function TourHost({ steps, onShowStep }: Props) {
       text={current?.text ?? ''}
       index={step}
       total={steps.length}
-      onNext={() => (step + 1 < steps.length ? goToStep(step + 1) : finishTour())}
+      onNext={() => {
+        if (step + 1 < steps.length) goToStep(step + 1);
+        else {
+          finishTour();
+          onFinish?.();
+        }
+      }}
     />
   );
 }
