@@ -140,7 +140,7 @@ function Section<T extends string>(props: {
       {props.unsaved && (
         <TouchableOpacity style={styles.button} onPress={props.onSave} disabled={props.saving}>
           {props.saving ? (
-            <Spinner color={colors.onPrimary} />
+            <Spinner onFill color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>Salvar</Text>
           )}

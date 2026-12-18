@@ -172,7 +172,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
         onPress={confirm}
       >
         {busy ? (
-          <Spinner color={colors.onPrimary} />
+          <Spinner onFill color={colors.onPrimary} />
         ) : (
           <Text style={styles.btnText}>
             {moveFrom

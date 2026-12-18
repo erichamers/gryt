@@ -18,10 +18,13 @@ import { colors } from '../theme';
 export function Spinner({
   color,
   mark,
+  onFill,
   style,
 }: {
   color?: string;
   mark?: boolean;
+  /** Sobre cor (botão verde, vermelho, login): trilho vira a própria cor apagada, não o cinza da tela. */
+  onFill?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = color ?? colors.primaryText;
@@ -29,8 +32,7 @@ export function Spinner({
   const stroke = mark ? 3 : 2.5;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
-  // Trilho cinza nas telas; em cima de cor (botão verde, vermelho) é a própria cor apagada.
-  const neutral = c === colors.primaryText || c === colors.text;
+  const neutral = !onFill;
 
   const spin = useSharedValue(0);
   const pulse = useSharedValue(1);
@@ -84,7 +86,7 @@ export function Spinner({
         <Animated.View
           style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }, fade]}
         >
-          <Text style={{ fontFamily: 'BebasNeue_400Regular', fontSize: 27, lineHeight: 30, color: c, marginTop: 3 }}>G</Text>
+          <Text style={{ fontFamily: 'BebasNeue_400Regular', fontSize: 27, lineHeight: 30, color: c, marginTop: 5 }}>G</Text>
         </Animated.View>
       )}
     </View>

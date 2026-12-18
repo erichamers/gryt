@@ -85,7 +85,7 @@ export default function AcceptInviteScreen() {
             onPress={onAccept}
           >
             {saving ? (
-              <Spinner color={colors.onPrimary} />
+              <Spinner onFill color={colors.onPrimary} />
             ) : (
               <Text style={primaryButtonText}>{already ? '✓ Aceito' : 'Aceitar'}</Text>
             )}

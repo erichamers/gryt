@@ -82,7 +82,7 @@ export default function LoginScreen() {
           accessibilityRole="button"
         >
           {loading ? (
-            <Spinner color={colors.text} />
+            <Spinner onFill color={colors.text} />
           ) : (
             <>
               <GoogleLogo />

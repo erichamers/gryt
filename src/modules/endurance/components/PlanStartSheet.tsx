@@ -224,7 +224,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
             onPress={confirm}
           >
             {busy ? (
-              <Spinner color={colors.onPrimary} />
+              <Spinner onFill color={colors.onPrimary} />
             ) : (
               <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
             )}

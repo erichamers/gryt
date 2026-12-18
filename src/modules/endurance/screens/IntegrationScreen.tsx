@@ -128,7 +128,7 @@ export default function IntegrationScreen() {
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }, { marginBottom: insets.bottom + spacing.md }]}
         >
           {busy ? (
-            <Spinner color={colors.onPrimary} />
+            <Spinner onFill color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>
               {connected ? 'Reconectar' : 'Conectar'} {integration.name}

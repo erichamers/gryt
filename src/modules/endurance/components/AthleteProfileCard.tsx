@@ -194,7 +194,7 @@ export default function AthleteProfileCard({
             {dirty && (
               <TouchableOpacity style={styles.button} onPress={save} disabled={saving}>
                 {saving ? (
-                  <Spinner color={colors.onPrimary} />
+                  <Spinner onFill color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.buttonText}>Salvar</Text>
                 )}
