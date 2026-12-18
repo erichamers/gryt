@@ -23,6 +23,8 @@ export const darkColors = {
   primaryGraphic: '#3DFF5C',
   /** Contorno de estado ativo. */
   primaryBorder: '#3DFF5C',
+  /** Segunda série de gráfico (força nas barras da semana, abaixo da corrida). */
+  secondaryGraphic: '#1E8A30',
   primaryDim: '#0a1f0a',
   /** Destaque secundário: só para recordes e melhores marcas (ex.: km mais rápido). Preenchimento. */
   highlight: '#FE8B29',
@@ -53,6 +55,7 @@ export const lightColors: Colors = {
   primaryText: '#000000',
   primaryGraphic: '#000000',
   primaryBorder: '#000000',
+  secondaryGraphic: '#9E9E9E',
   primaryDim: '#E3FBE7',
   highlight: '#FE8B29',
   highlightText: '#B54E00',
