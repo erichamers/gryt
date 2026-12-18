@@ -7,10 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, labelTag, spacing } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BackButton } from '../../../core/components/BackButton';
-import ActionToast, { type ToastMessage } from '../../../core/components/ActionToast';
-import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import PlanLineChart from '../components/PlanLineChart';
-import PlanStartSheet from '../components/PlanStartSheet';
+import PlanCta from '../components/PlanCta';
 import { longestRuns, perWeek, planById, planWorkoutCount } from '../domain/plans';
 import { flatten, formatClock, totals, type Context, type WorkoutBlock } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
@@ -28,21 +26,6 @@ export function workoutTime(steps: WorkoutBlock[], ctx: Context): string {
   return `${t.secondsEstimated ? '~' : ''}${formatClock(t.seconds)}`;
 }
 
-/** Agendado: aviso com "Ver", que abre o Calendário no primeiro dia. */
-export function useScheduledToast(navigation: Nav | NativeStackNavigationProp<EnduranceStackParamList>) {
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const show = (firstDay: string, count: number) =>
-    setToast({
-      text: `Plano agendado: ${count} treinos`,
-      action: 'Ver',
-      onAction: () => {
-        navigation.popToTop();
-        navigation.getParent()?.navigate('CalendarTab', { screen: 'Calendar', params: { day: firstDay } });
-      },
-    });
-  return { toast, show, hide: () => setToast(null) };
-}
-
 // Página do plano pronto: totais, volume por semana e os treinos de cada semana.
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -52,8 +35,6 @@ export default function PlanScreen() {
   const plan = planById(params.id);
   // Uma semana aberta por vez: abrir outra fecha a anterior.
   const [open, setOpen] = useState<number | null>(0);
-  const [starting, setStarting] = useState(false);
-  const { toast, show, hide } = useScheduledToast(navigation);
   useEffect(() => {
     track('plan_open', { plan: params.id });
   }, [params.id]);
@@ -106,22 +87,7 @@ export default function PlanScreen() {
         })}
       </ScrollView>
 
-      <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]} onPress={() => setStarting(true)}>
-          <Text style={styles.ctaText}>Começar plano</Text>
-        </Pressable>
-      </View>
-      <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={hide} />
-      <PlanStartSheet
-        plan={plan}
-        ctx={ctx}
-        visible={starting}
-        onClose={() => setStarting(false)}
-        onScheduled={(day, n) => {
-          setStarting(false);
-          show(day, n);
-        }}
-      />
+      <PlanCta plan={plan} ctx={ctx} />
     </View>
   );
 }
@@ -148,14 +114,4 @@ const styles = themedStyles(() => ({
   },
   rowName: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 16, color: colors.text, marginRight: spacing.md },
   rowTime: { fontFamily: mono, fontSize: 14, color: colors.textMuted },
-  ctaWrap: {
-    position: 'absolute',
-    left: spacing.screenHorizontal,
-    right: spacing.screenHorizontal,
-    bottom: 0,
-    paddingTop: spacing.md,
-    backgroundColor: colors.background,
-  },
-  cta: primaryButtonStyle,
-  ctaText: primaryButtonText,
 }));
