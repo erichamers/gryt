@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -86,7 +86,7 @@ export function Spinner({
         <Animated.View
           style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }, fade]}
         >
-          <Text style={{ fontFamily: 'BebasNeue_400Regular', fontSize: 27, lineHeight: 30, color: c, marginTop: 5 }}>G</Text>
+          <Text style={{ fontFamily: 'BebasNeue_400Regular', fontSize: 27, lineHeight: 30, color: c, marginTop: Platform.OS === 'android' ? 3 : 5 }}>G</Text>
         </Animated.View>
       )}
     </View>
