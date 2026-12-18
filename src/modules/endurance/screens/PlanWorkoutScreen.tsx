@@ -10,6 +10,9 @@ import PlanCta from '../components/PlanCta';
 import { planById } from '../domain/plans';
 import { formatPlannedKm, inferKinds, isRepeat, totals } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
+import { usePlanRows } from '../hooks/usePlanRows';
+import { nextPlanRow } from '../data/workouts';
+import { todayKey } from '../domain/calendar';
 import { StepRow, Total } from './WorkoutBuilderScreen';
 import { workoutTime } from './PlanScreen';
 import type { EnduranceStackParamList } from '../navigation/types';
@@ -25,6 +28,7 @@ export default function PlanWorkoutScreen() {
   const ctx = useTrainingContext();
   const plan = planById(params.id);
   const workout = plan?.weeks[params.week]?.[params.index];
+  const { rows, reload } = usePlanRows(params.id);
   if (!plan || !workout) return null;
 
   const t = totals(workout.steps, ctx);
@@ -60,7 +64,7 @@ export default function PlanWorkoutScreen() {
         )}
       </ScrollView>
 
-      <PlanCta plan={plan} ctx={ctx} />
+      <PlanCta plan={plan} ctx={ctx} nextDay={nextPlanRow(rows ?? [], todayKey())?.day ?? null} onScheduled={reload} />
     </View>
   );
 }
