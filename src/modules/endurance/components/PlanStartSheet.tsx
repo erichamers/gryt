@@ -10,7 +10,7 @@ import { formatDayLine } from '../../../core/format/dayLine';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { materialize, perWeek, planDays, type Plan } from '../domain/plans';
 import type { Context } from '../domain/workout';
-import { scheduleMany } from '../data/workouts';
+import { nextPlanDay, scheduleMany } from '../data/workouts';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // 0 = segunda
@@ -77,9 +77,16 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
     setBusy(true);
     try {
       const workouts = plan.weeks.flat();
+      // Plano já começado (outro toque, outra tela aberta): não agenda de novo.
+      const existing = ids.current.length ? null : await nextPlanDay(plan.id, today);
+      if (existing) {
+        onScheduled(existing, workouts.length);
+        return;
+      }
       await scheduleMany(
         workouts.map((w, i) => ({ day: days[i], ...materialize(w, ctx) })),
         ids.current,
+        plan.id,
       );
       track('plan_start_done', { plan: plan.id, workouts: days.length });
       onScheduled(days[0], days.length);
