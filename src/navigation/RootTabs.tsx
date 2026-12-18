@@ -14,6 +14,8 @@ import {
   UndoToastHost,
   StudentCard,
   ActiveRunBanner,
+  FirstStepsHost,
+  openFirstSteps,
 } from '../modules/endurance';
 import { InviteLinkHandler, makeCoachStack } from '../modules/coach';
 import { ActiveSessionBanner } from '../modules/strength';
@@ -27,7 +29,6 @@ const TOUR_TABS = [
   ['PlannerTab', 'WorkoutLibrary'],
   ['PlannerTab', 'WorkoutLibrary'],
   ['CalendarTab', 'Calendar'],
-  ['ProfileTab', 'Profile'],
   ['ProfileTab', 'Profile'],
 ] as const;
 
@@ -52,9 +53,13 @@ const TOUR_STEPS: TourStep[] = [
       scroll: 'calendar',
       text: 'Toque no + de um dia para agendar um treino e mandar para o relógio. As corridas do relógio aparecem aqui sozinhas.',
     },
-    { target: 'profile-thresholds', scroll: 'profile', text: 'Preencha seus limiares: eles definem as zonas de pace e FC dos treinos.' },
-    { target: 'profile-watch', scroll: 'profile', text: 'Conecte seu relógio ou app de saúde para as corridas entrarem sozinhas no Gryt.' },
+    {
+      target: 'profile-thresholds',
+      scroll: 'profile',
+      text: 'Sua FC e seu pace ficam aqui. Com eles o Gryt calcula suas zonas e sua carga. Se não souber, deixe para depois.',
+    },
 ];
+// Depois do último passo (Concluir), a folha dos primeiros passos: agendar a primeira corrida e completar o perfil.
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -116,8 +121,10 @@ export default function RootTabs() {
       <ShareIntentHandler />
       <PushHandler />
       <InviteLinkHandler />
+      <FirstStepsHost />
       <TourHost
         steps={TOUR_STEPS}
+        onFinish={() => openFirstSteps('start')}
         onShowStep={(i) => {
           const [tab, screen] = TOUR_TABS[i];
           navigation.navigate('Tabs', { screen: tab, params: tab === 'ProfileTab' ? undefined : { screen } });

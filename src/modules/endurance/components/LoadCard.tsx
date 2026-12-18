@@ -4,6 +4,7 @@ import { colors, spacing, labelTag, isLight } from '../../../core/theme';
 import { CALIBRATION_DAYS, STATUS_INFO, STATUS_ORDER, type LoadSummary } from '../domain/load';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BottomSheet, SheetScrollView } from '../../../core/components/BottomSheet';
+import { formatPaceS } from '../domain/workout';
 
 const mono = 'DMMono_400Regular';
 const display = 'BebasNeue_400Regular';
@@ -12,6 +13,7 @@ const sansRegular = 'DMSans_400Regular';
 
 // Card CARGA da Home: fitness, fadiga e forma (só corrida), com status em texto, barra e folha "Como ler".
 // Pernas cansadas (força pesada de pernas nas últimas 48 h) aparece só quando houver.
+// Sem limiar no perfil, a carga usa um limiar estimado pelas corridas: etiqueta ESTIMADO ao lado do status.
 export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null; tiredLegs?: boolean }) {
   const [info, setInfo] = useState(false);
   const [legsInfo, setLegsInfo] = useState(false);
@@ -40,6 +42,15 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
                   {load.calibrating ? 'CALIBRANDO' : STATUS_INFO[load.status].name}
                 </Text>
               </View>
+              {load.estimatedThresholdPace ? (
+                <Pressable
+                  onPress={() => setInfo(true)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.legsChip, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={styles.legsText}>ESTIMADO</Text>
+                </Pressable>
+              ) : null}
               {tiredLegs ? (
                 <Pressable
                   onPress={() => setLegsInfo(true)}
@@ -82,6 +93,7 @@ export default function LoadCard({ load, tiredLegs }: { load: LoadSummary | null
         visible={info}
         current={load && !load.calibrating ? load.status : null}
         calibrating={!!load?.calibrating}
+        estimatedPace={load?.estimatedThresholdPace ?? null}
         tiredLegs={!!tiredLegs}
         onClose={() => setInfo(false)}
       />
@@ -116,12 +128,14 @@ function InfoSheet({
   visible,
   current,
   calibrating,
+  estimatedPace,
   tiredLegs,
   onClose,
 }: {
   visible: boolean;
   current: LoadSummary['status'] | null;
   calibrating: boolean;
+  estimatedPace: number | null;
   tiredLegs: boolean;
   onClose: () => void;
 }) {
@@ -134,18 +148,30 @@ function InfoSheet({
           <Text style={styles.strong}>Fadiga</Text>, da última semana. <Text style={styles.strong}>Forma</Text> é
           fitness menos fadiga.
         </Text>
-        {calibrating && (
+        {estimatedPace ? (
           <View style={styles.item}>
             <View style={[styles.itemDot, styles.segOn]} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.itemName, { color: colors.primaryText }]}>
-                CALIBRANDO
-                <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
+                LIMIAR ESTIMADO
+                <Text style={styles.itemRange}>{'  '}{formatPaceS(estimatedPace)}/km</Text>
               </Text>
-              <Text style={styles.itemText}>Ainda há pouco histórico. Os números se ajustam a cada corrida.</Text>
+              <Text style={styles.itemText}>
+                Calculado pelas suas corridas. Preencha seus limiares no Perfil para usar os seus.
+              </Text>
             </View>
           </View>
-        )}
+        ) : null}
+        <View style={styles.item}>
+          <View style={[styles.itemDot, calibrating && styles.segOn]} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.itemName, calibrating && { color: colors.primaryText }]}>
+              CALIBRANDO
+              <Text style={styles.itemRange}>{'  '}primeiras 4 semanas</Text>
+            </Text>
+            <Text style={styles.itemText}>Ainda há pouco histórico. Os números se ajustam a cada corrida.</Text>
+          </View>
+        </View>
         {STATUS_ORDER.map((s) => {
           const on = s === current;
           return (

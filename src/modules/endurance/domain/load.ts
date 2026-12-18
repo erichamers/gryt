@@ -31,6 +31,8 @@ export type LoadSummary = {
   /** Dias de histórico (desde a conexão ou a primeira corrida, o que vier antes). */
   historyDays: number;
   calibrating: boolean;
+  /** Pace de limiar (s/km) estimado pelas corridas, quando o perfil não tem limiar; null se usou o perfil. */
+  estimatedThresholdPace: number | null;
 };
 
 const isRun = (sport: string) => /RUN/i.test(sport);
@@ -50,6 +52,28 @@ export function activityLoad(a: ActivitySummary, p: AthleteProfile): number | nu
   if (intensity === null) return null;
   intensity = Math.min(intensity, 1.5);
   return (a.durationS / 3600) * intensity * intensity * 100;
+}
+
+/** Corrida mais curta que isso não entra na estimativa (projetar 1 hora de um tiro curto exagera). */
+const MIN_ESTIMATE_S = 15 * 60;
+/** Expoente de Riegel: tempo cresce com a distância elevada a isso. */
+const RIEGEL = 1.06;
+
+/**
+ * Pace de limiar estimado pelas corridas (s/km), para quem não preencheu limiar: limiar ≈ o pace que dá
+ * para sustentar por 1 hora. Cada corrida de 15 min ou mais é projetada para 1 hora (Riegel) e vale a
+ * mais rápida. Treinos marcados como feitos à mão (estimados pelo planejado) não entram. Não vai para o perfil.
+ */
+export function estimateThresholdPace(activities: ActivitySummary[]): number | null {
+  let best = 0;
+  for (const a of activities) {
+    if (!isRun(a.sport) || a.id.startsWith('manual-')) continue;
+    if (!a.durationS || a.durationS < MIN_ESTIMATE_S || !a.distanceM || !a.avgSpeedMps) continue;
+    if (a.avgSpeedMps > 6.5) continue; // erro de GPS
+    const meters = a.distanceM * Math.pow(3600 / a.durationS, 1 / RIEGEL);
+    best = Math.max(best, meters / 3600);
+  }
+  return best > 0 ? Math.round(1000 / best) : null;
 }
 
 function dayIndex(key: DayKey): number {
@@ -72,7 +96,7 @@ export function statusOf(form: number, weeklyRamp: number): LoadStatus {
 
 /**
  * Fitness (média exponencial de 42 dias), fadiga (7 dias) e forma (fitness − fadiga) em `today`.
- * Retorna null se o perfil não tem limiar para calcular carga.
+ * Sem limiar no perfil, usa um pace de limiar estimado pelas corridas; null se nem isso der.
  */
 export function computeLoad(
   activities: ActivitySummary[],
@@ -80,7 +104,12 @@ export function computeLoad(
   today: DayKey,
   connectedAt: string | null,
 ): LoadSummary | null {
-  if (!profile.thresholdPaceSPerKm && !profile.thresholdHr) return null;
+  let estimatedThresholdPace: number | null = null;
+  if (!profile.thresholdPaceSPerKm && !profile.thresholdHr) {
+    estimatedThresholdPace = estimateThresholdPace(activities);
+    if (!estimatedThresholdPace) return null;
+    profile = { ...profile, thresholdPaceSPerKm: estimatedThresholdPace };
+  }
 
   const daily = new Map<number, number>();
   let first = connectedAt ? dayIndex(activityDayKey(connectedAt, null)) : Infinity;
@@ -119,6 +148,7 @@ export function computeLoad(
     status: statusOf(form, fitness - weekAgo),
     historyDays,
     calibrating: historyDays < CALIBRATION_DAYS,
+    estimatedThresholdPace,
   };
 }
 

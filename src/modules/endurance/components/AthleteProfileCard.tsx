@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import {
@@ -13,7 +13,8 @@ import {
   type ZoneMethods,
 } from '../data/athleteProfile';
 import TrainingZonesCard from './TrainingZonesCard';
-import { TourTarget } from '../../../core/tour/tour';
+import { TourTarget, tourScroll } from '../../../core/tour/tour';
+import { onProfileFocus } from '../data/firstSteps';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import { themedStyles } from '../../../core/theme/themedStyles';
 
@@ -43,6 +44,21 @@ export default function AthleteProfileCard({
   const [methods, setMethods] = useState<ZoneMethods>(DEFAULT_METHODS);
   const [savedMethods, setSavedMethods] = useState<ZoneMethods>(DEFAULT_METHODS);
   const [savingSection, setSavingSection] = useState<'hr' | 'pace' | null>(null);
+  // "Sua FC e seu pace" dos primeiros passos: volta o Perfil ao topo e põe o cursor em FC máxima.
+  const maxHrRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (studentId) return;
+    return onProfileFocus(() => {
+      tourScroll('profile', -100000);
+      // O card pode ainda estar carregando: tenta até o campo existir.
+      let tries = 0;
+      const tryFocus = () => {
+        if (maxHrRef.current) maxHrRef.current.focus();
+        else if (++tries < 15) setTimeout(tryFocus, 200);
+      };
+      setTimeout(tryFocus, 350);
+    });
+  }, [studentId]);
   const [zonesError, setZonesError] = useState<{ section: 'hr' | 'pace'; text: string } | null>(null);
 
   useEffect(() => {
@@ -164,6 +180,7 @@ export default function AthleteProfileCard({
           <>
             <Field
               label="FC máxima"
+              inputRef={maxHrRef}
               unit="bpm"
               value={maxHr}
               onChangeText={edit(setMaxHr)}
@@ -220,6 +237,7 @@ export default function AthleteProfileCard({
 
 function Field(props: {
   label: string;
+  inputRef?: RefObject<TextInput | null>;
   unit: string;
   value: string;
   onChangeText: (v: string) => void;
@@ -233,6 +251,7 @@ function Field(props: {
       <Text style={styles.fieldLabel}>{props.label}</Text>
       <View style={[styles.inputRow, focused && styles.inputRowFocused]}>
         <TextInput
+          ref={props.inputRef}
           style={styles.input}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

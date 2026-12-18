@@ -17,3 +17,5 @@ export { default as ActivityDetailScreen } from './screens/ActivityDetailScreen'
 export { default as ActivityAdvancedScreen } from './screens/ActivityAdvancedScreen';
 export { default as ActivityShareScreen } from './screens/ActivityShareScreen';
 export type { RecordDistance } from './domain/bestEfforts';
+export { default as FirstStepsHost } from './components/FirstStepsHost';
+export { openFirstSteps } from './data/firstSteps';

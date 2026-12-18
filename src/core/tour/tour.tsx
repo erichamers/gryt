@@ -70,6 +70,7 @@ export function goToStep(step: number) {
 /** Último passo concluído. */
 export function finishTour() {
   track('tour_done');
+  scrollAllToTop();
   set({ phase: 'off', step: 0 });
   AsyncStorage.setItem(DONE_KEY, '1').catch(() => {});
 }
@@ -78,12 +79,19 @@ export function finishTour() {
 export function endTour() {
   if (state.phase === 'welcome') track('tour_not_now');
   else if (state.phase === 'running') track('tour_exit', { step: state.step });
+  if (state.phase === 'running') scrollAllToTop();
   AsyncStorage.setItem(DONE_KEY, '1').catch(() => {});
   set({ phase: 'off', step: 0 });
 }
 
 // Telas com rolagem registram aqui como rolar, para o tour trazer um alvo para a vista.
 const scrollers: Record<string, (dy: number) => void> = {};
+
+// O tour rola as abas para mostrar os alvos: ao terminar, volta todas ao topo (a Home não fica rolada,
+// escondendo o card dos primeiros passos).
+function scrollAllToTop() {
+  Object.values(scrollers).forEach((s) => s(-100000));
+}
 
 /** Dono de um ScrollView: passe ref e onScroll ao ScrollView para o tour poder rolar a tela. */
 export function useTourScroll(key: string) {
