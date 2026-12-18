@@ -79,6 +79,7 @@ export default function PlanScreen() {
   // Semana atual: a do próximo treino. Abre ela quando o plano está em andamento.
   const current = active ? byWeek.findIndex((w) => w.some((r) => r.id === next.id)) : -1;
   const openedFor = useRef<string | null>(null);
+  const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     if (current >= 0 && openedFor.current !== next?.id) {
       openedFor.current = next?.id ?? null;
@@ -103,6 +104,7 @@ export default function PlanScreen() {
             track('plan_cancel', { plan: params.id });
             openedFor.current = null;
             setOpen(0);
+            scroll.current?.scrollTo({ y: 0, animated: true });
             reload();
           } catch (e) {
             console.warn('cancelPlan falhou', e);
@@ -124,7 +126,7 @@ export default function PlanScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }} showsVerticalScrollIndicator={false}>
         {active ? (
           <Text style={styles.status}>
             EM ANDAMENTO · SEMANA {current + 1} DE {plan.weeks.length}
