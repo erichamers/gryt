@@ -261,7 +261,7 @@ export default function ImportScreen() {
         disabled={!canRead}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canRead && !reading && { opacity: 0.35 }]}
       >
-        {reading ? <Spinner color={colors.onPrimary} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
+        {reading ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
       </Pressable>
     </KeyboardAvoidingView>
   );

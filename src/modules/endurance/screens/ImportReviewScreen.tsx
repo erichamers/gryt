@@ -254,7 +254,7 @@ export default function ImportReviewScreen() {
         disabled={!ready || saving}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!ready || saving) && { opacity: 0.35 }]}
       >
-        {saving ? <Spinner color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
+        {saving ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
       <ScheduleSheet
         visible={!!picking}

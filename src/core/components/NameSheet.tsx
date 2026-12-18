@@ -91,7 +91,7 @@ export function NameSheet({
         disabled={!canSave}
         onPress={save}
       >
-        {busy ? <Spinner color={colors.onPrimary} /> : <Text style={styles.btnText}>Salvar</Text>}
+        {busy ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.btnText}>Salvar</Text>}
       </Pressable>
     </BottomSheet>
   );

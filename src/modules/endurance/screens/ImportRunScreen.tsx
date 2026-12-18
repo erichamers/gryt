@@ -232,7 +232,7 @@ export default function ImportRunScreen() {
         disabled={!canSave}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canSave && { opacity: 0.35 }]}
       >
-        {saving ? <Spinner color={colors.onPrimary} /> : <Text style={styles.ctaText}>Salvar corrida</Text>}
+        {saving ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.ctaText}>Salvar corrida</Text>}
       </Pressable>
 
       <WheelPanel visible={editing === 'date'} onClose={close}>

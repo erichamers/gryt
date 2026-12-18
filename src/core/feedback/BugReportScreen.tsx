@@ -144,7 +144,7 @@ export default function BugReportScreen() {
         ]}
       >
         {sending ? (
-          <Spinner color={colors.onPrimary} />
+          <Spinner onFill color={colors.onPrimary} />
         ) : (
           <Text style={[styles.buttonText, !canSend && styles.buttonTextOff]}>Enviar</Text>
         )}

@@ -167,7 +167,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
             style={({ pressed }) => [styles.share, pressed && styles.pressed]}
           >
             {busy === 'share' ? (
-              <Spinner color={colors.onPrimary} />
+              <Spinner onFill color={colors.onPrimary} />
             ) : (
               <>
                 <Ionicons name="share-outline" size={20} color={colors.onPrimary} />

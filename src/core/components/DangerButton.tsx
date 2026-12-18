@@ -24,7 +24,7 @@ export function DangerButton({
       disabled={disabled || busy}
       style={({ pressed }) => [styles.button, style, (pressed || busy) && { opacity: 0.7 }]}
     >
-      {busy ? <Spinner color={colors.danger} /> : <Text style={styles.text}>{label}</Text>}
+      {busy ? <Spinner onFill color={colors.danger} /> : <Text style={styles.text}>{label}</Text>}
     </Pressable>
   );
 }
