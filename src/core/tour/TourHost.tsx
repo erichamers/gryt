@@ -19,6 +19,8 @@ type Props = {
   steps: TourStep[];
   /** Leva o app até a tela do passo (troca de aba). */
   onShowStep: (index: number) => void;
+  /** Depois do Concluir do último passo (não no Sair do tour). */
+  onFinish?: () => void;
 };
 
 const PAD = 6; // folga do contorno em volta do alvo
@@ -28,7 +30,7 @@ const CORNER_B = 16; // espessura do escuro desenhado nos cantos
 const TAB_BAR = 49;
 
 // Folha de boas-vindas e o tour por cima das abas (montado em src/navigation/RootTabs).
-export default function TourHost({ steps, onShowStep }: Props) {
+export default function TourHost({ steps, onShowStep, onFinish }: Props) {
   const { phase, step, targets } = useTourState();
 
   useEffect(() => {
@@ -60,7 +62,13 @@ export default function TourHost({ steps, onShowStep }: Props) {
       text={current?.text ?? ''}
       index={step}
       total={steps.length}
-      onNext={() => (step + 1 < steps.length ? goToStep(step + 1) : finishTour())}
+      onNext={() => {
+        if (step + 1 < steps.length) goToStep(step + 1);
+        else {
+          finishTour();
+          onFinish?.();
+        }
+      }}
     />
   );
 }
@@ -136,7 +144,8 @@ function Spotlight({ step, scroll, rect: rawRect, text, index, total, onNext }: 
     // Alvo visível: só rola se o balão não cabe nem embaixo nem em cima (Home com o aviso de versão nova).
     if (rect.y >= insets.top && rect.y + Math.min(rect.height, 200) <= visBottomNow - 8) {
       const below = rect.y + rect.height + g + bubbleH + 8 - visBottomNow;
-      const fitsAbove = rect.y - insets.top - g >= bubbleH + 8;
+      // Alvo que passa do pé da tela não leva balão em cima (o desenho manda o balão para o pé, por cima do alvo).
+      const fitsAbove = rect.y + rect.height <= visBottomNow && rect.y - insets.top - g >= bubbleH + 8;
       if (below <= 0 || fitsAbove) return;
       // Sobe o alvo só o bastante para o balão caber embaixo, sem tirar o topo do alvo da tela.
       if (below > rect.y - insets.top) return;

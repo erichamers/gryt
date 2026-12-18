@@ -22,6 +22,8 @@ import { activityDayKey, daysRange, todayKey, type DayKey } from '../domain/cale
 import { formatDayLine } from '../../../core/format/dayLine';
 import WeekPanel from '../components/WeekPanel';
 import LoadCard from '../components/LoadCard';
+import FirstStepsCard from '../components/FirstStepsCard';
+import { fetchFirstSteps, type FirstSteps } from '../data/firstSteps';
 import { useCoachLabel } from '../../../core/coach';
 import { syncCoachWorkouts } from '../data/coachWorkouts';
 import { fetchGarminConnection } from '../data/garmin';
@@ -57,7 +59,10 @@ export default function TodayScreen() {
       .then(([c, hk, hc]) => setNoWatch(!c && !hk && !hc))
       .catch(() => {});
   }, []);
-  const hint = useFirstTimeHint('home-watch', noWatch);
+  // Primeiros passos (agendar, perfil): card no topo até estarem feitos. undefined = carregando; null = feitos.
+  const [firstSteps, setFirstSteps] = useState<FirstSteps | null | undefined>(undefined);
+  // Com o card na tela, a dica de conectar o relógio sobraria (o card já leva até lá).
+  const hint = useFirstTimeHint('home-watch', noWatch && firstSteps === null);
   const ctx = useTrainingContext();
   const coachLabel = useCoachLabel();
   // Sessões de outros módulos (força): entram na carga e no treino do dia.
@@ -67,6 +72,9 @@ export default function TodayScreen() {
     const now = todayKey();
     if (now !== today) setToday(now);
     setReloadKey((k) => k + 1);
+    fetchFirstSteps()
+      .then(setFirstSteps)
+      .catch(() => setFirstSteps((prev) => prev ?? null));
     const { from, to } = daysRange([now]);
     // Histórico para fitness/fadiga: falha aqui não derruba o resto da Home.
     Promise.all([
@@ -147,6 +155,9 @@ export default function TodayScreen() {
     [loadData, ctx, today],
   );
 
+  // Carga com limiar estimado (perfil sem limiar): avisa uma vez, embaixo do card.
+  const loadHint = useFirstTimeHint('home-load-estimated', !!loadSummary?.estimatedThresholdPace && !hint.show);
+
   const otherToday = !!loadData?.extra.some((e) => e.day === today);
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
@@ -164,6 +175,7 @@ export default function TodayScreen() {
         </View>
         <Text style={styles.date}>{formatDayLine(today)}</Text>
         <UpdateBanner />
+        {firstSteps ? <FirstStepsCard steps={firstSteps} /> : null}
 
         {data === null ? (
           <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
@@ -171,6 +183,17 @@ export default function TodayScreen() {
           <>
             <TourTarget id="home" trimBottom={spacing.md}>
             <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
+            {loadHint.show ? (
+              <View style={styles.loadHint}>
+                <HintBubble
+                  text="Carga calculada com limiar estimado pelas suas corridas. Preencha seus limiares no Perfil."
+                  arrow="up"
+                  arrowRight={34}
+                  style={{ top: -spacing.md + 10, left: 0, right: 0 }}
+                  onPress={loadHint.dismiss}
+                />
+              </View>
+            ) : null}
 
             <WeekPanel
               today={today}
@@ -240,6 +263,7 @@ const mono = 'DMMono_400Regular';
 const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: colors.background },
   header: { marginBottom: spacing.md },
+  loadHint: { height: 0, zIndex: 10, elevation: 10 },
   date: { ...headings.dayLine, marginBottom: spacing.lg },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.md },
   sectionLabel: {
