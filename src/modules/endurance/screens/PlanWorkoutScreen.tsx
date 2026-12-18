@@ -1,20 +1,20 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BackButton } from '../../../core/components/BackButton';
-import ActionToast from '../../../core/components/ActionToast';
-import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
 import WorkoutChart from '../components/WorkoutChart';
-import PlanStartSheet from '../components/PlanStartSheet';
+import PlanCta from '../components/PlanCta';
 import { planById } from '../domain/plans';
 import { formatPlannedKm, inferKinds, isRepeat, totals } from '../domain/workout';
 import { useTrainingContext } from '../hooks/useTrainingContext';
+import { usePlanRows } from '../hooks/usePlanRows';
+import { nextPlanRow } from '../data/workouts';
+import { todayKey } from '../domain/calendar';
 import { StepRow, Total } from './WorkoutBuilderScreen';
-import { useScheduledToast, workoutTime } from './PlanScreen';
+import { workoutTime } from './PlanScreen';
 import type { EnduranceStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<EnduranceStackParamList, 'PlanWorkout'>;
@@ -28,8 +28,7 @@ export default function PlanWorkoutScreen() {
   const ctx = useTrainingContext();
   const plan = planById(params.id);
   const workout = plan?.weeks[params.week]?.[params.index];
-  const [starting, setStarting] = useState(false);
-  const { toast, show, hide } = useScheduledToast(navigation);
+  const { rows, reload } = usePlanRows(params.id);
   if (!plan || !workout) return null;
 
   const t = totals(workout.steps, ctx);
@@ -65,22 +64,7 @@ export default function PlanWorkoutScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.7 }]} onPress={() => setStarting(true)}>
-          <Text style={styles.ctaText}>Começar plano</Text>
-        </Pressable>
-      </View>
-      <ActionToast toast={toast} bottom={insets.bottom + 84} onHide={hide} />
-      <PlanStartSheet
-        plan={plan}
-        ctx={ctx}
-        visible={starting}
-        onClose={() => setStarting(false)}
-        onScheduled={(day, n) => {
-          setStarting(false);
-          show(day, n);
-        }}
-      />
+      <PlanCta plan={plan} ctx={ctx} nextDay={nextPlanRow(rows ?? [], todayKey())?.day ?? null} onScheduled={reload} />
     </View>
   );
 }
@@ -100,14 +84,4 @@ const styles = themedStyles(() => ({
     marginBottom: spacing.sm,
   },
   count: { fontFamily: 'DMMono_400Regular', fontSize: 20, color: colors.primaryText, paddingHorizontal: 6, paddingBottom: spacing.sm },
-  ctaWrap: {
-    position: 'absolute',
-    left: spacing.screenHorizontal,
-    right: spacing.screenHorizontal,
-    bottom: 0,
-    paddingTop: spacing.md,
-    backgroundColor: colors.background,
-  },
-  cta: primaryButtonStyle,
-  ctaText: primaryButtonText,
 }));

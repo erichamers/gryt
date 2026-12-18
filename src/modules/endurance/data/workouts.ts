@@ -184,11 +184,15 @@ export async function scheduleWorkoutOnDays(
 export async function scheduleMany(
   items: { day: DayKey; name: string; steps: Workout['steps'] }[],
   ids: string[] = [],
+  planId: string | null = null,
 ): Promise<void> {
   if (!items.length) return;
+  // Plano já terminado antes: os treinos antigos deixam de contar no progresso do novo começo.
+  if (planId && !ids.length) await supabase.from('planned_workouts').update({ plan_id: null }).eq('plan_id', planId);
   const rows = items.map((it, i) => ({
     id: (ids[i] ??= Crypto.randomUUID()),
     workout_id: null,
+    plan_id: planId,
     day: it.day,
     name: it.name,
     steps: it.steps,
@@ -200,6 +204,50 @@ export async function scheduleMany(
   if (error) throw error;
   void syncPlannedToGarmin((data ?? []).map(toPlanned));
   void syncPlannedToAppleWatch((data ?? []).map(toPlanned));
+}
+
+export type PlanRow = { id: string; day: DayKey; name: string; done: boolean };
+
+/** Treinos agendados de um plano pronto (plan_id), em ordem de dia. */
+export async function fetchPlanRows(planId: string): Promise<PlanRow[]> {
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .select('id, day, name, done_at')
+    .eq('plan_id', planId)
+    .order('day');
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ id: r.id, day: r.day, name: r.name, done: !!r.done_at }));
+}
+
+/** Próximo treino por fazer de um plano começado (de hoje em diante), ou null se o plano não está em andamento. */
+export const nextPlanRow = (rows: PlanRow[], today: DayKey) => rows.find((r) => !r.done && r.day >= today) ?? null;
+
+export async function nextPlanDay(planId: string, today: DayKey): Promise<DayKey | null> {
+  return nextPlanRow(await fetchPlanRows(planId), today)?.day ?? null;
+}
+
+/**
+ * Cancela um plano pronto: apaga os treinos de hoje em diante ainda não feitos (aqui, na Garmin e no
+ * Apple Watch) e desliga do plano os que ficam, para um novo começo não misturar o progresso.
+ */
+export async function cancelPlan(planId: string, today: DayKey): Promise<void> {
+  const { data, error } = await supabase
+    .from('planned_workouts')
+    .delete()
+    .eq('plan_id', planId)
+    .gte('day', today)
+    .is('done_at', null)
+    .select('id');
+  if (error) throw error;
+  const { error: e2 } = await supabase.from('planned_workouts').update({ plan_id: null }).eq('plan_id', planId);
+  if (e2) throw e2;
+  // Um por vez: a Garmin recusa muitas exclusões seguidas.
+  void (async () => {
+    for (const r of data ?? []) {
+      await removePlannedFromGarmin(r.id);
+      await removePlannedFromAppleWatch(r.id);
+    }
+  })();
 }
 
 export async function unscheduleWorkout(id: string): Promise<void> {
