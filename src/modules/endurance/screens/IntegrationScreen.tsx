@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, labelTag, spacing, typography } from '../../../core/theme';
@@ -81,7 +82,7 @@ export default function IntegrationScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>{integration.name}</Text>
       {status === null ? (
-        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
           {connected && (
@@ -127,7 +128,7 @@ export default function IntegrationScreen() {
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }, { marginBottom: insets.bottom + spacing.md }]}
         >
           {busy ? (
-            <ActivityIndicator color={colors.onPrimary} />
+            <Spinner color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>
               {connected ? 'Reconectar' : 'Conectar'} {integration.name}

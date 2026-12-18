@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -147,7 +148,7 @@ export default function WorkoutLibraryScreen() {
         {other && showOther ? (
           <other.List group={group} onToast={setToast} />
         ) : shown === null ? (
-          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (

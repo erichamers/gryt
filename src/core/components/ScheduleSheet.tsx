@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { track } from '../analytics';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Spinner } from './Spinner';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
 import { themedStyles } from '../theme/themedStyles';
@@ -171,7 +172,7 @@ export default function ScheduleSheet({ visible, name, onClose, onConfirm, singl
         onPress={confirm}
       >
         {busy ? (
-          <ActivityIndicator color={colors.onPrimary} />
+          <Spinner color={colors.onPrimary} />
         ) : (
           <Text style={styles.btnText}>
             {moveFrom

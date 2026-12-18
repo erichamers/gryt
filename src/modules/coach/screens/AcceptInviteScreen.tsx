@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
@@ -74,7 +75,7 @@ export default function AcceptInviteScreen() {
           <Text style={styles.name}>{coach.name.toUpperCase()}</Text>
         </View>
       ) : (
-        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       )}
       {coach ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.md }]}>
@@ -84,7 +85,7 @@ export default function AcceptInviteScreen() {
             onPress={onAccept}
           >
             {saving ? (
-              <ActivityIndicator color={colors.onPrimary} />
+              <Spinner color={colors.onPrimary} />
             ) : (
               <Text style={primaryButtonText}>{already ? '✓ Aceito' : 'Aceitar'}</Text>
             )}

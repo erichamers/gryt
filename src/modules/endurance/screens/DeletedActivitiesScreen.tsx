@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, typography } from '../../../core/theme';
@@ -48,7 +49,7 @@ export default function DeletedActivitiesScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Corridas excluídas</Text>
       {items === null ? (
-        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : items.length === 0 ? (
         <Text style={styles.empty}>Nenhuma corrida excluída.</Text>
       ) : (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -112,7 +113,7 @@ export default function ActivityDetailScreen() {
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
         ) : (
-          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         )
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>

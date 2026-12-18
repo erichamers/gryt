@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -253,7 +254,7 @@ export default function ImportReviewScreen() {
         disabled={!ready || saving}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, (!ready || saving) && { opacity: 0.35 }]}
       >
-        {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
+        {saving ? <Spinner color={colors.onPrimary} /> : <Text style={styles.ctaText}>{cta}</Text>}
       </Pressable>
       <ScheduleSheet
         visible={!!picking}

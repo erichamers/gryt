@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, typography, labelTag } from '../../../core/theme';
@@ -71,7 +72,7 @@ export default function ActivityAdvancedScreen() {
         failed ? (
           <Text style={styles.empty}>Não foi possível carregar.</Text>
         ) : (
-          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         )
       ) : (
         <Content data={data} zones={zones} bottom={insets.bottom} />

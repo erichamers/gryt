@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { themedStyles } from '../../../core/theme/themedStyles';
 import { BottomSheet } from '../../../core/components/BottomSheet';
@@ -223,7 +224,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
             onPress={confirm}
           >
             {busy ? (
-              <ActivityIndicator color={colors.onPrimary} />
+              <Spinner color={colors.onPrimary} />
             ) : (
               <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
             )}

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, labelTag, spacing, typography } from '../../../core/theme';
@@ -62,7 +63,7 @@ export default function IntegrationsScreen() {
       <BackButton onPress={() => navigation.goBack()} />
       <Text style={styles.title}>Relógios e apps</Text>
       {statuses === null ? (
-        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <Spinner color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         // Folga de 6 dos lados: a etiqueta do rótulo no tema claro avança 6 à esquerda.
         <ScrollView

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Spinner } from '../../../core/components/Spinner';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
 import type { DaysSlot } from '../../../core/moduleSlots';
 import { useFeature } from '../../../core/config/features';
@@ -102,7 +103,7 @@ export default function WorkoutPickerSheet({ visible, title, ctx, onPick, onNew,
             group={group}
           />
         ) : shown === null ? (
-          <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
+          <Spinner color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino salvo.'}</Text>
         ) : (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, Text, TextInput } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, TextInput } from 'react-native';
+import { Spinner } from './Spinner';
 import { colors, spacing, labelTag } from '../theme';
 import { primaryButtonStyle, primaryButtonText } from './PrimaryButton';
 import { themedStyles } from '../theme/themedStyles';
@@ -90,7 +91,7 @@ export function NameSheet({
         disabled={!canSave}
         onPress={save}
       >
-        {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.btnText}>Salvar</Text>}
+        {busy ? <Spinner color={colors.onPrimary} /> : <Text style={styles.btnText}>Salvar</Text>}
       </Pressable>
     </BottomSheet>
   );
