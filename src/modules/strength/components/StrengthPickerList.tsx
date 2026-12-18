@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { colors, headings, spacing } from '../../../core/theme';
 import { fetchStrengthWorkouts, saveStudentSession, scheduleStrengthWorkout } from '../data/workouts';
@@ -49,7 +48,7 @@ export default function StrengthPickerList({
   }
 
   const shown = list?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
-  if (shown === null) return <Spinner mark color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
+  if (shown === null) return <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.xxxl }} />;
   if (shown.length === 0) return <Text style={styles.empty}>Nenhum treino salvo.</Text>;
   return (
     <View>

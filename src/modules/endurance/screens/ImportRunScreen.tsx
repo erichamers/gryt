@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -232,7 +231,7 @@ export default function ImportRunScreen() {
         disabled={!canSave}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canSave && { opacity: 0.35 }]}
       >
-        {saving ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.ctaText}>Salvar corrida</Text>}
+        {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>Salvar corrida</Text>}
       </Pressable>
 
       <WheelPanel visible={editing === 'date'} onClose={close}>

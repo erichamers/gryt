@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -167,7 +166,7 @@ export default function TodayScreen() {
         <UpdateBanner />
 
         {data === null ? (
-          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <>
             <TourTarget id="home" trimBottom={spacing.md}>

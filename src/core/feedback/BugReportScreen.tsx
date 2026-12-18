@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Keyboard,
@@ -12,7 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Spinner } from '../components/Spinner';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -144,7 +144,7 @@ export default function BugReportScreen() {
         ]}
       >
         {sending ? (
-          <Spinner onFill color={colors.onPrimary} />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={[styles.buttonText, !canSend && styles.buttonTextOff]}>Enviar</Text>
         )}

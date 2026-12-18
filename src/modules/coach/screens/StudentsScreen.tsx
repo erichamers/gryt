@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState, type ComponentType } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -98,7 +97,7 @@ export default function StudentsScreen({ Card }: { Card: StudentCardType }) {
         </View>
 
         {students === null ? (
-          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
         ) : shown.length === 0 ? (
           <Text style={styles.empty}>
             {failed ? 'Não foi possível carregar.' : query.trim() ? 'Nenhum aluno encontrado.' : 'Nenhum aluno.'}

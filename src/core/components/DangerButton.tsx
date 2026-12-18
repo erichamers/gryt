@@ -1,5 +1,4 @@
-import { Pressable, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { Spinner } from './Spinner';
+import { ActivityIndicator, Pressable, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing } from '../theme';
 import { themedStyles } from '../theme/themedStyles';
 
@@ -24,7 +23,7 @@ export function DangerButton({
       disabled={disabled || busy}
       style={({ pressed }) => [styles.button, style, (pressed || busy) && { opacity: 0.7 }]}
     >
-      {busy ? <Spinner onFill color={colors.danger} /> : <Text style={styles.text}>{label}</Text>}
+      {busy ? <ActivityIndicator color={colors.danger} /> : <Text style={styles.text}>{label}</Text>}
     </Pressable>
   );
 }

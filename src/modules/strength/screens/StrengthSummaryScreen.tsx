@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import Animated from 'react-native-reanimated';
 import { expandIn, expandOut, listItemLayout } from '../../../core/animateLayout';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -71,7 +70,7 @@ export default function StrengthSummaryScreen() {
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }

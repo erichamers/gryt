@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Keyboard,
@@ -12,7 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -261,7 +261,7 @@ export default function ImportScreen() {
         disabled={!canRead}
         style={[styles.cta, { marginBottom: insets.bottom + spacing.md }, !canRead && !reading && { opacity: 0.35 }]}
       >
-        {reading ? <Spinner onFill color={colors.onPrimary} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
+        {reading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.ctaText}>Ler treinos</Text>}
       </Pressable>
     </KeyboardAvoidingView>
   );

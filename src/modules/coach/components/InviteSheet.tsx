@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { track } from '../../../core/analytics';
-import { Alert, Pressable, Share, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Pressable, Share, Text, View } from 'react-native';
 import { colors, spacing, labelTag } from '../../../core/theme';
 import { fetchInviteLink } from '../../../core/coach';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
@@ -32,7 +31,7 @@ export default function InviteSheet({ visible, onClose }: { visible: boolean; on
             {link.replace('https://', '')}
           </Text>
         ) : (
-          <Spinner color={colors.primaryText} />
+          <ActivityIndicator color={colors.primaryText} />
         )}
       </View>
       <Pressable

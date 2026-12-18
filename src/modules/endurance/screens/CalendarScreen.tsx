@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -401,7 +400,7 @@ export default function CalendarScreen() {
         ))}
         {other ? <other.DayItems day={selected} reloadKey={reloadKey} student={student} /> : null}
         {activities === null ? (
-          <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xl }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xl }} />
         ) : loose.length === 0 ? (
           dayPlanned.length || otherDone.some((e) => e.day === selected) ? null : (
             <Text style={styles.empty}>{failed ? 'Não foi possível carregar.' : 'Nenhum treino.'}</Text>

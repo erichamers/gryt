@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, headings, spacing, labelTag } from '../../../core/theme';
@@ -51,7 +50,7 @@ export default function CoachDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackButton onPress={() => navigation.goBack()} />
       {!coach ? (
-        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + spacing.xl }}>
           <View style={styles.center}>

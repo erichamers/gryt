@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
 import { listItemLayout } from '../../../core/animateLayout';
-import { Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -364,7 +363,7 @@ export default function StrengthBuilderScreen() {
         <View style={styles.topRight}>
           <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
             {saving ? (
-              <Spinner color={colors.primaryText} />
+              <ActivityIndicator color={colors.primaryText} />
             ) : (
               <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
             )}
@@ -373,7 +372,7 @@ export default function StrengthBuilderScreen() {
       </View>
 
       {loading ? (
-        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ReorderableList
           itemLayoutAnimation={listItemLayout}

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '../../../core/analytics';
 import { listItemLayout } from '../../../core/animateLayout';
-import { Alert, Keyboard, Pressable, Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Keyboard, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -151,7 +150,7 @@ export default function StrengthSessionScreen() {
   if (!s) {
     return (
       <View style={[builderStyles.container, { paddingTop: insets.top }]}>
-        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       </View>
     );
   }
@@ -312,7 +311,7 @@ export default function StrengthSessionScreen() {
         <View style={builderStyles.topRight}>
           <Pressable onPress={finish} disabled={finishing} hitSlop={12}>
             {finishing ? (
-              <Spinner color={colors.primaryText} />
+              <ActivityIndicator color={colors.primaryText} />
             ) : (
               <Text style={builderStyles.save}>Finalizar</Text>
             )}

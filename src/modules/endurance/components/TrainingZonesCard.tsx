@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import { formatPace, type ZoneMethods } from '../data/athleteProfile';
 import {
@@ -140,7 +139,7 @@ function Section<T extends string>(props: {
       {props.unsaved && (
         <TouchableOpacity style={styles.button} onPress={props.onSave} disabled={props.saving}>
           {props.saving ? (
-            <Spinner onFill color={colors.onPrimary} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>Salvar</Text>
           )}

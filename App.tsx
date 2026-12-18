@@ -2,7 +2,7 @@ import 'react-native-gesture-handler';
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef, type NavigationState, type ParamListBase } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
 import { useFonts } from 'expo-font';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { DMSans_300Light, DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
@@ -57,7 +57,11 @@ export default function App() {
 
   if (!fontsLoaded || authLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }} />
+      <View
+        style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}
+      >
+        <ActivityIndicator color={colors.primaryText} />
+      </View>
     );
   }
 

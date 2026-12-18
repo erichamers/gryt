@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { colors, headings, spacing } from '../../../core/theme';
@@ -57,7 +56,7 @@ export default function StrengthLibraryList({
 
   const shown = list?.filter((w) => group === undefined || !!w.forStudents === group) ?? null;
 
-  if (shown === null) return <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />;
+  if (shown === null) return <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />;
 
   return (
     <View>

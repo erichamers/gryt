@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -385,7 +384,7 @@ export default function WorkoutBuilderScreen() {
         <BackButton onPress={() => navigation.goBack()} />
         <Pressable onPress={save} disabled={!canSave} hitSlop={12}>
           {saving ? (
-            <Spinner color={colors.primaryText} />
+            <ActivityIndicator color={colors.primaryText} />
           ) : (
             <Text style={[styles.save, !canSave && { opacity: 0.35 }]}>Salvar</Text>
           )}
@@ -393,7 +392,7 @@ export default function WorkoutBuilderScreen() {
       </View>
 
       {loading ? (
-        <Spinner mark color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
+        <ActivityIndicator color={colors.primaryText} style={{ marginTop: spacing.xxxl }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}

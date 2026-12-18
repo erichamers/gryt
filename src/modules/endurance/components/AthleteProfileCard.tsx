@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Spinner } from '../../../core/components/Spinner';
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, typography, labelTag } from '../../../core/theme';
 import {
   fetchAthleteProfile,
@@ -160,7 +159,7 @@ export default function AthleteProfileCard({
       <View style={styles.card}>
         <Text style={styles.cardLabel}>PERFIL DO ATLETA</Text>
         {loading ? (
-          <Spinner mark color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
+          <ActivityIndicator color={colors.primaryText} style={{ marginVertical: spacing.lg }} />
         ) : (
           <>
             <Field
@@ -194,7 +193,7 @@ export default function AthleteProfileCard({
             {dirty && (
               <TouchableOpacity style={styles.button} onPress={save} disabled={saving}>
                 {saving ? (
-                  <Spinner onFill color={colors.onPrimary} />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.buttonText}>Salvar</Text>
                 )}

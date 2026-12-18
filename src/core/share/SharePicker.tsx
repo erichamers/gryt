@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { track } from '../analytics';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Spinner } from '../components/Spinner';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -107,7 +106,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
           onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
           {!layouts.length || !area.w ? (
-            <Spinner color={colors.primaryText} />
+            <ActivityIndicator color={colors.primaryText} />
           ) : (
             <ScrollView
               scrollEnabled={scrolls}
@@ -152,7 +151,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
             accessibilityLabel="Copiar imagem"
           >
             {busy === 'copy' ? (
-              <Spinner color={colors.text} />
+              <ActivityIndicator color={colors.text} />
             ) : (
               <Ionicons
                 name={copied ? 'checkmark' : 'copy-outline'}
@@ -167,7 +166,7 @@ export default function SharePicker<K extends string>({ layouts, maxRatio, rende
             style={({ pressed }) => [styles.share, pressed && styles.pressed]}
           >
             {busy === 'share' ? (
-              <Spinner onFill color={colors.onPrimary} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
                 <Ionicons name="share-outline" size={20} color={colors.onPrimary} />

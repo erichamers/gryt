@@ -1,7 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert, Platform, Image, useWindowDimensions } from 'react-native';
-import { Spinner } from '../components/Spinner';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, Image, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { isAppleCanceled, signInWithApple, signInWithGoogle } from './auth';
@@ -82,7 +81,7 @@ export default function LoginScreen() {
           accessibilityRole="button"
         >
           {loading ? (
-            <Spinner onFill color={colors.text} />
+            <ActivityIndicator color={colors.text} />
           ) : (
             <>
               <GoogleLogo />
