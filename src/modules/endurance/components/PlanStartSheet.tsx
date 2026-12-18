@@ -6,7 +6,7 @@ import { themedStyles } from '../../../core/theme/themedStyles';
 import { BottomSheet } from '../../../core/components/BottomSheet';
 import { monthWeeks } from '../../../core/components/ScheduleSheet';
 import { primaryButtonStyle, primaryButtonText } from '../../../core/components/PrimaryButton';
-import { formatDayLine } from '../../../core/format/dayLine';
+import { formatDayText } from '../../../core/format/dayLine';
 import { todayKey, type DayKey } from '../domain/calendar';
 import { materialize, perWeek, planDays, type Plan } from '../domain/plans';
 import type { Context } from '../domain/workout';
@@ -14,7 +14,7 @@ import { nextPlanDay, scheduleMany } from '../data/workouts';
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // 0 = segunda
-const WEEKDAY_SHORT = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+const WEEKDAY_SHORT = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 type Props = {
   plan: Plan;
@@ -25,7 +25,8 @@ type Props = {
   onScheduled: (firstDay: DayKey, count: number) => void;
 };
 
-// Começar um plano pronto em duas etapas na mesma folha: dias da semana, depois dia de início; agenda todos os treinos de uma vez.
+// Começar um plano pronto: a folha abre com tudo preenchido (dias sugeridos do plano, início hoje) e um toque agenda
+// todos os treinos. "Trocar" abre os dias da semana ou o mês na mesma folha e "Pronto" volta ao resumo.
 export default function PlanStartSheet({ plan, ctx, visible, onClose, onScheduled }: Props) {
   const today = todayKey();
   const need = perWeek(plan);
@@ -33,11 +34,11 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   const [start, setStart] = useState<DayKey>(today);
   const [view, setView] = useState(() => ({ year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) - 1 }));
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<'summary' | 'days' | 'start'>('summary');
   const [width, setWidth] = useState(0);
   const ids = useRef<string[]>([]);
-  // Próximo e Agendar ficam no mesmo lugar: um toque duplo em Próximo não pode agendar.
-  const step2At = useRef(0);
+  // Pronto e Agendar ficam no mesmo lugar: um toque duplo em Pronto não pode agendar.
+  const backAt = useRef(0);
   const cell = width ? Math.floor(width / 7) : 0;
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
     setStart(today);
     setView({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 });
     setBusy(false);
-    setStep(1);
+    setStep('summary');
     ids.current = [];
     if (visible) track('plan_start_open', { plan: plan.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +74,7 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
   }
 
   async function confirm() {
-    if (!ready || busy || !days.length || Date.now() - step2At.current < 600) return;
+    if (!ready || busy || !days.length || Date.now() - backAt.current < 600) return;
     setBusy(true);
     try {
       const workouts = plan.weeks.flat();
@@ -106,9 +107,52 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
         onClose();
       }}
     >
-      {step === 1 ? (
+      {step === 'summary' ? (
         <>
-          <Text style={styles.label}>COMEÇAR PLANO · 1 DE 2</Text>
+          <Text style={styles.label}>COMEÇAR PLANO</Text>
+          <Text style={styles.question}>
+            {plan.name.toUpperCase()} · {plan.weeks.length} SEMANAS
+          </Text>
+          <View style={styles.lines}>
+            <View style={styles.line}>
+              <Text style={styles.lineKey}>DIAS</Text>
+              <Text style={styles.lineValue}>
+                {[...weekdays]
+                  .sort((x, y) => x - y)
+                  .map((i) => WEEKDAY_SHORT[i])
+                  .join(' · ')}
+              </Text>
+              <Pressable onPress={() => setStep('days')} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Text style={styles.change}>Trocar</Text>
+              </Pressable>
+            </View>
+            <View style={[styles.line, styles.lineBorder]}>
+              <Text style={styles.lineKey}>COMEÇA</Text>
+              <Text style={styles.lineValue}>{days.length ? formatDayText(days[0]) : ''}</Text>
+              <Pressable onPress={() => setStep('start')} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Text style={styles.change}>Trocar</Text>
+              </Pressable>
+            </View>
+            <View style={[styles.line, styles.lineBorder]}>
+              <Text style={styles.lineKey}>TERMINA</Text>
+              <Text style={styles.lineValue}>{days.length ? formatDayText(days[days.length - 1]) : ''}</Text>
+            </View>
+          </View>
+          <Pressable
+            style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
+            disabled={!ready || busy}
+            onPress={confirm}
+          >
+            {busy ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
+            )}
+          </Pressable>
+        </>
+      ) : step === 'days' ? (
+        <>
+          <Text style={styles.label}>COMEÇAR PLANO</Text>
           <Text style={styles.question}>QUAIS DIAS VOCÊ VAI TREINAR?</Text>
           <View style={styles.chips}>
             {WEEKDAYS.map((d, i) => {
@@ -131,29 +175,18 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
             style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
             disabled={!ready}
             onPress={() => {
-              step2At.current = Date.now();
-              track('plan_start_step2', { plan: plan.id });
-              setStep(2);
+              backAt.current = Date.now();
+              track('plan_start_change', { plan: plan.id, what: 'days' });
+              setStep('summary');
             }}
           >
-            <Text style={styles.btnText}>Próximo</Text>
+            <Text style={styles.btnText}>Pronto</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Text style={styles.label}>COMEÇAR PLANO · 2 DE 2</Text>
+          <Text style={styles.label}>COMEÇAR PLANO</Text>
           <Text style={styles.question}>QUANDO COMEÇAR?</Text>
-          <View style={styles.summary}>
-            <Text style={styles.summaryText}>
-              {[...weekdays]
-                .sort((x, y) => x - y)
-                .map((i) => WEEKDAY_SHORT[i])
-                .join(' · ')}
-            </Text>
-            <Pressable onPress={() => setStep(1)} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-              <Text style={styles.change}>Trocar</Text>
-            </Pressable>
-          </View>
 
           <View style={styles.header}>
             <Text style={styles.month}>
@@ -215,18 +248,15 @@ export default function PlanStartSheet({ plan, ctx, visible, onClose, onSchedule
             )}
           </View>
 
-          {days.length ? <Text style={styles.end}>TERMINA {formatDayLine(days[days.length - 1])}</Text> : null}
-
           <Pressable
-            style={({ pressed }) => [styles.btn, !ready && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}
-            disabled={!ready || busy}
-            onPress={confirm}
+            style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]}
+            onPress={() => {
+              backAt.current = Date.now();
+              track('plan_start_change', { plan: plan.id, what: 'start' });
+              setStep('summary');
+            }}
           >
-            {busy ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.btnText}>Agendar {plan.weeks.flat().length} treinos</Text>
-            )}
+            <Text style={styles.btnText}>Pronto</Text>
           </Pressable>
         </>
       )}
@@ -260,24 +290,17 @@ const styles = themedStyles(() => ({
     color: colors.textSubtle,
     marginTop: spacing.sm,
   },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    height: 48,
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
-  },
-  summaryText: {
+  lines: { marginTop: spacing.md },
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
+  lineBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  lineKey: {
     fontFamily: mono,
-    fontSize: 14,
-    letterSpacing: 1,
-    color: colors.text,
+    fontSize: 12,
+    letterSpacing: 2,
+    color: colors.textSubtle,
+    width: 84,
   },
+  lineValue: { flex: 1, fontFamily: 'DMSans_400Regular', fontSize: 17, color: colors.text },
   change: {
     fontFamily: 'DMSans_400Regular',
     fontSize: 15,
@@ -344,13 +367,6 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.primaryBorder,
     marginTop: 1,
-  },
-  end: {
-    fontFamily: mono,
-    fontSize: 12,
-    letterSpacing: 1,
-    color: colors.textSubtle,
-    marginTop: spacing.sm,
   },
   btn: { ...primaryButtonStyle, marginTop: spacing.lg },
   btnText: primaryButtonText,

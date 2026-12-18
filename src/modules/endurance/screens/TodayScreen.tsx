@@ -159,6 +159,9 @@ export default function TodayScreen() {
   const loadHint = useFirstTimeHint('home-load-estimated', !!loadSummary?.estimatedThresholdPace && !hint.show);
 
   const otherToday = !!loadData?.extra.some((e) => e.day === today);
+  const legs = !!loadData && tiredLegs(loadData.extra, today);
+  // Sem nenhuma corrida (nem treino marcado como feito), a CARGA só teria traços: fica escondida.
+  const showLoad = !!data?.latest || legs || !!loadData?.planned.some((p) => p.doneAt);
 
   const open = (id: string) => navigation.navigate('ActivityDetail', { id });
 
@@ -182,8 +185,8 @@ export default function TodayScreen() {
         ) : (
           <>
             <TourTarget id="home" trimBottom={spacing.md}>
-            <LoadCard load={loadSummary} tiredLegs={!!loadData && tiredLegs(loadData.extra, today)} />
-            {loadHint.show ? (
+            {showLoad ? <LoadCard load={loadSummary} tiredLegs={legs} /> : null}
+            {showLoad && loadHint.show ? (
               <View style={styles.loadHint}>
                 <HintBubble
                   text="Carga calculada com limiar estimado pelas suas corridas. Preencha seus limiares no Perfil."
