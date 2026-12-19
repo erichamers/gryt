@@ -65,6 +65,14 @@ export function EnduranceWorkoutsStack() {
       <Stack.Screen name="Import" component={ImportScreen} />
       <Stack.Screen name="ImportReview" component={ImportReviewScreen} />
       <Stack.Screen name="ImportRun" component={ImportRunScreen} />
+      {/* Corrida importada por print abre aqui depois de salvar. */}
+      <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
+      <Stack.Screen name="ActivityAdvanced" component={ActivityAdvancedScreen} />
+      <Stack.Screen
+        name="ActivityShare"
+        component={ActivityShareScreen}
+        options={{ presentation: 'fullScreenModal' }}
+      />
       <Stack.Screen name="Plans" component={PlansScreen} />
       <Stack.Screen name="Plan" component={PlanScreen} />
       <Stack.Screen name="PlanWorkout" component={PlanWorkoutScreen} />

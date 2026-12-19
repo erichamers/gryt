@@ -58,11 +58,17 @@ export function LibraryItemSheet<T extends LibraryItem>({ item, canMove, onClose
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
-  // Uma folha de cada vez: a de agendar abre depois que esta termina de fechar.
-  function openSchedule() {
+  // Fecha a folha e só depois segue: a folha de agendar e a confirmação de excluir não podem
+  // abrir enquanto esta ainda está fechando (o aviso some junto com a folha e nada acontece).
+  function afterClose(next: (it: T) => void) {
     const it = item;
     onClose();
-    timer.current = setTimeout(() => setScheduling(it), 300);
+    if (!it) return;
+    timer.current = setTimeout(() => next(it), 300);
+  }
+
+  function openSchedule() {
+    afterClose(setScheduling);
   }
 
   async function move() {
@@ -77,9 +83,10 @@ export function LibraryItemSheet<T extends LibraryItem>({ item, canMove, onClose
   }
 
   function remove() {
-    const it = item;
-    onClose();
-    if (!it) return;
+    afterClose(confirmRemove);
+  }
+
+  function confirmRemove(it: T) {
     Alert.alert('Excluir treino?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
       {
